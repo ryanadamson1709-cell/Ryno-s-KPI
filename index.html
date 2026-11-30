@@ -9,12 +9,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a money tool, held to a financial graphics desk standard
-   IDEA a trading-desk odds board: every share is a row, its chance of profit drawn against the 50% coin-flip line
-   PICTURE the ranked odds board, plus the chosen share's leverage curve and outcome spread, all redrawn as leverage moves
-   COLOUR white ground, ink #10223a, sky #4fb3e8 control band and bars, orange #ff7a1a for margin-call risk; night #0b1726
+/* VOICE work: a money tool for everyday investors, held to a financial graphics desk standard
+   IDEA an odds board: every share is a row, its chance of making money drawn against the 50% coin-flip line, with the index as the yardstick
+   PICTURE the ranked odds board, plus the chosen share's outcome spread and its odds across holding periods; leverage curve only when trading tools are on
+   COLOUR white ground, ink #10223a, sky #4fb3e8 control band and bars, orange #ff7a1a for losses and margin-call risk; night #0b1726
    TYPE Outfit 600 display + Inter text
-   LAYOUT laptop: sky band with title, finding, figures and controls; board 60% left, sticky share panel right. phone: title, controls, board, panel */
+   LAYOUT laptop: sky band with title, finding, figures and three controls; board 64% left, sticky share panel right. phone: title, controls, board, panel */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0b1726);
 --ink:light-dark(#10223a,#e6eef7);
@@ -35,6 +35,7 @@
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x:clip;-webkit-text-size-adjust:100%}
 .wrap{max-width:1240px;margin:0 auto}
@@ -42,25 +43,31 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x
 .top{background:var(--band);color:var(--band-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(22px,3.2vw,40px))}
 .head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 40px;align-items:end}
 h1{font:700 clamp(36px,5vw,50px)/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 10px}
-.finding{font:500 clamp(18px,2vw,21px)/1.4 var(--disp);margin:0;max-width:40ch}
+.finding{font:500 clamp(18px,2vw,21px)/1.4 var(--disp);margin:0;max-width:42ch}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-top:1px solid color-mix(in srgb,var(--band-ink) 35%,transparent);padding-top:12px}
 .fig-n{font:600 clamp(26px,3vw,34px)/1 var(--disp);letter-spacing:-.02em;white-space:nowrap}
 .fig-l{font-size:13px;color:var(--band-muted);margin-top:6px;line-height:1.3}
-.controls{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,auto));gap:16px 28px;margin-top:26px;align-items:start}
+.controls{display:flex;flex-wrap:wrap;gap:16px 36px;margin-top:26px;align-items:flex-start}
 .lab{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
 .lab output{font:700 18px var(--disp);margin-left:6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button,.chip{font:600 15px var(--text);color:var(--band-ink);background:color-mix(in srgb,var(--field) 55%,transparent);border:1.5px solid var(--band-ink);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+.seg button{font:600 15px var(--text);color:var(--band-ink);background:color-mix(in srgb,var(--field) 55%,transparent);border:1.5px solid var(--band-ink);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
 .seg button:hover{background:var(--field)}
 .seg button[aria-pressed=true]{background:var(--band-ink);color:var(--band)}
-.seg button:focus-visible,.board button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:8px 0 0;cursor:pointer}
+.seg button:focus-visible,.switch:focus-visible,.board button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,tr:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0;background:none;border:0;font:600 15px var(--text);color:var(--band-ink);cursor:pointer}
+.track{position:relative;width:54px;height:32px;border-radius:16px;background:color-mix(in srgb,var(--field) 55%,transparent);border:1.5px solid var(--band-ink);transition:background .15s}
+.track::after{content:"";position:absolute;top:4px;left:4px;width:21px;height:21px;border-radius:50%;background:var(--band-ink);transition:transform .15s}
+.switch[aria-checked=true] .track{background:var(--band-ink)}
+.switch[aria-checked=true] .track::after{transform:translateX(22px);background:var(--band)}
+.trade-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px 36px;margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--band-ink) 35%,transparent)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;max-width:460px;height:28px;background:transparent;margin:8px 0 0;cursor:pointer;display:block}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--band-ink) var(--fill,0%),color-mix(in srgb,var(--band-ink) 25%,transparent) var(--fill,0%))}
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:color-mix(in srgb,var(--band-ink) 25%,transparent)}
 input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--band-ink)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--field);border:3px solid var(--band-ink);margin-top:-9px}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--field);border:3px solid var(--band-ink)}
-.cap{font-size:13px;color:var(--band-muted);margin:4px 0 0;min-height:1.3em}
+.cap{font-size:13px;color:var(--band-muted);margin:4px 0 0;max-width:62ch}
 .cap.warn{color:var(--band-ink);font-weight:600}
 details.adv{margin-top:18px;border-top:1px solid color-mix(in srgb,var(--band-ink) 35%,transparent);padding-top:12px}
 details.adv summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px;display:flex;align-items:center}
@@ -74,7 +81,8 @@ details.adv summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32p
 .main-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:32px;align-items:start}
 .board-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px;margin-bottom:10px}
 h2{font:600 24px/1.15 var(--disp);letter-spacing:-.01em;margin:0}
-.sub{color:var(--muted);font-size:14px;margin:4px 0 0}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 0;max-width:70ch}
+.thin{color:var(--hot-ink);font-size:14px;margin:6px 0 0;max-width:70ch}
 .search{border-color:var(--rule);max-width:200px;margin:0}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -88,16 +96,19 @@ td{padding:9px 5px;border-bottom:1px solid var(--rule);text-align:right;white-sp
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--panel)}
 tbody tr[aria-selected=true]{background:var(--sel)}
+#tbl:not(.trade) .c-call{display:none}
 .rk{color:var(--muted);width:2em}
 .sym{font-weight:700}
-.nm{display:block;font-size:13px;color:var(--muted);max-width:9.5em;overflow:hidden;text-overflow:ellipsis}
-.c-bar{width:20%;min-width:90px;padding-right:2px}
+.tag{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.nm{display:block;font-size:13px;color:var(--muted);max-width:10em;overflow:hidden;text-overflow:ellipsis}
+.c-bar{width:22%;min-width:90px;padding-right:2px}
 .bar{position:relative;height:14px;background:var(--lead-soft);border-radius:2px}
 .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--lead);border-radius:2px}
 .bar b{position:absolute;left:50%;top:-4px;bottom:-4px;width:1.5px;background:var(--ink)}
 .c-p{font:600 17px var(--disp);width:3.4em}
 .neg{color:var(--hot-ink)}
 .risk{color:var(--hot-ink);font-weight:600}
+.dim{color:var(--muted)}
 .err td{cursor:default;color:var(--muted);text-align:left}
 .rk-m{display:none}
 .note{font-size:13px;color:var(--muted);margin:12px 0 0}
@@ -120,6 +131,11 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .chart text.hot{fill:var(--hot-ink);font-weight:600}
 .chart text.lead{fill:var(--lead);font-weight:600}
 .insight{font-size:14px;margin:6px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:18px;height:0;border-top:3px solid var(--lead)}
+.key i.k{border-top:2px dashed var(--ink)}
+.key i.hot{border-top-color:var(--hot)}
 .stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:6px 0 0}
 .stats b{color:var(--ink);font-weight:600}
 .how{border-top:1px solid var(--rule)}
@@ -128,32 +144,33 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .how p{margin:0;font-size:15px;color:var(--muted)}
 .how .warnbox{grid-column:1/-1;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
 .how .warnbox p{color:var(--ink)}
+.how .warnbox p+p{margin-top:8px}
+.how a{color:var(--lead)}
 .dock{visibility:hidden;position:fixed;left:0;right:0;top:0;z-index:5;background:var(--band);color:var(--band-ink);padding:calc(env(safe-area-inset-top,0px) + 8px) max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));box-shadow:0 1px 0 color-mix(in srgb,var(--band-ink) 30%,transparent);transform:translateY(-110%);transition:transform .18s ease,visibility 0s .18s}
 .dock.on{transform:none;visibility:visible;transition:transform .18s ease}
 .dock .wrap{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
 .dock .seg button{min-height:36px;min-width:40px;font-size:14px;padding:0 9px}
 .dock-txt{font:600 15px var(--disp);white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--rule);border-radius:10px}
-@media(prefers-reduced-motion:reduce){.dock{transition:none}}
+@media(prefers-reduced-motion:reduce){.dock,.track,.track::after{transition:none}}
 @media(max-width:1180px){.main-grid{grid-template-columns:minmax(0,1fr)}.detail{position:static;max-height:none;overflow:visible}}
-@media(max-width:1000px){.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.controls .ctl-lev{grid-column:1/-1}.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){
-.controls{grid-template-columns:minmax(0,1fr)}
 .how-grid{grid-template-columns:minmax(0,1fr)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tbl thead{display:none}
-#tbl tbody tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"s s s s p" "b b b b b" "m a w c h";gap:6px 6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+#tbl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+#tbl.trade tbody tr{grid-template-columns:repeat(5,minmax(0,1fr))}
 #tbl td{border:0;padding:0}
 #tbl .rk{display:none}
 #tbl .rk-m{display:inline;color:var(--muted);font-weight:400;margin-right:6px}
-#tbl .c-share{grid-area:s;text-align:left}
-#tbl .c-p{grid-area:p;align-self:center}
-#tbl .c-bar{grid-area:b;width:auto}
-#tbl .c-med{grid-area:m}#tbl .c-mean{grid-area:a}#tbl .c-p5{grid-area:w}#tbl .c-call{grid-area:c}#tbl .c-bt{grid-area:h}
+#tbl .c-share{grid-row:1;grid-column:1/-2;text-align:left}
+#tbl .c-p{grid-row:1;grid-column:-2/-1;align-self:center;width:auto}
+#tbl .c-bar{grid-row:2;grid-column:1/-1;width:auto}
 #tbl td[data-l]{text-align:left;font-size:14px}
 #tbl td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
-#tbl .err{display:block}
+#tbl tr.err{display:block}
 .search{max-width:none;flex:1 1 100%}
 .dock-txt{display:none}
 }
@@ -163,7 +180,7 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 <div class="dock" id="dock" aria-hidden="true">
   <div class="wrap">
     <span class="dock-txt" id="dockTxt"></span>
-    <div class="seg" id="dockLev" role="group" aria-label="Leverage"></div>
+    <div class="seg" id="dockSeg" role="group"></div>
   </div>
 </div>
 
@@ -178,26 +195,31 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
     </div>
 
     <div class="controls" id="controls">
-      <div class="ctl ctl-lev">
-        <label class="lab" for="lev">Leverage <output id="levOut" for="lev">1×</output></label>
+      <div class="ctl"><span class="lab" id="horL">Invest for</span><div class="seg" id="hor" role="group" aria-labelledby="horL"></div></div>
+      <div class="ctl"><span class="lab" id="lbL">Learn from</span><div class="seg" id="lb" role="group" aria-labelledby="lbL"></div></div>
+      <div class="ctl"><span class="lab" id="trL">Leverage and short selling</span>
+        <button type="button" class="switch" id="trade" role="switch" aria-checked="false" aria-labelledby="trL"><span class="track"></span><span id="tradeTxt">Off</span></button></div>
+    </div>
+
+    <div class="trade-row" id="tradeRow" hidden>
+      <div class="ctl">
+        <label class="lab" for="lev">Leverage <output id="levOut" for="lev">2×</output></label>
         <div class="seg" id="levChips" role="group" aria-label="Leverage presets"></div>
-        <input type="range" id="lev" min="1" max="30" step="0.5" value="1" aria-describedby="levCap">
+        <input type="range" id="lev" min="1" max="30" step="0.5" value="2" aria-describedby="levCap">
         <p class="cap" id="levCap"></p>
       </div>
       <div class="ctl"><span class="lab" id="dirL">Trade</span><div class="seg" id="dir" role="group" aria-labelledby="dirL"></div></div>
-      <div class="ctl"><span class="lab" id="horL">Hold for</span><div class="seg" id="hor" role="group" aria-labelledby="horL"></div></div>
-      <div class="ctl"><span class="lab" id="lbL">Learn from</span><div class="seg" id="lb" role="group" aria-labelledby="lbL"></div></div>
     </div>
 
     <details class="adv">
-      <summary>Stake, costs and margin rules</summary>
+      <summary>Amount, costs and rules</summary>
       <div class="adv-grid">
-        <label for="stake">Stake (your money in)<small>In the share's own currency</small><input type="number" id="stake" min="1" step="100"></label>
-        <label for="fin">Financing, % a year<small>Charged on the borrowed part</small><input type="number" id="fin" min="0" max="50" step="0.5"></label>
-        <label for="cost">Trading cost, % each way<small>Spread plus commission</small><input type="number" id="cost" min="0" max="5" step="0.05"></label>
-        <label for="close">Margin close-out, % of margin<small>0 = only close at a total loss</small><input type="number" id="close" min="0" max="100" step="5"></label>
+        <label for="stake">Amount invested<small>In the share's own currency</small><input type="number" id="stake" min="1" step="100"></label>
+        <label for="cost">Trading cost, % each way<small>Brokerage plus spread</small><input type="number" id="cost" min="0" max="5" step="0.05"></label>
         <label for="paths">Simulated paths<small>More is smoother but slower</small><select id="paths"><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option></select></label>
-        <label class="check" for="nbp"><input type="checkbox" id="nbp">Can't lose more than the stake</label>
+        <label class="t-only" for="fin">Financing, % a year<small>Charged on the borrowed part</small><input type="number" id="fin" min="0" max="50" step="0.5"></label>
+        <label class="t-only" for="close">Margin close-out, % of margin<small>0 = only close at a total loss</small><input type="number" id="close" min="0" max="100" step="5"></label>
+        <label class="check t-only" for="nbp"><input type="checkbox" id="nbp">Can't lose more than the stake</label>
         <div><button type="button" class="reset" id="reset">Reset all settings</button></div>
       </div>
     </details>
@@ -209,8 +231,9 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
     <section class="board" aria-labelledby="boardTitle">
       <div class="board-head">
         <div>
-          <h2 id="boardTitle">Ranked by chance of profit</h2>
+          <h2 id="boardTitle">Ranked by chance of making money</h2>
           <p class="sub" id="boardSub"></p>
+          <p class="thin" id="thin" hidden></p>
         </div>
         <input type="search" class="search" id="q" placeholder="Filter shares" aria-label="Filter shares">
       </div>
@@ -221,10 +244,10 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
             <th class="l"><button data-k="sym">Share</button></th>
             <th class="l c-bar"><button data-k="p">Chance of profit</button></th>
             <th></th>
+            <th><button data-k="beat">Beat index</button></th>
             <th><button data-k="med">Typical</button></th>
-            <th><button data-k="mean">Average</button></th>
             <th><button data-k="p5">Bad case</button></th>
-            <th><button data-k="call">Margin call</button></th>
+            <th class="c-call"><button data-k="call">Margin call</button></th>
             <th><button data-k="bt">Past win</button></th>
           </tr></thead>
           <tbody id="rows"></tbody>
@@ -243,9 +266,12 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
     <div class="how-grid">
       <div><h3>Learn from the share's own past</h3><p>Daily closing prices, adjusted for dividends and splits, over the period you pick under "Learn from".</p></div>
       <div><h3>Replay thousands of futures</h3><p>Each share gets 2,000 simulated price paths stitched from 10-day blocks of its real daily moves, so crashes and calm spells keep their shape.</p></div>
-      <div><h3>Run your trade through each one</h3><p>Position = stake × leverage. Trading cost is paid on entry and exit, interest on the borrowed part, and the broker closes the trade if your equity drops below the close-out level.</p></div>
-      <div><h3>Count how often it pays</h3><p>Chance of profit is the share of paths that end above your stake. "Past win" checks it against every real holding period in the same history.</p></div>
-      <div class="warnbox"><p><strong>Read before trading.</strong> These are frequencies from past prices, not forecasts or advice: a share that rose for five years ranks well because it rose. Checks use daily closes, so intraday spikes that would trigger a margin call earlier are missed. Currency moves, dividends owed on shorts beyond the adjusted price, overnight gaps on thin shares and tax are not modelled. Leverage makes the average look better while making the typical result worse, so read "Typical" and "Margin call" before "Average".</p></div>
+      <div><h3>Measure against the index</h3><p>The share's index fund is replayed on the very same days, so "Beat index" asks whether this share did better than simply buying the whole market.</p></div>
+      <div><h3>Count how often it pays</h3><p>Chance of profit is the share of paths that end above the amount invested, after trading costs. "Past win" checks it against every real holding period in the same history.</p></div>
+      <div class="warnbox">
+        <p><strong>Read before investing.</strong> These are frequencies from past prices, not forecasts or advice. A share that rose for years ranks well because it rose: when we ranked shares each month on their past 3 years, the top five did worse the following month than the bottom five (<a href="research/">see the research</a>). Long holding periods rest on very few separate periods of history. Currency moves and tax are not modelled.</p>
+        <p>Leverage and short selling are off unless you switch them on. With them on, interest is charged on the borrowed part, the broker closes the trade if your equity falls below the close-out level, and checks use daily closes, so intraday spikes that would close a trade earlier are missed.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -256,45 +282,55 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 {
 const E = window.ShareOdds;
 const DATA = window.SHARE_DATA || { shares: {}, errors: {} };
-const HOR = { '1W': [5, '1 week', '1-week'], '1M': [21, '1 month', '1-month'], '3M': [63, '3 months', '3-month'], '6M': [126, '6 months', '6-month'], '1Y': [252, '1 year', '1-year'] };
+const HOR = { '1W': [5, '1 week', '1-week'], '1M': [21, '1 month', '1-month'], '3M': [63, '3 months', '3-month'], '6M': [126, '6 months', '6-month'], '1Y': [252, '1 year', '1-year'], '3Y': [756, '3 years', '3-year'], '5Y': [1260, '5 years', '5-year'] };
+const HKEYS = Object.keys(HOR);
 const LB = { 1: '1Y', 3: '3Y', 5: '5Y', 10: '10Y' };
-const PRESETS = [1, 2, 3, 5, 10, 20];
+const PRESETS = [1.5, 2, 3, 5, 10, 20];
 const CURVE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
-const DEF = { lev: 1, dir: 1, hor: '1M', lb: 5, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null };
-const KEY = 'shareOdds.v1';
+const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null };
+const KEY = 'shareOdds.v2';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (x, d) => Number.isFinite(x) ? x : d;
 
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (!HOR[S.hor]) S.hor = DEF.hor;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
-const prob = (x) => !Number.isFinite(x) ? '–' : x > 0 && x < 0.005 ? '<1%' : x < 1 && x > 0.995 ? '>99%' : Math.round(x * 100) + '%';
+const prob = (x) => x === null || !Number.isFinite(x) ? '–' : x > 0 && x < 0.005 ? '<1%' : x < 1 && x > 0.995 ? '>99%' : Math.round(x * 100) + '%';
+const an = (t) => (/^(8|11%|18%|11\d%|18\d%)/.test(t) ? 'an ' : 'a ') + t;
 const sp = (x, d = 1) => !Number.isFinite(x) ? '–' : (x > 0.00049 ? '+' : x < -0.00049 ? '−' : '') + Math.abs(x * 100).toFixed(d) + '%';
 const money = (x) => (x < 0 ? '−' : '') + '$' + Math.round(Math.abs(x)).toLocaleString('en-US');
-const an = (t) => (/^(8|11%|18%|11\d%|18\d%)/.test(t) ? 'an ' : 'a ') + t;
 const levTxt = (L) => (Number.isInteger(L) ? L : L.toFixed(1)) + '×';
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const short = (sym) => sym.replace(/\.[A-Z]+$/, '');
+const BENCH = new Set(Object.values(DATA.benchmarks || {}));
 
+const tradingOn = () => S.trade && (S.lev > 1 || S.dir < 0);
 function params() {
-  return { leverage: S.lev, direction: S.dir, horizon: HOR[S.hor][0], financeRate: S.fin / 100, costPerSide: S.cost / 100, closeOut: S.close / 100, negativeBalanceProtection: S.nbp };
+  return { leverage: S.trade ? S.lev : 1, direction: S.trade ? S.dir : 1, horizon: HOR[S.hor][0], financeRate: S.fin / 100, costPerSide: S.cost / 100, closeOut: S.close / 100, negativeBalanceProtection: S.nbp };
 }
-function tradeTxt() { return `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'} over ${HOR[S.hor][1]}`; }
+function modeTxt() {
+  return S.trade ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held for ${HOR[S.hor][1]}` : `Held for ${HOR[S.hor][1]}`;
+}
 
 let results = [];
 let byRank = [];
 function compute() {
   const p = params();
-  results = Object.entries(DATA.shares).map(([sym, sh]) => Object.assign(
-    E.analyzeShare(sym, sh, p, { paths: S.paths, lookbackYears: S.lb }),
-    { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1] }));
+  results = Object.entries(DATA.shares).map(([sym, sh]) => {
+    const b = E.benchmarkFor(sym, DATA.benchmarks);
+    const benchmark = b && DATA.shares[b] ? Object.assign({ symbol: b }, DATA.shares[b]) : null;
+    return Object.assign(E.analyzeShare(sym, sh, p, { paths: S.paths, lookbackYears: S.lb, benchmark }),
+      { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1] });
+  });
   byRank = E.rank(results);
   byRank.forEach((r, i) => { r.rank = r.error ? null : i + 1; });
 }
 
 const SORTS = {
-  sym: (r) => r.symbol, p: (r) => r.mc.pProfit, med: (r) => r.mc.median, mean: (r) => r.mc.mean,
+  sym: (r) => r.symbol, p: (r) => r.mc.pProfit, beat: (r) => r.mc.pBeat ?? -1, med: (r) => r.mc.median,
   p5: (r) => r.mc.p5, call: (r) => r.mc.pCall, bt: (r) => r.bt ? r.bt.pProfit : -1,
 };
 
@@ -306,24 +342,24 @@ function renderTop() {
     return;
   }
   const best = ok[0];
-  const call = best.mc.pCall >= 0.005 ? `, with ${an(prob(best.mc.pCall))} chance of a margin call` : '';
+  const lead = S.trade ? `At ${modeTxt().replace('held for', 'over')}` : `Held for ${HOR[S.hor][1]}`;
+  let tail = best.mc.pBeat !== null ? ` and beat ${short(best.benchSymbol)} in ${prob(best.mc.pBeat)}` : '';
+  if (tradingOn() && best.mc.pCall >= 0.005) tail += `, with ${an(prob(best.mc.pCall))} chance of a margin call`;
   $('finding').textContent = best.mc.pProfit >= 0.5
-    ? `At ${tradeTxt()}, ${best.symbol} has the best odds: ${an(prob(best.mc.pProfit))} chance of profit${call}.`
-    : `No share beats a coin flip at ${tradeTxt()}. The best is ${best.symbol} at ${prob(best.mc.pProfit)}${call}.`;
-  const beat = ok.filter((r) => r.mc.pProfit > 0.5).length;
-  const avg = ok.reduce((a, r) => a + r.mc.pProfit, 0) / ok.length;
+    ? `${lead}, ${best.symbol} has the best odds: it made money in ${prob(best.mc.pProfit)} of simulated paths${tail}.`
+    : `${lead}, no share made money more often than not. The best is ${best.symbol} at ${prob(best.mc.pProfit)}${tail}.`;
+  const withBench = ok.filter((r) => r.mc.pBeat !== null);
   const calls = ok.map((r) => r.mc.pCall).sort((a, b) => a - b);
-  const medCall = calls[Math.floor(calls.length / 2)];
   $('figs').innerHTML = [
-    [`${beat} of ${ok.length}`, 'shares better than a coin flip'],
-    [prob(avg), 'average chance of profit'],
-    [prob(medCall), 'typical margin-call risk'],
+    [`${ok.filter((r) => r.mc.pProfit > 0.5).length} of ${ok.length}`, 'more likely to make money than not'],
+    [`${withBench.filter((r) => r.mc.pBeat > 0.5).length} of ${withBench.length}`, 'more likely than not to beat their index'],
+    tradingOn() ? [prob(calls[Math.floor(calls.length / 2)]), 'typical margin-call risk'] : [prob(ok.reduce((a, r) => a + r.mc.pProfit, 0) / ok.length), 'average chance of profit'],
   ].map(([n, l]) => `<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
 }
 
 function renderTable() {
   const q = ($('q').value || '').trim().toLowerCase();
-  const key = SORTS[S.sort] ? S.sort : 'p';
+  const key = SORTS[S.sort] && (S.sort !== 'call' || tradingOn()) ? S.sort : 'p';
   const dir = S.desc ? -1 : 1;
   const ok = results.filter((r) => !r.error).sort((a, b) => {
     const x = SORTS[key](a), y = SORTS[key](b);
@@ -331,6 +367,7 @@ function renderTable() {
   });
   const shown = ok.filter((r) => !q || r.symbol.toLowerCase().includes(q) || String(r.name || '').toLowerCase().includes(q));
   const errs = results.filter((r) => r.error && (!q || r.symbol.toLowerCase().includes(q)));
+  $('tbl').classList.toggle('trade', tradingOn());
   document.querySelectorAll('#tbl th').forEach((th) => {
     const b = th.querySelector('button');
     if (b && b.dataset.k === key) th.setAttribute('aria-sort', S.desc ? 'descending' : 'ascending');
@@ -338,21 +375,29 @@ function renderTable() {
   });
   const rows = shown.map((r) => {
     const m = r.mc;
-    const bt = r.bt ? prob(r.bt.pProfit) : '–';
+    const beat = m.pBeat === null ? '<span class="dim">is index</span>' : prob(m.pBeat);
+    const tag = BENCH.has(r.symbol) ? '<span class="tag">index</span>' : '';
     return `<tr data-s="${esc(r.symbol)}" aria-selected="${r.symbol === S.sel}" tabindex="0">
       <td class="rk">${r.rank}</td>
-      <td class="l c-share"><span class="rk-m">${r.rank}</span><span class="sym">${esc(r.symbol)}</span><span class="nm">${esc(r.name)}</span></td>
+      <td class="l c-share"><span class="rk-m">${r.rank}</span><span class="sym">${esc(r.symbol)}</span>${tag}<span class="nm">${esc(r.name)}</span></td>
       <td class="c-bar" aria-hidden="true"><div class="bar"><i style="width:${(m.pProfit * 100).toFixed(1)}%"></i><b></b></div></td>
       <td class="c-p">${prob(m.pProfit)}</td>
+      <td class="c-beat" data-l="Beat index">${beat}</td>
       <td class="c-med${m.median < 0 ? ' neg' : ''}" data-l="Typical">${sp(m.median)}</td>
-      <td class="c-mean${m.mean < 0 ? ' neg' : ''}" data-l="Average">${sp(m.mean)}</td>
       <td class="c-p5${m.p5 < 0 ? ' neg' : ''}" data-l="Bad case">${sp(m.p5, 0)}</td>
       <td class="c-call${m.pCall >= 0.1 ? ' risk' : ''}" data-l="Margin call">${prob(m.pCall)}</td>
-      <td class="c-bt" data-l="Past win">${bt}</td></tr>`;
+      <td class="c-bt" data-l="Past win">${r.bt ? prob(r.bt.pProfit) : '–'}</td></tr>`;
   });
   errs.forEach((r) => rows.push(`<tr class="err"><td colspan="9"><span class="sym">${esc(r.symbol)}</span> ${esc(r.error)} (${r.days} days of prices)</td></tr>`));
   $('rows').innerHTML = rows.join('') || `<tr class="err"><td colspan="9">No shares match "${esc(q)}".</td></tr>`;
-  $('boardSub').textContent = `${tradeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns are on your stake, after costs.`;
+  const MARKET = { '': 'US', '.AX': 'ASX', '.L': 'London', '.TO': 'Toronto' };
+  const idx = Object.entries(DATA.benchmarks || {}).map(([sfx, t]) => `${short(t)} for ${MARKET[sfx] || sfx.slice(1)} shares`).join(', ');
+  $('boardSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns after trading costs. Beat index compares with ${idx || 'the market index'}.`;
+  const H = HOR[S.hor][0];
+  const separate = Math.floor((S.lb * 252) / H);
+  const thin = $('thin');
+  thin.hidden = separate >= 5;
+  thin.textContent = `${S.lb} year${S.lb > 1 ? 's' : ''} of history holds only ${separate || 'no'} separate ${HOR[S.hor][2]} period${separate === 1 ? '' : 's'}, so these odds mostly repeat what happened in that stretch. Treat them as thin evidence.`;
   const fails = Object.entries(DATA.errors || {});
   $('dataNote').textContent = `Bar line marks 50%, a coin flip. Typical = median result, Bad case = 1-in-20 worst. Prices: ${DATA.source || 'Yahoo Finance'}, updated ${DATA.updated || 'never'}.`
     + (fails.length ? ` Couldn't download: ${fails.map(([t]) => t).join(', ')}.` : '') + ' Edit watchlist.json to change the list.';
@@ -368,6 +413,7 @@ function niceTicks(lo, hi, count) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
   return out;
 }
+const keyRow = (series) => `<div class="key">${series.map((se) => `<span><i class="${se.cls}"></i>${esc(se.label)}</span>`).join('')}</div>`;
 
 function drawHist(el, r) {
   const W = el.clientWidth, H = el.clientHeight;
@@ -388,55 +434,46 @@ function drawHist(el, r) {
   counts.forEach((c, i) => {
     if (!c) return;
     const v0 = lo + i * bw, x0 = x(v0), x1 = x(v0 + bw);
-    const fill = v0 + bw / 2 <= 0 ? 'var(--hot)' : 'var(--lead)';
-    s += `<rect x="${x0 + 0.5}" y="${y(c)}" width="${Math.max(1, x1 - x0 - 1)}" height="${m.t + ih - y(c)}" fill="${fill}"/>`;
+    s += `<rect x="${x0 + 0.5}" y="${y(c)}" width="${Math.max(1, x1 - x0 - 1)}" height="${m.t + ih - y(c)}" fill="${v0 + bw / 2 <= 0 ? 'var(--hot)' : 'var(--lead)'}"/>`;
   });
-  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="var(--ink)" stroke-width="1"/>`;
-  s += `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t - 6}" y2="${m.t + ih}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
-  const ticks = niceTicks(lo, hi, W < 420 ? 4 : 6);
-  ticks.forEach((t) => { const tx = x(t); if (tx > m.l + 12 && tx < W - m.r - 12) s += `<text x="${tx}" y="${H - 4}" text-anchor="middle">${sp(t, 0).replace('+0%', '0%')}</text>`; });
-  if (r.mc.pCall >= 0.05 && S.close > 0) {
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="var(--ink)"/>`;
+  if (x(0) > m.l && x(0) < W - m.r) s += `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t - 6}" y2="${m.t + ih}" stroke="var(--ink)" stroke-dasharray="3 3"/>`;
+  niceTicks(lo, hi, W < 420 ? 4 : 6).forEach((t) => { const tx = x(t); if (tx > m.l + 12 && tx < W - m.r - 12) s += `<text x="${tx}" y="${H - 4}" text-anchor="middle">${sp(t, 0)}</text>`; });
+  if (tradingOn() && r.mc.pCall >= 0.05 && S.close > 0) {
     const cx = x(-(1 - S.close / 100) - (S.cost / 100) * S.lev);
     if (cx > m.l + 4 && cx < x(0) - 20) s += `<text class="hot" x="${cx + 7}" y="${m.t + 16}">← margin calls</text>`;
   }
-  const lose = 1 - r.mc.pProfit;
-  s += `<text class="hot" x="${m.l}" y="14">${prob(lose)} lose money</text>`;
+  s += `<text class="hot" x="${m.l}" y="14">${prob(1 - r.mc.pProfit)} lose money</text>`;
   s += `<text class="lead" x="${W - m.r}" y="14" text-anchor="end">${prob(r.mc.pProfit)} make money</text>`;
-  el.innerHTML = `<svg role="img" aria-label="Spread of simulated outcomes"><title>${prob(r.mc.pProfit)} of simulated trades end in profit</title>${s}</svg>`;
+  el.innerHTML = `<svg role="img" aria-label="Spread of simulated outcomes">${s}</svg>`;
 }
 
-function drawCurve(el, curve) {
+/* line chart of probabilities: series = [{key, label, cls, stroke, width, dash}] */
+function drawOdds(el, pts, xOf, series, ticks, current) {
   const W = el.clientWidth, H = el.clientHeight;
   if (!W) return;
   const m = { l: 40, r: 10, t: 12, b: 24 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const Lmax = CURVE[CURVE.length - 1];
-  const x = (L) => m.l + (Math.log(L) / Math.log(Lmax)) * iw;
+  const x = (v) => m.l + xOf(v) * iw;
   const y = (p) => m.t + (1 - p) * ih;
   let s = '';
   [0, 0.25, 0.5, 0.75, 1].forEach((p) => {
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(p)}" y2="${y(p)}" stroke="${p === 0.5 ? 'var(--ink)' : 'var(--rule)'}" ${p === 0.5 ? 'stroke-dasharray="4 3"' : ''}/>`;
     s += `<text x="${m.l - 6}" y="${y(p) + 4}" text-anchor="end">${p * 100}%</text>`;
   });
-  [1, 2, 3, 5, 10, 20, 30].forEach((L) => { if (W >= 360 || [1, 3, 10, 30].includes(L)) s += `<text x="${x(L)}" y="${H - 4}" text-anchor="middle">${L}×</text>`; });
-  const line = (k) => curve.map((c, i) => `${i ? 'L' : 'M'}${x(c.leverage).toFixed(1)},${y(c[k]).toFixed(1)}`).join('');
-  s += `<path d="${line('pCall')}" fill="none" stroke="var(--hot)" stroke-width="2.5" stroke-linejoin="round"/>`;
-  s += `<path d="${line('pProfit')}" fill="none" stroke="var(--lead)" stroke-width="3" stroke-linejoin="round"/>`;
-  const cur = curve.find((c) => c.leverage === S.lev);
+  ticks.forEach(([v, t], i) => { if (W >= 380 || i % 2 === 0 || i === ticks.length - 1) s += `<text x="${x(v)}" y="${H - 4}" text-anchor="middle">${t}</text>`; });
+  const live = series.filter((se) => pts.every((p) => p[se.key] !== null && Number.isFinite(p[se.key])));
+  live.forEach((se) => {
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.v).toFixed(1)},${y(p[se.key]).toFixed(1)}`).join('');
+    s += `<path d="${d}" fill="none" stroke="${se.stroke}" stroke-width="${se.width}" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''} stroke-linejoin="round"/>`;
+  });
+  const cur = pts.find((p) => p.v === current);
   if (cur) {
-    const cx = x(cur.leverage);
-    s += `<line x1="${cx}" x2="${cx}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink)" stroke-width="1"/>`;
-    s += `<circle cx="${cx}" cy="${y(cur.pProfit)}" r="5" fill="var(--lead)" stroke="var(--panel)" stroke-width="2"/>`;
-    s += `<circle cx="${cx}" cy="${y(cur.pCall)}" r="4.5" fill="var(--hot)" stroke="var(--panel)" stroke-width="2"/>`;
+    const cx = x(cur.v);
+    s += `<line x1="${cx}" x2="${cx}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink)"/>`;
+    live.forEach((se) => { s += `<circle cx="${cx}" cy="${y(cur[se.key])}" r="4.5" fill="${se.stroke}" stroke="var(--panel)" stroke-width="2"/>`; });
   }
-  const first = curve[0];
-  const lx = x(1.12);
-  const up = first.pProfit >= first.pCall;
-  const close = Math.abs(y(first.pProfit) - y(first.pCall)) < 22;
-  const ly = (v, above) => Math.min(m.t + ih - 4, Math.max(m.t + 12, y(v) + (above ? -9 : 18)));
-  s += `<text class="lead" x="${lx}" y="${ly(first.pProfit, up || !close)}">Chance of profit</text>`;
-  s += `<text class="hot" x="${lx}" y="${ly(first.pCall, !up || !close)}">Margin call</text>`;
-  el.innerHTML = `<svg role="img" aria-label="Chance of profit and margin call by leverage">${s}</svg>`;
+  el.innerHTML = `<svg role="img" aria-label="${esc(series.map((se) => se.label).join(', '))}">${s}</svg>`;
 }
 
 function drawPrice(el, r) {
@@ -469,7 +506,8 @@ function drawPrice(el, r) {
 }
 
 /* ---------- detail panel ---------- */
-let curveCache = { key: '', data: null };
+let hCache = { key: '', data: null };
+let lCache = { key: '', data: null };
 function renderDetail() {
   const ok = byRank.filter((r) => !r.error);
   const el = $('detail');
@@ -477,46 +515,80 @@ function renderDetail() {
   let r = ok.find((x) => x.symbol === S.sel);
   if (!r) { r = ok[0]; S.sel = r.symbol; }
   const p = params();
-  const ckey = [r.symbol, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
-  if (curveCache.key !== ckey) curveCache = { key: ckey, data: E.leverageCurve(r.rets, p, CURVE, { paths: S.paths, seed: r.seed, block: 10 }) };
-  // the table's own simulation uses the same seeded paths, so it is the curve's point at the current leverage
-  const here = { leverage: S.lev, pProfit: r.mc.pProfit, pCall: r.mc.pCall, median: r.mc.median, mean: r.mc.mean, p5: r.mc.p5 };
-  const curve = curveCache.data.filter((c) => c.leverage !== S.lev).concat(here).sort((a, b) => a.leverage - b.leverage);
-  const bestP = curve.reduce((a, c) => (c.pProfit > a.pProfit + 1e-9 ? c : a));
-  const bestMed = curve.reduce((a, c) => (c.median > a.median + 1e-9 ? c : a));
+  const base = [r.symbol, S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+  if (hCache.key !== base) {
+    hCache = { key: base, data: E.horizonCurve(r.symbol, S.lb, r.rets, r.benchRets, p, HKEYS.map((h) => HOR[h][0]), { paths: S.paths, block: 10 }) };
+  }
+  const hcurve = hCache.data.map((c) => Object.assign({ v: c.horizon }, c));
+  const trading = tradingOn();
+  let lcurve = null;
+  if (trading) {
+    const lkey = [r.symbol, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+    if (lCache.key !== lkey) lCache = { key: lkey, data: E.leverageCurve(r.rets, p, CURVE, { paths: S.paths, seed: r.seed, block: 10 }) };
+    // the table's own simulation uses the same seeded paths, so it is the curve's point at the current leverage
+    const here = { leverage: S.lev, pProfit: r.mc.pProfit, pCall: r.mc.pCall, median: r.mc.median };
+    lcurve = lCache.data.filter((c) => c.leverage !== S.lev).concat(here).sort((a, b) => a.leverage - b.leverage).map((c) => Object.assign({ v: c.leverage }, c));
+  }
   const m = r.mc, st = r.stats, k = S.stake;
+  const L = p.leverage;
   const H = HOR[S.hor][0];
-  const finCost = k * Math.max(S.lev - 1, 0) * (S.fin / 100) * (H / 252);
-  const tradeCost = k * S.lev * (S.cost / 100) * 2;
+  const bench = r.benchSymbol ? short(r.benchSymbol) : null;
+  const finCost = k * Math.max(L - 1, 0) * (S.fin / 100) * (H / 252);
+  const tradeCost = k * L * (S.cost / 100) * 2;
   const since = r.dates ? r.dates[0].slice(0, 4) : '';
-  const verb = S.dir > 0 ? 'buys' : 'sells short';
-  let insight = `Chance of profit is highest at ${levTxt(bestP.leverage)}`;
-  insight += bestMed.leverage !== bestP.leverage ? `; the typical result peaks at ${levTxt(bestMed.leverage)}.` : ', and so is the typical result.';
-  if (S.lev > bestMed.leverage) insight += ` At ${levTxt(S.lev)} you are past that point: more leverage now makes the usual outcome worse.`;
+  const real = r.bt ? ` and in ${prob(r.bt.pProfit)} of ${r.bt.n.toLocaleString('en-US')} real ${HOR[S.hor][2]} periods since ${since} (about ${r.bt.independentPeriods} that don't overlap)` : '';
+  const opener = trading
+    ? `A ${money(k)} stake at ${levTxt(L)} ${S.dir > 0 ? 'buys' : 'sells short'} ${money(k * L)} of ${esc(r.symbol)}. Held for ${HOR[S.hor][1]}, it`
+    : `${money(k)} in ${esc(r.symbol)}, held for ${HOR[S.hor][1]},`;
+  const beatTxt = m.pBeat !== null ? ` It beat simply buying ${esc(bench)} in ${prob(m.pBeat)} of them.` : BENCH.has(r.symbol) ? ' This is the index fund other shares here are measured against.' : '';
+  const first = hcurve[0], last = hcurve[hcurve.length - 1];
+  let hInsight = `Held ${HOR[HKEYS[0]][1]}, ${esc(r.symbol)} made money ${prob(first.pProfit)} of the time; held ${HOR[HKEYS[HKEYS.length - 1]][1]}, ${prob(last.pProfit)}.`;
+  if (last.pBeat !== null) hInsight += ` Its chance of beating ${esc(bench)} moves from ${prob(first.pBeat)} to ${prob(last.pBeat)}.`;
+  let lInsight = '';
+  if (lcurve) {
+    const bestP = lcurve.reduce((a, c) => (c.pProfit > a.pProfit + 1e-9 ? c : a));
+    const bestMed = lcurve.reduce((a, c) => (c.median > a.median + 1e-9 ? c : a));
+    lInsight = `Chance of profit is highest at ${levTxt(bestP.leverage)}` + (bestMed.leverage !== bestP.leverage ? `; the typical result peaks at ${levTxt(bestMed.leverage)}.` : ', and so is the typical result.');
+    if (L > bestMed.leverage) lInsight += ` At ${levTxt(L)} you are past that point: more leverage now makes the usual outcome worse.`;
+  }
+  const profit = { key: 'pProfit', label: 'Chance of profit', cls: 'lead', stroke: 'var(--lead)', width: 3 };
+  const beat = { key: 'pBeat', label: bench ? `Chance of beating ${bench}` : 'Chance of beating the index', cls: 'k', stroke: 'var(--ink)', width: 2, dash: '6 4' };
+  const call = { key: 'pCall', label: 'Chance of a margin call', cls: 'hot', stroke: 'var(--hot)', width: 2.5 };
+  const horSeries = [profit].concat(m.pBeat !== null ? [beat] : [], trading ? [call] : []);
+  const tile = (n, l, cls = '') => `<div><div class="t-n ${cls}">${n}</div><div class="t-l">${l}</div></div>`;
   el.innerHTML = `
     <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
       <p class="d-name">${esc(r.name)}${r.exchange ? ' · ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
-    <p class="d-sum">A ${money(k)} stake at ${levTxt(S.lev)} ${verb} ${money(k * S.lev)} of ${esc(r.symbol)}. Held for ${HOR[S.hor][1]}, it made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${r.bt ? ` and in ${prob(r.bt.pProfit)} of ${r.bt.n.toLocaleString('en-US')} real ${HOR[S.hor][2]} periods since ${since} (about ${r.bt.independentPeriods} that don't overlap)` : ''}.</p>
+    <p class="d-sum">${opener} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
     <div class="tiles">
-      <div><div class="t-n${m.median < 0 ? ' neg' : ''}">${money(k * (1 + m.median))}</div><div class="t-l">typical end value (${sp(m.median)})</div></div>
-      <div><div class="t-n${m.p5 < 0 ? ' neg' : ''}">${money(k * (1 + m.p5))}</div><div class="t-l">bad case, 1 in 20 (${sp(m.p5, 0)})</div></div>
-      <div><div class="t-n${m.mean < 0 ? ' neg' : ''}">${money(k * (1 + m.mean))}</div><div class="t-l">average end value (${sp(m.mean)})</div></div>
-      <div><div class="t-n${m.pCall >= 0.1 ? ' risk' : ''}">${prob(m.pCall)}</div><div class="t-l">chance of a margin call</div></div>
-      <div><div class="t-n">${prob(m.pWipeout)}</div><div class="t-l">chance of losing the whole stake</div></div>
-      <div><div class="t-n">${money(finCost + tradeCost)}</div><div class="t-l">costs: ${money(tradeCost)} trading, ${money(finCost)} interest</div></div>
+      ${tile(money(k * (1 + m.median)), `typical end value (${sp(m.median)})`, m.median < 0 ? 'neg' : '')}
+      ${tile(money(k * (1 + m.p5)), `bad case, 1 in 20 (${sp(m.p5, 0)})`, m.p5 < 0 ? 'neg' : '')}
+      ${tile(money(k * (1 + m.mean)), `average end value (${sp(m.mean)})`, m.mean < 0 ? 'neg' : '')}
+      ${tile(m.pBeat === null ? '–' : prob(m.pBeat), m.pBeat === null ? 'is the index' : `chance of beating ${esc(bench)}`)}
+      ${trading ? tile(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : tile(prob(m.pDown20), 'chance of ending 20% or more down', m.pDown20 >= 0.1 ? 'risk' : '')}
+      ${tile(money(finCost + tradeCost), trading ? `costs: ${money(tradeCost)} trading, ${money(finCost)} interest` : 'trading costs, in and out')}
     </div>
-    <h4>Spread of outcomes</h4><p class="h4-sub">Return on your stake across ${m.n.toLocaleString('en-US')} simulated trades</p>
+    <h4>Spread of outcomes</h4><p class="h4-sub">Return on the amount invested across ${m.n.toLocaleString('en-US')} simulated paths</p>
     <div class="chart" id="cHist"></div>
-    <h4>How leverage changes the odds</h4><p class="h4-sub">${esc(r.symbol)}, ${S.dir > 0 ? 'long' : 'short'} for ${HOR[S.hor][1]}; dots mark ${levTxt(S.lev)}</p>
-    <div class="chart" id="cCurve"></div>
-    <p class="insight">${insight}</p>
+    <h4>How holding longer changes the odds</h4><p class="h4-sub">${esc(r.symbol)}${trading ? ' at ' + levTxt(L) : ''}; dots mark ${HOR[S.hor][1]}</p>
+    ${keyRow(horSeries)}<div class="chart" id="cHor"></div>
+    <p class="insight">${hInsight}</p>
+    ${lcurve ? `<h4>How leverage changes the odds</h4><p class="h4-sub">${esc(r.symbol)}, ${S.dir > 0 ? 'long' : 'short'} for ${HOR[S.hor][1]}; dots mark ${levTxt(L)}</p>
+    ${keyRow([profit, call])}<div class="chart" id="cLev"></div><p class="insight">${lInsight}</p>` : ''}
     <h4>Price, last ${st.years.toFixed(st.years < 2 ? 1 : 0)} years</h4>
     <div class="chart short" id="cPrice"></div>
     <div class="stats"><span>Growth <b>${sp(st.growth)}</b> a year</span><span>Volatility <b>${Math.round(st.vol * 100)}%</b> a year</span><span>Worst fall <b>${sp(st.maxDrawdown, 0)}</b></span>${r.shortHistory ? '<span>Shorter history than chosen</span>' : ''}</div>`;
-  const draw = () => { drawHist($('cHist'), r); drawCurve($('cCurve'), curve); drawPrice($('cPrice'), r); };
+  const hx = (v) => Math.log(v / 5) / Math.log(1260 / 5);
+  const lx = (v) => Math.log(v) / Math.log(30);
+  const draw = () => {
+    drawHist($('cHist'), r);
+    drawOdds($('cHor'), hcurve, hx, horSeries, HKEYS.map((h) => [HOR[h][0], h]), H);
+    if (lcurve) drawOdds($('cLev'), lcurve, lx, [profit, call], [1, 2, 3, 5, 10, 20, 30].map((v) => [v, v + '×']), L);
+    drawPrice($('cPrice'), r);
+  };
   draw();
   chartRO.disconnect();
-  ['cHist', 'cCurve', 'cPrice'].forEach((id) => chartRO.observe($(id)));
+  el.querySelectorAll('.chart').forEach((c) => chartRO.observe(c));
   chartRO.draw = draw;
 }
 const chartRO = new ResizeObserver(() => { if (chartRO.draw) chartRO.draw(); });
@@ -528,33 +600,39 @@ function seg(el, items, active, onPick) {
 }
 
 function renderControls() {
+  const horItems = HKEYS.map((h) => [h, h]);
   const levItems = PRESETS.map((L) => [L, levTxt(L)]);
+  seg($('hor'), horItems, S.hor, (v) => set({ hor: v }));
+  seg($('lb'), Object.entries(LB), S.lb, (v) => set({ lb: +v }));
   seg($('levChips'), levItems, S.lev, (v) => set({ lev: +v }));
-  seg($('dockLev'), levItems, S.lev, (v) => set({ lev: +v }));
   seg($('dir'), [[1, 'Long (buy)'], [-1, 'Short (sell)']], S.dir, (v) => set({ dir: +v }));
-  seg($('hor'), Object.keys(HOR).map((h) => [h, h]), S.hor, (v) => set({ hor: v }));
-  seg($('lb'), Object.entries(LB).map(([y, l]) => [y, l]), S.lb, (v) => set({ lb: +v }));
+  $('horL').textContent = S.trade ? 'Hold for' : 'Invest for';
+  $('trade').setAttribute('aria-checked', String(S.trade));
+  $('tradeTxt').textContent = S.trade ? 'On' : 'Off';
+  $('tradeRow').hidden = !S.trade;
+  document.querySelectorAll('.t-only').forEach((n) => { n.hidden = !S.trade; });
+  if (S.trade) seg($('dockSeg'), levItems, S.lev, (v) => set({ lev: +v }));
+  else seg($('dockSeg'), horItems, S.hor, (v) => set({ hor: v }));
+  $('dockSeg').setAttribute('aria-label', S.trade ? 'Leverage' : 'Invest for');
+  $('dockTxt').textContent = S.trade ? `${S.dir > 0 ? 'Long' : 'Short'} · ${HOR[S.hor][1]} · leverage` : 'Invest for';
   const lev = $('lev');
   lev.value = S.lev;
   lev.style.setProperty('--fill', ((S.lev - 1) / 29 * 100) + '%');
   $('levOut').textContent = levTxt(S.lev);
-  const cap = $('levCap');
   const co = S.close / 100;
   const mv = (x) => (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%';
   let txt;
-  if (S.dir > 0 && S.lev === 1) txt = 'No borrowing: you put up the full position value, so there is no margin call.';
+  if (S.dir > 0 && S.lev === 1) txt = 'No borrowing at 1×: this is a plain purchase, so there is no margin call.';
   else {
     const stop = S.dir > 0 ? (1 - co) / (S.lev - co) : (1 - co) / (S.lev + co);
-    const wipe = 1 / S.lev;
-    const way = S.dir > 0 ? 'fall' : 'rise';
-    txt = `${money(S.stake)} controls ${money(S.stake * S.lev)}. ${an(mv(stop)).replace(/^a/, 'A')} ${way} gets you closed out` + (co > 0 ? `, ${mv(wipe)} loses the whole stake.` : '.');
+    txt = `${money(S.stake)} controls ${money(S.stake * S.lev)}. ${an(mv(stop)).replace(/^a/, 'A')} ${S.dir > 0 ? 'fall' : 'rise'} gets you closed out` + (co > 0 ? `, ${mv(1 / S.lev)} loses the whole stake.` : '.');
   }
   if (S.lev > 5) txt += ' Above the 5× retail cap on single-share CFDs in Australia and the EU.';
+  const cap = $('levCap');
   cap.className = 'cap' + (S.lev > 5 ? ' warn' : '');
   cap.textContent = txt;
   $('stake').value = S.stake; $('fin').value = S.fin; $('cost').value = S.cost; $('close').value = S.close;
   $('nbp').checked = S.nbp; $('paths').value = String(S.paths);
-  $('dockTxt').textContent = `${S.dir > 0 ? 'Long' : 'Short'} · ${HOR[S.hor][1]} · ${S.lb}Y history`;
 }
 
 let pending = 0;
@@ -564,14 +642,15 @@ function set(patch, recompute = true) {
   save();
   renderControls();
   dirty = dirty || recompute;
-  if (!pending) pending = requestAnimationFrame(() => { pending = 0; if (dirty) compute(); dirty = false; renderAll(); });
+  // let the pressed button paint first, then do the (sometimes heavy) simulation
+  if (!pending) pending = requestAnimationFrame(() => setTimeout(() => { pending = 0; if (dirty) compute(); dirty = false; renderAll(); }, 0));
 }
 function renderAll() { renderTop(); renderTable(); renderDetail(); }
 
+$('trade').addEventListener('click', () => set({ trade: !S.trade }));
 $('lev').addEventListener('input', (e) => set({ lev: +e.target.value }));
 const numIn = (id, key, lo, hi) => $(id).addEventListener('change', (e) => {
-  const v = Math.min(hi, Math.max(lo, num(parseFloat(e.target.value), DEF[key])));
-  set({ [key]: v });
+  set({ [key]: Math.min(hi, Math.max(lo, num(parseFloat(e.target.value), DEF[key]))) });
 });
 numIn('stake', 'stake', 1, 1e9); numIn('fin', 'fin', 0, 50); numIn('cost', 'cost', 0, 5); numIn('close', 'close', 0, 100);
 $('nbp').addEventListener('change', (e) => set({ nbp: e.target.checked }));
@@ -598,8 +677,8 @@ $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key ==
 function fromHash() {
   const h = location.hash.slice(1);
   const hit = h && Object.keys(DATA.shares).find((s) => slug(s) === h);
-  if (hit) { S.sel = hit; return true; }
-  return false;
+  if (hit) S.sel = hit;
+  return Boolean(hit);
 }
 window.addEventListener('hashchange', () => { if (fromHash()) { renderTable(); renderDetail(); } });
 
@@ -611,13 +690,13 @@ const dockIO = new IntersectionObserver(([en]) => {
 });
 dockIO.observe($('controls'));
 
-if (!Object.keys(DATA.shares).length) {
-  $('rows').innerHTML = '<tr class="err"><td colspan="9">No price data found. Run <code>python scripts/fetch_prices.py</code>, then reload.</td></tr>';
-}
 fromHash();
 renderControls();
 compute();
 renderAll();
+if (!Object.keys(DATA.shares).length) {
+  $('rows').innerHTML = '<tr class="err"><td colspan="9">No price data found. Run <code>python scripts/fetch_prices.py</code>, then reload.</td></tr>';
+}
 }
 </script>
 </body>

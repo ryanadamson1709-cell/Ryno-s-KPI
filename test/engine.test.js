@@ -80,3 +80,49 @@ test('too little history is reported, not guessed', () => {
   const r = E.analyzeShare('NEW', { close: [1, 2, 3, 4, 5] }, { horizon: 21 });
   assert.match(r.error, /Not enough/);
 });
+
+test('a plain cash purchase is never margin-called', () => {
+  const crash = Float64Array.from([0.3, 0.2, 0.25]);
+  const ctx = {};
+  const eq = E.runTrade(crash, 3, { ...E.DEFAULTS, ...noCosts, leverage: 1, direction: 1, closeOut: 1 }, ctx);
+  assert.equal(ctx.called, false);
+  close(eq, 0.25);
+  // short selling at 1x still borrows shares, so it can be closed out
+  E.runTrade(Float64Array.from([1.5]), 1, { ...E.DEFAULTS, ...noCosts, leverage: 1, direction: -1 }, ctx);
+  assert.equal(ctx.called, true);
+});
+
+test('chance of beating the index compares the same days', () => {
+  const rng = E.mulberry32(9);
+  const days = 800;
+  const dates = Array.from({ length: days }, (_, i) => new Date(Date.UTC(2020, 0, 1) + i * 864e5).toISOString().slice(0, 10));
+  const idx = [100];
+  const lead = [100];
+  for (let i = 1; i < days; i++) {
+    const m = 0.0003 + 0.01 * (rng() - 0.5);
+    idx.push(idx[i - 1] * Math.exp(m));
+    lead.push(lead[i - 1] * Math.exp(m + 0.002)); // always 0.2% a day ahead of the index
+  }
+  const bench = { symbol: 'IDX', dates, close: idx };
+  const ahead = E.analyzeShare('LEAD', { dates, close: lead }, { ...noCosts, horizon: 21 }, { paths: 300, benchmark: bench, lookbackYears: 5 });
+  assert.equal(ahead.mc.pBeat, 1);
+  assert.equal(ahead.bt.pBeat, 1);
+  const same = E.analyzeShare('COPY', { dates, close: idx.slice() }, { ...noCosts, horizon: 21 }, { paths: 300, benchmark: bench, lookbackYears: 5 });
+  assert.equal(same.mc.pBeat, 0, 'matching the index is not beating it');
+  const itself = E.analyzeShare('IDX', bench, { horizon: 21 }, { paths: 100, benchmark: bench });
+  assert.equal(itself.mc.pBeat, null);
+});
+
+test('holding-period curve matches the main simulation at the same horizon', () => {
+  const closes = Array.from({ length: 600 }, (_, i) => 100 * Math.exp(0.0004 * i + 0.05 * Math.sin(i / 7)));
+  const r = E.analyzeShare('WAVE', { close: closes }, { horizon: 63 }, { paths: 300, lookbackYears: 2 });
+  const curve = E.horizonCurve('WAVE', 2, r.rets, null, { horizon: 63 }, [21, 63, 252], { paths: 300, block: 10 });
+  assert.equal(curve[1].pProfit, r.mc.pProfit);
+});
+
+test('benchmarks are matched by symbol suffix', () => {
+  const map = { '': 'SPY', '.AX': 'STW.AX' };
+  assert.equal(E.benchmarkFor('BHP.AX', map), 'STW.AX');
+  assert.equal(E.benchmarkFor('AAPL', map), 'SPY');
+  assert.equal(E.benchmarkFor('AAPL', null), null);
+});

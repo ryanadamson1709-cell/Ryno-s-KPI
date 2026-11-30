@@ -16,7 +16,8 @@ const DATA = global.window.SHARE_DATA;
 const D = DATA.shares;
 
 const INDEX_FUNDS = ['SPY', 'QQQ'];
-const syms = Object.keys(D);
+// index funds added only as benchmarks are left out so the figures match the write-up
+const syms = Object.keys(D).filter((s) => !D[s].benchmarkOnly);
 const stocks = syms.filter((s) => !INDEX_FUNDS.includes(s));
 const us = stocks.filter((s) => !s.endsWith('.AX'));
 const asx = stocks.filter((s) => s.endsWith('.AX'));

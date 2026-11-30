@@ -1,40 +1,50 @@
 # Share Odds
 
-Ranks a watchlist of shares by their **chance of making money** over a holding
-period you choose, with a **leverage toggle** (1× to 30×), long or short.
+Odds for everyday investors. For each share in a watchlist it answers three
+questions, learned from that share's own price history:
 
-For every share it shows:
+1. What is the chance it makes money over the time I plan to hold it (1 week to 5 years)?
+2. What is the chance it beats simply buying the market index instead?
+3. How do those odds change the longer I hold?
+
+Leverage and short selling are available behind a switch for people who trade,
+but they are off by default.
 
 | Column | Meaning |
 | --- | --- |
-| Chance of profit | Share of 2,000 simulated trades that ended above the stake, after costs |
-| Typical | Median return on your stake |
-| Average | Mean return on your stake (leverage inflates this; read Typical first) |
+| Chance of profit | Share of 2,000 simulated paths that ended above the amount invested, after costs |
+| Beat index | Chance it did better than buying the index fund on the same days (SPY for US shares, STW for ASX shares) |
+| Typical | Median return |
 | Bad case | The 1-in-20 worst result |
-| Margin call | Chance the broker closes the trade before the holding period ends |
-| Past win | Same trade checked against every real holding period in the history |
+| Margin call | Only with leverage or shorting on: chance the broker closes the trade early |
+| Past win | Same investment checked against every real holding period in the history |
 
-Click a share to see its outcome spread, how its odds change with leverage, the
-leverage where its typical result peaks, and the dollar figures for your stake.
+Click a share to see its outcome spread, a chart of how its odds change with
+holding time, and dollar figures for the amount invested. With leverage on, a
+second chart shows how its odds change with leverage.
 
 ## How it works
 
 1. **History**: 10 years of daily closes from Yahoo Finance, adjusted for dividends and splits.
 2. **Simulation**: 2,000 price paths per share, stitched from 10-day blocks of
    its real daily returns (a stationary block bootstrap), so crashes and calm
-   spells keep their shape.
-3. **Trade model**: position = stake × leverage. Trading cost is charged on
-   entry and exit, financing interest daily on the borrowed part, and the
-   trade is closed out if equity falls below the close-out level (default 50%
-   of the margin the position needs). Negative-balance protection is on by default.
-4. **Count**: chance of profit = paths that end above the stake ÷ all paths.
+   spells keep their shape. The index fund is replayed on the very same days,
+   so "beat the index" compares like with like.
+3. **Investment model**: trading cost is charged on the way in and out. With
+   leverage on, interest is charged daily on the borrowed part and the trade is
+   closed out if equity falls below the close-out level (default 50% of the
+   margin the position needs, as in ASIC's CFD rules). A plain purchase can't
+   be margin-called.
+4. **Count**: chance of profit = paths that end above the amount invested ÷ all paths.
 
-All settings (stake, financing rate, trading cost, close-out level, number of
-paths, history length) are under "Stake, costs and margin rules" on the page.
+All settings (amount, trading cost, number of paths, history length, and with
+leverage on: financing rate and close-out level) are under "Amount, costs and
+rules" on the page.
 
 **This is a statistics tool, not advice.** The odds describe what happened in
-the past; a share that rose for years ranks well because it rose. Daily closes
-miss intraday spikes, and currency, tax and gap risk are not modelled.
+the past; a share that rose for years ranks well because it rose. The page warns
+when a holding period is long compared with the history behind it (10 years of
+prices hold only two separate 5-year periods). Currency and tax are not modelled.
 
 ## Use it
 
@@ -49,8 +59,9 @@ prices every weekday and publishes the site. Run it any time from the
 **In a terminal** (Node 18+):
 
 ```
-node cli.js --leverage 5 --horizon 3m
-node cli.js --leverage 10 --short --horizon 1w --top 10
+node cli.js                        # bought and held 1 year
+node cli.js --horizon 5y --top 10
+node cli.js --leverage 5 --horizon 3m --short   # optional trading tools
 node cli.js --help
 ```
 
@@ -63,8 +74,10 @@ Edit `watchlist.json`. Use Yahoo Finance symbols: `AAPL` for US shares,
 python3 scripts/fetch_prices.py      # writes data/prices.js
 ```
 
-(On GitHub, committing the edited watchlist to `main` triggers the workflow,
-which does this for you.)
+The matching index fund for each market (SPY for US shares, STW.AX for ASX,
+ISF.L for London, XIU.TO for Toronto) is downloaded automatically. On GitHub,
+committing the edited watchlist to `main` triggers the workflow, which does
+this for you.
 
 ## Research
 

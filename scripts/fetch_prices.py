@@ -3,6 +3,9 @@
 Uses Yahoo Finance's public chart endpoint (no API key). Prices are
 dividend- and split-adjusted closes, so returns include dividends.
 
+Each market's index fund is downloaded too (SPY for US shares, STW.AX for
+ASX shares, ...) so the app can show the chance of beating the index.
+
 Writes data/prices.js, which index.html loads with a plain <script> tag
 (this also works when the page is opened straight from disk).
 
@@ -24,6 +27,19 @@ WATCHLIST_FILE = os.path.join(ROOT, "watchlist.json")
 OUTPUT_FILE = os.path.join(ROOT, "data", "prices.js")
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
 USER_AGENT = "Mozilla/5.0 (compatible; share-odds/1.0)"
+
+# Ticker suffix -> index fund that shares from that market are compared with.
+# Funds are used rather than raw indices because their adjusted prices include dividends.
+BENCHMARKS = {
+    "": "SPY",         # US: SPDR S&P 500 ETF
+    ".AX": "STW.AX",   # Australia: SPDR S&P/ASX 200 Fund
+    ".L": "ISF.L",     # London: iShares Core FTSE 100
+    ".TO": "XIU.TO",   # Toronto: iShares S&P/TSX 60
+}
+
+
+def suffix_of(ticker):
+    return ticker[ticker.rfind("."):] if "." in ticker else ""
 
 
 def fetch_chart(ticker, years):
@@ -100,12 +116,17 @@ def main():
     with open(WATCHLIST_FILE) as f:
         watchlist = [t.strip().upper() for t in json.load(f) if t.strip()]
 
+    wanted = {BENCHMARKS[s] for s in {suffix_of(t) for t in watchlist} if s in BENCHMARKS}
+    extra = sorted(wanted - set(watchlist))
+
     shares, errors = {}, {}
-    for ticker in dict.fromkeys(watchlist):
+    for ticker in list(dict.fromkeys(watchlist)) + extra:
         print(f"{ticker:<10}", end=" ", flush=True)
         try:
             shares[ticker] = parse_chart(fetch_chart(ticker, args.years))
             s = shares[ticker]
+            if ticker in extra:
+                s["benchmarkOnly"] = True
             print(f"ok  {len(s['close'])} days  {s['dates'][0]} -> {s['dates'][-1]}")
         except Exception as e:
             errors[ticker] = str(e)
@@ -120,6 +141,7 @@ def main():
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "source": "Yahoo Finance daily adjusted close",
         "shares": shares,
+        "benchmarks": {sfx: t for sfx, t in BENCHMARKS.items() if t in shares},
         "errors": errors,
     }
     os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
