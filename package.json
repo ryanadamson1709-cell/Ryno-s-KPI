@@ -1,0 +1,11 @@
+{
+  "name": "share-odds",
+  "version": "1.0.0",
+  "description": "Ranks shares by their chance of making money, with adjustable leverage.",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/engine.test.js",
+    "rank": "node cli.js",
+    "fetch": "python3 scripts/fetch_prices.py"
+  }
+}
