@@ -66,6 +66,12 @@ python3 scripts/fetch_prices.py      # writes data/prices.js
 (On GitHub, committing the edited watchlist to `main` triggers the workflow,
 which does this for you.)
 
+## Research
+
+[`research/`](research/) tests what data could improve the odds and how to
+diversify leveraged trades to limit losses, using this watchlist. Re-run the
+figures with `npm run study`.
+
 ## Files
 
 - `index.html`: the app
@@ -74,3 +80,4 @@ which does this for you.)
 - `scripts/fetch_prices.py`: price downloader (Python standard library only)
 - `data/prices.js`: price snapshot the app loads
 - `test/engine.test.js`: tests, run with `npm test`
+- `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures)

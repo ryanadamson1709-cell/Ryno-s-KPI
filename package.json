@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test test/engine.test.js",
     "rank": "node cli.js",
-    "fetch": "python3 scripts/fetch_prices.py"
+    "fetch": "python3 scripts/fetch_prices.py",
+    "study": "node research/leverage_study.js"
   }
 }
