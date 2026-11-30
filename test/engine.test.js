@@ -126,3 +126,57 @@ test('benchmarks are matched by symbol suffix', () => {
   assert.equal(E.benchmarkFor('AAPL', map), 'SPY');
   assert.equal(E.benchmarkFor('AAPL', null), null);
 });
+
+// ---------- portfolios ----------
+function series(seed, days, drift, vol) {
+  const rng = E.mulberry32(seed);
+  const dates = Array.from({ length: days }, (_, i) => new Date(Date.UTC(2018, 0, 1) + i * 864e5).toISOString().slice(0, 10));
+  const close = [100];
+  for (let i = 1; i < days; i++) close.push(close[i - 1] * Math.exp(drift + vol * (rng() + rng() + rng() - 1.5)));
+  return { dates, close };
+}
+
+test('portfolio of one share matches that share alone', () => {
+  const a = series(1, 900, 0.0004, 0.02);
+  const pf = E.analyzePortfolio([{ symbol: 'A', share: a, bench: null }], { ...noCosts, horizon: 63 }, { paths: 400, lookbackYears: 3 });
+  const solo = E.backtest(a.close.slice(-pf.days), { ...noCosts, horizon: 63 });
+  close(pf.bt.pProfit, solo.pProfit);
+  assert.equal(pf.weights[0], 1);
+});
+
+test('spreading across unrelated shares narrows the bad case', () => {
+  const list = [2, 3, 4, 5, 6, 7].map((s) => ({ symbol: 'S' + s, share: series(s, 1200, 0.0003, 0.03), bench: null }));
+  const p = { ...noCosts, horizon: 126 };
+  const pf = E.analyzePortfolio(list, p, { paths: 600, lookbackYears: 4 });
+  const alone = list.map((h) => E.analyzeShare(h.symbol, h.share, p, { paths: 600, lookbackYears: 4 }).mc.p5);
+  assert.ok(pf.mc.p5 > Math.max(...alone), `portfolio bad case ${pf.mc.p5} should beat every single share`);
+  assert.ok(pf.corr[0][0] > 0.999 && Math.abs(pf.corr[0][1]) < 0.2);
+});
+
+test('volatility weighting puts less money in jumpier shares', () => {
+  const calm = series(8, 600, 0.0003, 0.01);
+  const wild = series(9, 600, 0.0003, 0.04);
+  const pf = E.analyzePortfolio([{ symbol: 'CALM', share: calm, bench: null }, { symbol: 'WILD', share: wild, bench: null }],
+    { horizon: 21 }, { paths: 200, lookbackYears: 2, weighting: 'volatility' });
+  assert.ok(pf.weights[0] > 0.75 && pf.weights[1] < 0.25);
+  close(pf.weights[0] + pf.weights[1], 1);
+});
+
+test('custom weights are scaled to 100% and the index blend follows them', () => {
+  const idx = series(10, 500, 0.0003, 0.01);
+  const bench = { symbol: 'IDX', ...idx };
+  const pf = E.analyzePortfolio([
+    { symbol: 'A', weight: 30, share: series(11, 500, 0.0003, 0.02), bench },
+    { symbol: 'B', weight: 10, share: series(12, 500, 0.0003, 0.02), bench },
+  ], { horizon: 21 }, { paths: 200, lookbackYears: 2, weighting: 'custom' });
+  close(pf.weights[0], 0.75);
+  close(pf.benchWeights[0], 1);
+  assert.ok(pf.mc.pBeat !== null);
+});
+
+test('portfolio holding-period curve matches the main result at the same horizon', () => {
+  const list = [13, 14].map((s) => ({ symbol: 'P' + s, share: series(s, 700, 0.0004, 0.02), bench: null }));
+  const pf = E.analyzePortfolio(list, { horizon: 63 }, { paths: 300, lookbackYears: 2 });
+  const curve = E.portfolioHorizonCurve(pf, { horizon: 63 }, [21, 63], { paths: 300 });
+  assert.equal(curve[1].pProfit, pf.mc.pProfit);
+});

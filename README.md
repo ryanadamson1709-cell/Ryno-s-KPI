@@ -23,6 +23,25 @@ Click a share to see its outcome spread, a chart of how its odds change with
 holding time, and dollar figures for the amount invested. With leverage on, a
 second chart shows how its odds change with leverage.
 
+## Portfolio builder
+
+The **Portfolio** tab combines up to 12 shares and shows the odds for the whole mix:
+
+- **Split the money** equally, **by volatility** (more in shares whose price
+  swings less), or with **your own percentages**.
+- **Together versus alone**: chance of profit, typical result, bad case and the
+  chance of a big loss (or a margin call, with leverage on) for the mix,
+  next to the same holdings held one at a time.
+- **Chance of beating index funds**: the same money split across each
+  holding's own index fund (SPY, STW, ...).
+- **How closely they move together**: correlation of weekly returns for each
+  pair, flagging pairs that are nearly one bet.
+
+Every holding is replayed on the same days, so they rise and fall together as
+they really did. Money is split once at the start and not rebalanced. Add shares
+from the chips on the tab, from a share's panel ("+ Add to portfolio"), or start
+from a ready-made mix. Link straight to it with `index.html#portfolio`.
+
 ## How it works
 
 1. **History**: 10 years of daily closes from Yahoo Finance, adjusted for dividends and splits.

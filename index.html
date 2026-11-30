@@ -152,6 +152,41 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .dock .seg button{min-height:36px;min-width:40px;font-size:14px;padding:0 9px}
 .dock-txt{font:600 15px var(--disp);white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--rule);border-radius:10px}
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--ink);margin-bottom:22px}
+.tabs button{font:600 19px var(--disp);color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1.5px;padding:10px 14px 8px;min-height:44px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--lead)}
+.tabs button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.count{font:600 13px var(--text);background:var(--lead-soft);color:var(--ink);border-radius:10px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.seg.alt button{color:var(--ink);background:var(--bg);border-color:var(--ink)}
+.seg.alt button:hover{background:var(--panel)}
+.seg.alt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.alt button:disabled{opacity:.4;cursor:not-allowed}
+.pf-tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 12px}
+.pf-tools .lab{margin:0}
+.pf-h{font:600 17px/1.25 var(--disp);margin:26px 0 4px}
+.pf-h+.sub{margin:0 0 10px}
+.chips button{min-width:0;padding:0 10px}
+.w-in{width:4.4em;font:16px var(--text);padding:6px;border:1.5px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right;margin-right:3px}
+.x{font:600 20px/1 var(--text);background:none;border:0;color:var(--muted);min-width:40px;min-height:40px;cursor:pointer;border-radius:6px}
+.x:hover{background:var(--panel);color:var(--ink)}
+.x:focus-visible{outline:3px solid var(--hot)}
+#pfTbl tbody tr{cursor:default}
+.bar.w b{display:none}
+.vs{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 4px}
+.vs th{font-size:13px;color:var(--muted);font-weight:600;text-align:right;padding:0 6px 6px;border-bottom:1.5px solid var(--ink);white-space:normal;vertical-align:bottom}
+.vs td{padding:7px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vs td:first-child,.vs th:first-child{text-align:left;white-space:normal}
+.vs .win{font-weight:700}
+.pairs{margin-top:6px}
+.pr{display:grid;grid-template-columns:minmax(8.5em,auto) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.pb{position:relative;height:10px;background:var(--lead-soft);border-radius:2px}
+.pb i{position:absolute;left:0;top:0;bottom:0;background:var(--lead);border-radius:2px}
+.pb i.neg{background:var(--hot)}
+.pv{text-align:right;font-variant-numeric:tabular-nums}
+.addbtn{font:600 15px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;margin:0 0 12px}
+.addbtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.addbtn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.dock,.track,.track::after{transition:none}}
 @media(max-width:1180px){.main-grid{grid-template-columns:minmax(0,1fr)}.detail{position:static;max-height:none;overflow:visible}}
 @media(max-width:1000px){.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-row{grid-template-columns:minmax(0,1fr)}}
@@ -171,6 +206,15 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 #tbl td[data-l]{text-align:left;font-size:14px}
 #tbl td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
 #tbl tr.err{display:block}
+#pfTbl thead{display:none}
+#pfTbl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+#pfTbl td{border:0;padding:0}
+#pfTbl .p-share{grid-row:1;grid-column:1/-2;text-align:left}
+#pfTbl .p-x{grid-row:1;grid-column:-2/-1;text-align:right}
+#pfTbl .p-bar{grid-row:2;grid-column:1/-1;width:auto}
+#pfTbl td[data-l]{text-align:left;font-size:14px}
+#pfTbl td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
+.pr{grid-template-columns:minmax(7em,auto) minmax(0,1fr) 3em}
 .search{max-width:none;flex:1 1 100%}
 .dock-txt{display:none}
 }
@@ -227,7 +271,13 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 </header>
 
 <main class="band">
-  <div class="wrap main-grid">
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="View">
+      <button type="button" role="tab" id="tabShares" aria-controls="viewShares">Shares</button>
+      <button type="button" role="tab" id="tabPf" aria-controls="viewPf">Portfolio<span class="count" id="pfCount"></span></button>
+    </div>
+  </div>
+  <div class="wrap main-grid" id="viewShares" role="tabpanel" aria-labelledby="tabShares">
     <section class="board" aria-labelledby="boardTitle">
       <div class="board-head">
         <div>
@@ -258,6 +308,40 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 
     <aside class="detail" id="detail" aria-live="polite"></aside>
   </div>
+
+  <div class="wrap main-grid" id="viewPf" role="tabpanel" aria-labelledby="tabPf" hidden>
+    <section class="board" aria-labelledby="pfTitle">
+      <div class="board-head">
+        <div>
+          <h2 id="pfTitle">Build a portfolio</h2>
+          <p class="sub" id="pfSub"></p>
+          <p class="thin" id="pfThin" hidden></p>
+        </div>
+      </div>
+      <div class="pf-tools"><span class="lab" id="wL">Split the money</span><div class="seg alt" id="pfWeighting" role="group" aria-labelledby="wL"></div></div>
+      <div class="scroll">
+        <table id="pfTbl">
+          <thead><tr>
+            <th class="l">Share</th>
+            <th class="l c-bar">Share of the money</th>
+            <th></th>
+            <th>Amount</th>
+            <th>Alone: chance of profit</th>
+            <th>Volatility</th>
+            <th><span hidden>Remove</span></th>
+          </tr></thead>
+          <tbody id="pfRows"></tbody>
+        </table>
+      </div>
+      <p class="note" id="pfNote"></p>
+      <h3 class="pf-h">Add or remove shares</h3>
+      <p class="sub">Up to 12. Tap a share to add it, tap it again to take it out.</p>
+      <div class="seg alt chips" id="pfPick" role="group" aria-label="Shares in the portfolio"></div>
+      <h3 class="pf-h">Or start from</h3>
+      <div class="seg alt" id="pfPresets" role="group" aria-label="Starting portfolios"></div>
+    </section>
+    <aside class="detail" id="pfDetail" aria-live="polite"></aside>
+  </div>
 </main>
 
 <section class="band how" aria-labelledby="howT">
@@ -270,6 +354,7 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
       <div><h3>Count how often it pays</h3><p>Chance of profit is the share of paths that end above the amount invested, after trading costs. "Past win" checks it against every real holding period in the same history.</p></div>
       <div class="warnbox">
         <p><strong>Read before investing.</strong> These are frequencies from past prices, not forecasts or advice. A share that rose for years ranks well because it rose: when we ranked shares each month on their past 3 years, the top five did worse the following month than the bottom five (<a href="research/">see the research</a>). Long holding periods rest on very few separate periods of history. Currency moves and tax are not modelled.</p>
+        <p>Portfolios replay every holding on the same days, so they rise and fall together as they really did. Money is split once at the start and not rebalanced.</p>
         <p>Leverage and short selling are off unless you switch them on. With them on, interest is charged on the borrowed part, the broker closes the trade if your equity falls below the close-out level, and checks use daily closes, so intraday spikes that would close a trade earlier are missed.</p>
       </div>
     </div>
@@ -287,7 +372,16 @@ const HKEYS = Object.keys(HOR);
 const LB = { 1: '1Y', 3: '3Y', 5: '5Y', 10: '10Y' };
 const PRESETS = [1.5, 2, 3, 5, 10, 20];
 const CURVE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
-const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null };
+const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null,
+  view: 'shares', port: null, weighting: 'equal', custom: {}, pfExample: true };
+const PF_MAX = 12;
+const PF_PRESETS = [
+  ['mix', 'Mixed US and ASX', ['MSFT', 'JPM', 'KO', 'XOM', 'WMT', 'JNJ', 'BHP.AX', 'CBA.AX']],
+  ['tech', 'Big US tech', ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META']],
+  ['steady', 'Steady earners', ['KO', 'JNJ', 'WMT', 'COST', 'V', 'CBA.AX']],
+  ['index', 'Just the indexes', ['SPY', 'STW.AX']],
+];
+const WEIGHTINGS = [['equal', 'Equal amounts'], ['volatility', 'By volatility'], ['custom', 'My own %']];
 const KEY = 'shareOdds.v2';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -296,6 +390,10 @@ const num = (x, d) => Number.isFinite(x) ? x : d;
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!HOR[S.hor]) S.hor = DEF.hor;
+if (!Array.isArray(S.port)) S.port = PF_PRESETS[0][2].slice();
+S.port = S.port.filter((sym) => DATA.shares[sym]).slice(0, PF_MAX);
+if (!WEIGHTINGS.some(([w]) => w === S.weighting)) S.weighting = 'equal';
+if (!S.custom || typeof S.custom !== 'object') S.custom = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const prob = (x) => x === null || !Number.isFinite(x) ? '–' : x > 0 && x < 0.005 ? '<1%' : x < 1 && x > 0.995 ? '>99%' : Math.round(x * 100) + '%';
@@ -315,14 +413,16 @@ function modeTxt() {
   return S.trade ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held for ${HOR[S.hor][1]}` : `Held for ${HOR[S.hor][1]}`;
 }
 
+function benchObj(sym) {
+  const b = E.benchmarkFor(sym, DATA.benchmarks);
+  return b && DATA.shares[b] ? Object.assign({ symbol: b }, DATA.shares[b]) : null;
+}
 let results = [];
 let byRank = [];
 function compute() {
   const p = params();
   results = Object.entries(DATA.shares).map(([sym, sh]) => {
-    const b = E.benchmarkFor(sym, DATA.benchmarks);
-    const benchmark = b && DATA.shares[b] ? Object.assign({ symbol: b }, DATA.shares[b]) : null;
-    return Object.assign(E.analyzeShare(sym, sh, p, { paths: S.paths, lookbackYears: S.lb, benchmark }),
+    return Object.assign(E.analyzeShare(sym, sh, p, { paths: S.paths, lookbackYears: S.lb, benchmark: benchObj(sym) }),
       { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1] });
   });
   byRank = E.rank(results);
@@ -416,6 +516,7 @@ function niceTicks(lo, hi, count) {
 const keyRow = (series) => `<div class="key">${series.map((se) => `<span><i class="${se.cls}"></i>${esc(se.label)}</span>`).join('')}</div>`;
 
 function drawHist(el, r) {
+  if (!el) return;
   const W = el.clientWidth, H = el.clientHeight;
   if (!W) return;
   const m = { l: 6, r: 6, t: 26, b: 24 };
@@ -450,6 +551,7 @@ function drawHist(el, r) {
 
 /* line chart of probabilities: series = [{key, label, cls, stroke, width, dash}] */
 function drawOdds(el, pts, xOf, series, ticks, current) {
+  if (!el) return;
   const W = el.clientWidth, H = el.clientHeight;
   if (!W) return;
   const m = { l: 40, r: 10, t: 12, b: 24 };
@@ -477,6 +579,7 @@ function drawOdds(el, pts, xOf, series, ticks, current) {
 }
 
 function drawPrice(el, r) {
+  if (!el) return;
   const W = el.clientWidth, H = el.clientHeight;
   if (!W) return;
   const m = { l: 6, r: 6, t: 18, b: 22 };
@@ -560,6 +663,7 @@ function renderDetail() {
     <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
       <p class="d-name">${esc(r.name)}${r.exchange ? ' · ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
     <p class="d-sum">${opener} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
+    ${addButton(r.symbol)}
     <div class="tiles">
       ${tile(money(k * (1 + m.median)), `typical end value (${sp(m.median)})`, m.median < 0 ? 'neg' : '')}
       ${tile(money(k * (1 + m.p5)), `bad case, 1 in 20 (${sp(m.p5, 0)})`, m.p5 < 0 ? 'neg' : '')}
@@ -645,7 +749,209 @@ function set(patch, recompute = true) {
   // let the pressed button paint first, then do the (sometimes heavy) simulation
   if (!pending) pending = requestAnimationFrame(() => setTimeout(() => { pending = 0; if (dirty) compute(); dirty = false; renderAll(); }, 0));
 }
-function renderAll() { renderTop(); renderTable(); renderDetail(); }
+function renderAll() {
+  renderTop();
+  renderTabs();
+  if (S.view === 'portfolio') renderPortfolio();
+  else { renderTable(); renderDetail(); }
+}
+
+/* ---------- portfolio ---------- */
+function addButton(sym) {
+  const inPf = S.port.includes(sym);
+  const full = !inPf && S.port.length >= PF_MAX;
+  return `<button type="button" class="addbtn" data-add="${esc(sym)}" aria-pressed="${inPf}" ${full ? 'disabled' : ''}>${inPf ? '✓ In your portfolio' : full ? 'Portfolio is full (12)' : '+ Add to portfolio'}</button>`;
+}
+function renderTabs() {
+  const pf = S.view === 'portfolio';
+  $('tabShares').setAttribute('aria-selected', String(!pf));
+  $('tabPf').setAttribute('aria-selected', String(pf));
+  $('viewShares').hidden = pf;
+  $('viewPf').hidden = !pf;
+  $('pfCount').textContent = S.port.length;
+}
+function setView(v) {
+  S.view = v;
+  save();
+  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
+  renderAll();
+}
+let pfPending = 0;
+function setPf(patch) {
+  Object.assign(S, patch, { pfExample: false });
+  save();
+  renderTabs();
+  if (S.view === 'portfolio' && !pfPending) pfPending = requestAnimationFrame(() => setTimeout(() => { pfPending = 0; renderPortfolio(); }, 0));
+}
+function togglePick(sym) {
+  const port = S.port.slice();
+  const i = port.indexOf(sym);
+  const custom = Object.assign({}, S.custom);
+  if (i >= 0) port.splice(i, 1);
+  else if (port.length < PF_MAX) {
+    port.push(sym);
+    custom[sym] = Math.round(1000 / port.length) / 10;
+  }
+  setPf({ port, custom });
+}
+function pickWeighting(v) {
+  const patch = { weighting: v };
+  if (v === 'custom' && pfCache.pf && !pfCache.pf.error) {
+    patch.custom = Object.assign({}, S.custom);
+    pfCache.pf.symbols.forEach((sym, i) => { patch.custom[sym] = Math.round(pfCache.pf.weights[i] * 1000) / 10; });
+  }
+  setPf(patch);
+}
+
+let pfCache = { key: '', pf: null };
+let pfCurve = { key: '', data: null };
+function renderPortfolio() {
+  seg($('pfWeighting'), WEIGHTINGS, S.weighting, pickWeighting);
+  const pick = $('pfPick');
+  pick.innerHTML = Object.keys(DATA.shares).map((sym) => {
+    const on = S.port.includes(sym);
+    return `<button type="button" data-v="${esc(sym)}" aria-pressed="${on}" title="${esc(DATA.shares[sym].name)}" ${!on && S.port.length >= PF_MAX ? 'disabled' : ''}>${esc(sym)}</button>`;
+  }).join('');
+  pick.onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) togglePick(b.dataset.v); };
+  const presets = PF_PRESETS.map(([k, label, list]) => [k, label, list.filter((sym) => DATA.shares[sym])]).filter(([, , list]) => list.length);
+  seg($('pfPresets'), presets.map(([k, label]) => [k, label]).concat([['clear', 'Clear all']]), null, (v) => {
+    const hit = presets.find(([k]) => k === v);
+    const port = hit ? hit[2].slice(0, PF_MAX) : [];
+    const custom = Object.assign({}, S.custom);
+    port.forEach((sym) => { custom[sym] = Math.round(1000 / port.length) / 10; });
+    setPf({ port, custom });
+  });
+  const det = $('pfDetail');
+  if (!S.port.length || (pfCache.pf && pfCache.pf.error)) { pfRO.disconnect(); pfRO.draw = null; }
+  if (!S.port.length) {
+    $('pfRows').innerHTML = '<tr class="err"><td colspan="7">No shares yet. Add some below, or start from one of the ready-made mixes.</td></tr>';
+    $('pfSub').textContent = 'Pick shares below to see the odds for the whole mix.';
+    $('pfNote').textContent = '';
+    $('pfThin').hidden = true;
+    det.innerHTML = '<div class="empty">Your portfolio is empty. Add shares to see how the mix would have done.</div>';
+    return;
+  }
+  const p = params();
+  const settings = [S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+  const wkey = S.weighting === 'custom' ? S.port.map((sym) => num(+S.custom[sym], 0)).join(',') : '';
+  const base = [S.port.join(','), S.weighting, wkey, settings].join('|');
+  const holdings = S.port.map((sym) => ({ symbol: sym, weight: num(+S.custom[sym], 0), share: DATA.shares[sym], bench: benchObj(sym) }));
+  if (pfCache.key !== base + '|' + S.hor) pfCache = { key: base + '|' + S.hor, pf: E.analyzePortfolio(holdings, p, { paths: S.paths, lookbackYears: S.lb, weighting: S.weighting }) };
+  const pf = pfCache.pf;
+  if (pf.error) {
+    pfRO.disconnect();
+    pfRO.draw = null;
+    $('pfRows').innerHTML = `<tr class="err"><td colspan="7">${esc(pf.error)}. Try fewer shares or a shorter holding period.</td></tr>`;
+    det.innerHTML = `<div class="empty">${esc(pf.error)}.</div>`;
+    return;
+  }
+  if (pfCurve.key !== base) pfCurve = { key: base, data: E.portfolioHorizonCurve(pf, p, HKEYS.map((h) => HOR[h][0]), { paths: S.paths, block: 10 }) };
+  const curve = pfCurve.data.map((c) => Object.assign({ v: c.horizon }, c));
+  const trading = tradingOn();
+  const n = pf.symbols.length;
+  const m = pf.mc, k = S.stake;
+  const H = HOR[S.hor][0];
+  const single = Object.fromEntries(results.filter((r) => !r.error).map((r) => [r.symbol, r]));
+  const maxW = Math.max(...pf.weights);
+
+  $('pfRows').innerHTML = pf.symbols.map((sym, i) => {
+    const w = pf.weights[i];
+    const r = single[sym];
+    const wcell = S.weighting === 'custom'
+      ? `<input class="w-in" type="number" min="0" max="100" step="1" value="${num(+S.custom[sym], 0)}" data-w="${esc(sym)}" aria-label="Percent of the money in ${esc(sym)}">%`
+      : (w * 100).toFixed(1) + '%';
+    return `<tr>
+      <td class="l p-share"><span class="sym">${esc(sym)}</span><span class="nm">${esc(DATA.shares[sym].name)}</span></td>
+      <td class="c-bar p-bar" aria-hidden="true"><div class="bar w"><i style="width:${(w / maxW * 100).toFixed(1)}%"></i></div></td>
+      <td class="p-w" data-l="Of total">${wcell}</td>
+      <td class="p-amt" data-l="Amount">${money(k * w)}</td>
+      <td class="p-alone" data-l="Alone: profit">${r ? prob(r.mc.pProfit) : '–'}</td>
+      <td class="p-vol" data-l="Volatility">${Math.round(pf.vols[i] * 100)}%</td>
+      <td class="p-x"><button type="button" class="x" data-rm="${esc(sym)}" aria-label="Remove ${esc(sym)}">×</button></td></tr>`;
+  }).join('');
+  const customSum = S.port.reduce((a, sym) => a + num(+S.custom[sym], 0), 0);
+  $('pfNote').textContent = (S.weighting === 'custom' && Math.abs(customSum - 100) > 0.5 ? `Your percentages add up to ${Math.round(customSum * 10) / 10}%, so they are scaled to 100%. ` : '')
+    + (S.weighting === 'volatility' ? 'By volatility puts more money in shares whose price swings less. ' : '')
+    + 'Volatility is how much the price swings in a typical year. Alone is the share held by itself with the same settings.';
+  $('pfSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}, on the ${pf.days.toLocaleString('en-US')} days all ${n} traded.` + (S.pfExample ? ' This is an example mix to start from: change it below.' : '');
+  const separate = Math.floor(pf.days / H);
+  const thin = $('pfThin');
+  thin.hidden = separate >= 5;
+  thin.textContent = `That history holds only ${separate || 'no'} separate ${HOR[S.hor][2]} period${separate === 1 ? '' : 's'}, so these odds mostly repeat what happened in that stretch. Treat them as thin evidence.`;
+
+  // each holding on its own, weighted the same way
+  const alone = (f) => pf.symbols.reduce((a, sym, i) => a + (single[sym] ? pf.weights[i] * f(single[sym].mc) : 0), 0);
+  const a = { pProfit: alone((x) => x.pProfit), median: alone((x) => x.median), p5: alone((x) => x.p5), pDown20: alone((x) => x.pDown20), pCall: alone((x) => x.pCall) };
+  const benchNames = pf.benchSymbols.map(short).join(' and ');
+  const since = pf.dates[0].slice(0, 4);
+  const real = pf.bt ? ` and in ${prob(pf.bt.pProfit)} of ${pf.bt.n.toLocaleString('en-US')} real ${HOR[S.hor][2]} periods since ${since}` : '';
+  const lead = trading ? `At ${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, ${money(k)} spread across ${n} share${n > 1 ? 's' : ''}, held for ${HOR[S.hor][1]},` : `${money(k)} spread across ${n} share${n > 1 ? 's' : ''}, held for ${HOR[S.hor][1]},`;
+  const beatTxt = m.pBeat !== null ? ` It beat the same money in ${esc(benchNames)} in ${prob(m.pBeat)} of them.` : '';
+  const row = (label, x, y, fmt, higherBetter) => {
+    const win = Math.abs(x - y) < 0.005 ? null : (y > x) === higherBetter ? 'y' : 'x';
+    return `<tr><td>${label}</td><td class="${win === 'x' ? 'win' : ''}">${fmt(x)}</td><td class="${win === 'y' ? 'win' : ''}">${fmt(y)}</td></tr>`;
+  };
+  let insight = `Together, the bad case is ${sp(m.p5, 0)}, against ${sp(a.p5, 0)} for one of these shares on its own`;
+  insight += trading ? `, and the margin-call risk is ${prob(m.pCall)} against ${prob(a.pCall)}.` : '.';
+  if (n === 1) insight = 'Add more shares to see what spreading the money does.';
+
+  // how closely they move together
+  const pairs = [];
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([pf.symbols[i], pf.symbols[j], pf.corr[i][j]]);
+  pairs.sort((x, y) => y[2] - x[2]);
+  const shownPairs = pairs.length <= 7 ? pairs : pairs.slice(0, 4).concat(pairs.slice(-3));
+  const avgCorr = pairs.length ? pairs.reduce((t, x) => t + x[2], 0) / pairs.length : 0;
+  const cv = (c) => (c < 0 ? '−' : '') + Math.abs(c).toFixed(2).replace(/^0/, '');
+  let corrTxt = '';
+  if (pairs.length) {
+    corrTxt = `On average these holdings move together at ${cv(avgCorr)}.`;
+    if (pairs[0][2] >= 0.6) corrTxt += ` ${short(pairs[0][0])} and ${short(pairs[0][1])} move almost as one (${cv(pairs[0][2])}), so owning both adds little spread.`;
+    else if (avgCorr < 0.3) corrTxt += ' That is low, which is what makes spreading out work.';
+    if (trading) corrTxt += ' On the market\'s worst days most shares fall together, so keep total leverage modest.';
+  }
+  const pairRows = shownPairs.map(([x, y, c], i) => (pairs.length > 7 && i === 4 ? '<div class="pr"><span class="pl dim">…</span><span></span><span></span></div>' : '')
+    + `<div class="pr"><span class="pl">${esc(short(x))} · ${esc(short(y))}</span><span class="pb"><i class="${c < 0 ? 'neg' : ''}" style="width:${Math.min(100, Math.abs(c) * 100).toFixed(0)}%"></i></span><span class="pv">${cv(c)}</span></div>`).join('');
+
+  const tile = (t, l, cls = '') => `<div><div class="t-n ${cls}">${t}</div><div class="t-l">${l}</div></div>`;
+  det.innerHTML = `
+    <div class="d-top"><h3>Your mix</h3><span class="d-px">${n} share${n > 1 ? 's' : ''} · ${money(k)}</span></div>
+    <p class="d-sum">${lead} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
+    <div class="tiles">
+      ${tile(money(k * (1 + m.median)), `typical end value (${sp(m.median)})`, m.median < 0 ? 'neg' : '')}
+      ${tile(money(k * (1 + m.p5)), `bad case, 1 in 20 (${sp(m.p5, 0)})`, m.p5 < 0 ? 'neg' : '')}
+      ${tile(money(k * (1 + m.mean)), `average end value (${sp(m.mean)})`, m.mean < 0 ? 'neg' : '')}
+    </div>
+    <h4>Together versus one share alone</h4><p class="h4-sub">"Alone" averages the holdings held one at a time, weighted the same way</p>
+    <table class="vs"><thead><tr><th></th><th>Alone</th><th>Together</th></tr></thead><tbody>
+      ${row('Chance of profit', a.pProfit, m.pProfit, prob, true)}
+      ${row('Typical result', a.median, m.median, (x) => sp(x), true)}
+      ${row('Bad case, 1 in 20', a.p5, m.p5, (x) => sp(x, 0), true)}
+      ${trading ? row('Chance of a margin call', a.pCall, m.pCall, prob, false) : row('Chance of ending 20%+ down', a.pDown20, m.pDown20, prob, false)}
+    </tbody></table>
+    <p class="insight">${insight}</p>
+    <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${money(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
+    <div class="chart" id="pfHist"></div>
+    <h4>How holding longer changes the odds</h4><p class="h4-sub">The whole mix${trading ? ' at ' + levTxt(S.lev) : ''}; dots mark ${HOR[S.hor][1]}</p>
+    ${keyRow(pfSeries(m, trading))}<div class="chart" id="pfHor"></div>
+    ${pairs.length ? `<h4>How closely they move together</h4><p class="h4-sub">Correlation of weekly returns: 1 = move as one, 0 = unrelated, below 0 = tend to move opposite</p>
+    <div class="pairs">${pairRows}</div><p class="insight">${corrTxt}</p>` : ''}`;
+  const hx = (v) => Math.log(v / 5) / Math.log(1260 / 5);
+  const draw = () => {
+    drawHist($('pfHist'), pf);
+    drawOdds($('pfHor'), curve, hx, pfSeries(m, trading), HKEYS.map((h) => [HOR[h][0], h]), H);
+  };
+  draw();
+  pfRO.disconnect();
+  det.querySelectorAll('.chart').forEach((c) => pfRO.observe(c));
+  pfRO.draw = draw;
+}
+function pfSeries(m, trading) {
+  const list = [{ key: 'pProfit', label: 'Chance of profit', cls: 'lead', stroke: 'var(--lead)', width: 3 }];
+  if (m.pBeat !== null) list.push({ key: 'pBeat', label: 'Chance of beating index funds', cls: 'k', stroke: 'var(--ink)', width: 2, dash: '6 4' });
+  if (trading) list.push({ key: 'pCall', label: 'Chance of a margin call', cls: 'hot', stroke: 'var(--hot)', width: 2.5 });
+  return list;
+}
+const pfRO = new ResizeObserver(() => { if (pfRO.draw) pfRO.draw(); });
 
 $('trade').addEventListener('click', () => set({ trade: !S.trade }));
 $('lev').addEventListener('input', (e) => set({ lev: +e.target.value }));
@@ -673,14 +979,30 @@ function pick(tr) {
   if (window.innerWidth <= 1180) $('detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 $('rows').addEventListener('click', (e) => pick(e.target.closest('tr')));
+$('tabShares').addEventListener('click', () => setView('shares'));
+$('tabPf').addEventListener('click', () => setView('portfolio'));
+$('detail').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-add]');
+  if (!b || b.disabled) return;
+  togglePick(b.dataset.add);
+  b.outerHTML = addButton(b.dataset.add);
+});
+$('pfRows').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) togglePick(b.dataset.rm); });
+$('pfRows').addEventListener('change', (e) => {
+  const inp = e.target.closest('[data-w]');
+  if (!inp) return;
+  const custom = Object.assign({}, S.custom, { [inp.dataset.w]: Math.min(100, Math.max(0, num(parseFloat(inp.value), 0))) });
+  setPf({ custom });
+});
 $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target.closest('tr')); } });
 function fromHash() {
   const h = location.hash.slice(1);
+  if (h === 'portfolio') { S.view = 'portfolio'; return true; }
   const hit = h && Object.keys(DATA.shares).find((s) => slug(s) === h);
-  if (hit) S.sel = hit;
+  if (hit) { S.sel = hit; S.view = 'shares'; }
   return Boolean(hit);
 }
-window.addEventListener('hashchange', () => { if (fromHash()) { renderTable(); renderDetail(); } });
+window.addEventListener('hashchange', () => { if (fromHash()) renderAll(); });
 
 const dock = $('dock');
 const dockIO = new IntersectionObserver(([en]) => {

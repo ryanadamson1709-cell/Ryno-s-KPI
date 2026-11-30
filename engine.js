@@ -348,6 +348,200 @@
     };
   }
 
+  /* ---------------- portfolios ---------------- */
+
+  function stdev(xs) {
+    const n = xs.length;
+    if (n < 2) return 0;
+    let m = 0;
+    for (let i = 0; i < n; i++) m += xs[i];
+    m /= n;
+    let v = 0;
+    for (let i = 0; i < n; i++) v += (xs[i] - m) ** 2;
+    return Math.sqrt(v / (n - 1));
+  }
+
+  /* Keeps only the days on which every series traded. */
+  function alignMany(list) {
+    const maps = list.map(function (s) { return new Map(s.dates.map(function (d, i) { return [d, s.close[i]]; })); });
+    const dates = list[0].dates.filter(function (d) { return maps.every(function (m) { return m.has(d); }); });
+    return { dates, closes: maps.map(function (m) { return dates.map(function (d) { return m.get(d); }); }) };
+  }
+
+  /* Correlation of `step`-day log returns (weekly by default, which suits markets in different time zones). */
+  function correlationMatrix(closesList, step) {
+    const st = step || 5;
+    const rets = closesList.map(function (c) {
+      const out = [];
+      for (let i = st; i < c.length; i += st) out.push(Math.log(c[i] / c[i - st]));
+      return out;
+    });
+    return rets.map(function (a) {
+      return rets.map(function (b) {
+        const n = Math.min(a.length, b.length);
+        let ma = 0, mb = 0;
+        for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+        ma /= n; mb /= n;
+        let sab = 0, saa = 0, sbb = 0;
+        for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; }
+        return saa && sbb ? sab / Math.sqrt(saa * sbb) : 0;
+      });
+    });
+  }
+
+  /*
+   * Monte Carlo for a buy-and-hold mix: every holding uses the same sampled days,
+   * so they rise and fall together as they really did. `weights` sum to 1.
+   * `benchList`/`benchWeights` describe the same money put in index funds instead.
+   */
+  function simulatePortfolio(retsList, weights, benchList, benchWeights, params, opts) {
+    const p = withDefaults(params);
+    const o = Object.assign({ paths: 2000, block: 10, seed: 1 }, opts || {});
+    const k = retsList.length;
+    const n = retsList[0].length;
+    const H = p.horizon;
+    const rand = mulberry32(o.seed);
+    const restart = 1 / (o.block >= 1 ? o.block : 10);
+    const g = retsList.map(function (r) { return Float64Array.from(r, Math.exp); });
+    const gb = benchList ? benchList.map(function (r) { return Float64Array.from(r, Math.exp); }) : null;
+    const lv = new Float64Array(k);
+    const blv = gb ? new Float64Array(gb.length) : null;
+    const path = new Float64Array(H);
+    const outcomes = new Float64Array(o.paths);
+    const ctx = {};
+    let calls = 0;
+    let beats = gb ? 0 : null;
+    for (let q = 0; q < o.paths; q++) {
+      lv.fill(1);
+      if (blv) blv.fill(1);
+      let idx = (rand() * n) | 0;
+      for (let t = 0; t < H; t++) {
+        if (t > 0) {
+          if (rand() < restart) idx = (rand() * n) | 0;
+          else if (++idx === n) idx = 0;
+        }
+        let v = 0;
+        for (let a = 0; a < k; a++) { lv[a] *= g[a][idx]; v += weights[a] * lv[a]; }
+        path[t] = v;
+        if (blv) for (let j = 0; j < blv.length; j++) blv[j] *= gb[j][idx];
+      }
+      const outcome = runTrade(path, H, p, ctx) - 1;
+      outcomes[q] = outcome;
+      if (ctx.called) calls++;
+      if (blv) {
+        let rb = 0;
+        for (let j = 0; j < blv.length; j++) rb += benchWeights[j] * blv[j];
+        if (outcome > cashReturn(rb, p.costPerSide)) beats++;
+      }
+    }
+    return summarize(outcomes, calls, beats, { method: 'monte-carlo' });
+  }
+
+  /* Every real holding period for the same mix. */
+  function backtestPortfolio(closesList, weights, benchList, benchWeights, params) {
+    const p = withDefaults(params);
+    const H = p.horizon;
+    const k = closesList.length;
+    const windows = closesList[0].length - H;
+    if (windows < 1) return null;
+    const margin = isMarginTrade(p);
+    const path = new Float64Array(H);
+    const outcomes = new Float64Array(windows);
+    const ctx = {};
+    let calls = 0;
+    let beats = benchList ? 0 : null;
+    const valueAt = function (s, t) {
+      let v = 0;
+      for (let a = 0; a < k; a++) v += weights[a] * closesList[a][s + t] / closesList[a][s];
+      return v;
+    };
+    for (let s = 0; s < windows; s++) {
+      if (margin) for (let t = 0; t < H; t++) path[t] = valueAt(s, t + 1);
+      else path[H - 1] = valueAt(s, H);
+      const outcome = runTrade(path, H, p, ctx) - 1;
+      outcomes[s] = outcome;
+      if (ctx.called) calls++;
+      if (benchList) {
+        let rb = 0;
+        for (let j = 0; j < benchList.length; j++) rb += benchWeights[j] * benchList[j][s + H] / benchList[j][s];
+        if (outcome > cashReturn(rb, p.costPerSide)) beats++;
+      }
+    }
+    return summarize(outcomes, calls, beats, { method: 'backtest', independentPeriods: Math.floor(closesList[0].length / H) });
+  }
+
+  /*
+   * Full analysis of a portfolio.
+   * holdings: [{ symbol, weight, share: { dates, close }, bench: { symbol, dates, close } | null }]
+   * opts.weighting: 'equal' | 'volatility' | 'custom' (custom uses each holding's weight)
+   */
+  function analyzePortfolio(holdings, params, opts) {
+    const p = withDefaults(params);
+    const o = Object.assign({ paths: 2000, lookbackYears: 5, minDays: 120, block: 10, weighting: 'equal' }, opts || {});
+    if (!holdings.length) return { error: 'No shares in the portfolio yet' };
+    const symbols = holdings.map(function (h) { return h.symbol; });
+    const benches = [];
+    const benchOf = holdings.map(function (h) {
+      if (!h.bench) return -1;
+      let j = benches.findIndex(function (b) { return b.symbol === h.bench.symbol; });
+      if (j < 0) { benches.push(h.bench); j = benches.length - 1; }
+      return j;
+    });
+    const useBench = benchOf.every(function (j) { return j >= 0; });
+    const aligned = alignMany(holdings.map(function (h) { return h.share; }).concat(useBench ? benches : []));
+    const keep = Math.round(o.lookbackYears * TRADING_DAYS) + 1;
+    const from = Math.max(0, aligned.dates.length - keep);
+    const dates = aligned.dates.slice(from);
+    const all = aligned.closes.map(function (c) { return c.slice(from); });
+    if (dates.length < o.minDays) {
+      return { error: 'Only ' + dates.length + ' days on which all of these shares traded', days: dates.length };
+    }
+    const closes = all.slice(0, holdings.length);
+    const benchCloses = useBench ? all.slice(holdings.length) : null;
+    const rets = closes.map(logReturns);
+    const vols = rets.map(function (r) { return stdev(r) * Math.sqrt(TRADING_DAYS); });
+    let raw;
+    if (o.weighting === 'volatility') raw = vols.map(function (v) { return v > 0 ? 1 / v : 0; });
+    else if (o.weighting === 'custom') raw = holdings.map(function (h) { return Math.max(0, Number(h.weight) || 0); });
+    else raw = holdings.map(function () { return 1; });
+    let total = raw.reduce(function (a, b) { return a + b; }, 0);
+    if (!(total > 0)) { raw = holdings.map(function () { return 1; }); total = raw.length; }
+    const weights = raw.map(function (x) { return x / total; });
+    const benchWeights = useBench ? benches.map(function (_, j) {
+      return weights.reduce(function (a, w, i) { return a + (benchOf[i] === j ? w : 0); }, 0);
+    }) : null;
+    const benchRets = benchCloses ? benchCloses.map(logReturns) : null;
+    const seedKey = 'portfolio|' + symbols.join(',') + '|' + o.lookbackYears;
+    const mc = simulatePortfolio(rets, weights, benchRets, benchWeights, p,
+      { paths: o.paths, block: o.block, seed: hashString(seedKey + '|' + p.horizon) });
+    const bt = dates.length - p.horizon >= 30 ? backtestPortfolio(closes, weights, benchCloses, benchWeights, p) : null;
+    return {
+      symbols,
+      weights,
+      vols,
+      benchSymbols: useBench ? benches.map(function (b) { return b.symbol; }) : [],
+      benchWeights,
+      mc,
+      bt,
+      corr: correlationMatrix(closes, 5),
+      rets,
+      benchRets,
+      seedKey,
+      dates,
+      days: dates.length,
+      shortHistory: dates.length < keep * 0.95,
+    };
+  }
+
+  /* Portfolio odds across holding periods, each with the seed analyzePortfolio would use. */
+  function portfolioHorizonCurve(pf, params, horizons, opts) {
+    return horizons.map(function (H) {
+      const r = simulatePortfolio(pf.rets, pf.weights, pf.benchRets, pf.benchWeights, Object.assign({}, params, { horizon: H }),
+        Object.assign({ paths: 2000, block: 10 }, opts, { seed: hashString(pf.seedKey + '|' + H) }));
+      return { horizon: H, pProfit: r.pProfit, pBeat: r.pBeat, pCall: r.pCall, median: r.median };
+    });
+  }
+
   /* Ranks analysed shares: highest chance of profit first, then by average return. */
   function rank(results) {
     return results.slice().sort(function (a, b) {
@@ -392,5 +586,11 @@
     rank,
     benchmarkFor,
     quantile,
+    alignMany,
+    correlationMatrix,
+    simulatePortfolio,
+    backtestPortfolio,
+    analyzePortfolio,
+    portfolioHorizonCurve,
   };
 });
