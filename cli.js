@@ -25,6 +25,7 @@ if (flag('help') || flag('h')) {
   --lookback Y      years of history to learn from              (default 10)
   --cost P          trading cost % of position value, each way  (default 0.1)
   --paths N         Monte Carlo paths per share                 (default 2000)
+  --markets LIST    e.g. US,Australia,Japan or US,AX,T          (default all)
   --top N           only show the best N
 
 Trading tools (optional):
@@ -50,9 +51,17 @@ const params = {
 };
 const trading = E.isMarginTrade(params);
 const lookbackYears = Number(opt('lookback', 10));
+const markets = data.markets || {};
+const wanted = opt('markets', '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+const keys = Object.keys(markets).filter((k) => !wanted.length || wanted.some((w) =>
+  w === (k ? k.slice(1).toLowerCase() : 'us') || w === String(markets[k].name).toLowerCase()));
+if (wanted.length && !keys.length) {
+  console.error(`No market matches "${opt('markets')}". Available: ${Object.values(markets).map((m) => m.name).join(', ')}`);
+  process.exit(1);
+}
 const paths = Number(opt('paths', 2000));
 
-const results = E.rank(Object.entries(data.shares).map(([sym, s]) => {
+const results = E.rank(Object.entries(data.shares).filter(([sym]) => keys.includes(E.marketOf(sym))).map(([sym, s]) => {
   const b = E.benchmarkFor(sym, data.benchmarks);
   const benchmark = b && data.shares[b] ? Object.assign({ symbol: b }, data.shares[b]) : null;
   return E.analyzeShare(sym, s, params, { paths, lookbackYears, benchmark });
@@ -63,7 +72,8 @@ const sgn = (x) => (x > 0 ? '+' : '') + pct(x, 1);
 const top = Number(opt('top', results.length));
 const what = trading ? `${params.leverage}x ${params.direction > 0 ? 'long' : 'short'}` : 'Bought';
 
-console.log(`\n${what}, held ${params.horizon} trading days, learning from ${lookbackYears}y of history (data ${data.updated})\n`);
+console.log(`\n${what}, held ${params.horizon} trading days, learning from ${lookbackYears}y of history (data ${data.updated})`);
+console.log(`Markets: ${keys.map((k) => markets[k].name).join(', ')}\n`);
 console.log('  #  Share      Profit  Beat index  Typical  Bad 5%' + (trading ? '  Margin call' : '') + '  Past win');
 results.slice(0, top).forEach((r, i) => {
   if (r.error) return console.log(`     ${r.symbol.padEnd(9)}  ${r.error}`);

@@ -552,18 +552,16 @@
     });
   }
 
+  /* A symbol's market key: its Yahoo suffix ("BHP.AX" -> ".AX", "AAPL" -> "" for US). */
+  function marketOf(symbol) {
+    const dot = symbol.lastIndexOf('.');
+    return dot > 0 ? symbol.slice(dot) : '';
+  }
+
   /* The index fund a symbol is compared with, from the data file's suffix map (".AX" -> "STW.AX"). */
   function benchmarkFor(symbol, map) {
     if (!map) return null;
-    let best = null;
-    let bestLen = -1;
-    Object.keys(map).forEach(function (suffix) {
-      if ((suffix === '' || symbol.endsWith(suffix)) && suffix.length > bestLen) {
-        best = map[suffix];
-        bestLen = suffix.length;
-      }
-    });
-    return best;
+    return map[marketOf(symbol)] || null;
   }
 
   return {
@@ -584,6 +582,7 @@
     alignTo,
     analyzeShare,
     rank,
+    marketOf,
     benchmarkFor,
     quantile,
     alignMany,

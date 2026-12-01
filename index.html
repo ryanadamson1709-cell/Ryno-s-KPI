@@ -54,6 +54,11 @@ h1{font:700 clamp(36px,5vw,50px)/1.05 var(--disp);letter-spacing:-.02em;margin:0
 .seg button{font:600 15px var(--text);color:var(--band-ink);background:color-mix(in srgb,var(--field) 55%,transparent);border:1.5px solid var(--band-ink);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
 .seg button:hover{background:var(--field)}
 .seg button[aria-pressed=true]{background:var(--band-ink);color:var(--band)}
+.seg button .n{font-weight:400;opacity:.8;margin-left:6px}
+.mk-row{margin-top:18px}
+.busy #rows,.busy #pfRows,.busy .detail{opacity:.5;transition:opacity .12s}
+.pf-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}
+.pf-group>.g{font-size:13px;font-weight:600;color:var(--muted);min-width:6.5em}
 .seg button:focus-visible,.switch:focus-visible,.board button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,tr:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0;background:none;border:0;font:600 15px var(--text);color:var(--band-ink);cursor:pointer}
 .track{position:relative;width:54px;height:32px;border-radius:16px;background:color-mix(in srgb,var(--field) 55%,transparent);border:1.5px solid var(--band-ink);transition:background .15s}
@@ -245,6 +250,8 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
         <button type="button" class="switch" id="trade" role="switch" aria-checked="false" aria-labelledby="trL"><span class="track"></span><span id="tradeTxt">Off</span></button></div>
     </div>
 
+    <div class="ctl mk-row"><span class="lab" id="mkL">Markets</span><div class="seg" id="mk" role="group" aria-labelledby="mkL"></div></div>
+
     <div class="trade-row" id="tradeRow" hidden>
       <div class="ctl">
         <label class="lab" for="lev">Leverage <output id="levOut" for="lev">2×</output></label>
@@ -335,8 +342,8 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
       </div>
       <p class="note" id="pfNote"></p>
       <h3 class="pf-h">Add or remove shares</h3>
-      <p class="sub">Up to 12. Tap a share to add it, tap it again to take it out.</p>
-      <div class="seg alt chips" id="pfPick" role="group" aria-label="Shares in the portfolio"></div>
+      <p class="sub">Up to 12. Tap a share to add it, tap it again to take it out. Turn on more markets above to see their shares here.</p>
+      <div id="pfPick" role="group" aria-label="Shares in the portfolio"></div>
       <h3 class="pf-h">Or start from</h3>
       <div class="seg alt" id="pfPresets" role="group" aria-label="Starting portfolios"></div>
     </section>
@@ -373,12 +380,20 @@ const LB = { 1: '1Y', 3: '3Y', 5: '5Y', 10: '10Y' };
 const PRESETS = [1.5, 2, 3, 5, 10, 20];
 const CURVE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
 const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null,
-  view: 'shares', port: null, weighting: 'equal', custom: {}, pfExample: true };
+  view: 'shares', port: null, weighting: 'equal', custom: {}, pfExample: true, markets: ['', '.AX'] };
+const MARKETS = DATA.markets || { '': { name: 'US', index: 'SPY' } };
+const marketName = (key) => (MARKETS[key] ? MARKETS[key].name : key.replace('.', '') || 'US');
+/* "the S&P 500" for SPY, "the TOPIX" for 1306.T, ... */
+const indexName = (sym) => {
+  const m = Object.values(MARKETS).find((x) => x.index === sym);
+  return m && m.indexName ? 'the ' + m.indexName : sym.replace(/\.[A-Z]+$/, '');
+};
 const PF_MAX = 12;
 const PF_PRESETS = [
   ['mix', 'Mixed US and ASX', ['MSFT', 'JPM', 'KO', 'XOM', 'WMT', 'JNJ', 'BHP.AX', 'CBA.AX']],
   ['tech', 'Big US tech', ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META']],
   ['steady', 'Steady earners', ['KO', 'JNJ', 'WMT', 'COST', 'V', 'CBA.AX']],
+  ['world', 'Around the world', ['MSFT', 'JPM', 'CBA.AX', 'FPH.NZ', 'AZN.L', 'SAP.DE', 'RY.TO', '7203.T', '0700.HK']],
   ['index', 'Just the indexes', ['SPY', 'STW.AX']],
 ];
 const WEIGHTINGS = [['equal', 'Equal amounts'], ['volatility', 'By volatility'], ['custom', 'My own %']];
@@ -392,6 +407,10 @@ try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (
 if (!HOR[S.hor]) S.hor = DEF.hor;
 if (!Array.isArray(S.port)) S.port = PF_PRESETS[0][2].slice();
 S.port = S.port.filter((sym) => DATA.shares[sym]).slice(0, PF_MAX);
+if (!Array.isArray(S.markets)) S.markets = DEF.markets.slice();
+S.markets = S.markets.filter((k) => MARKETS[k]);
+if (!S.markets.length) S.markets = Object.keys(MARKETS).slice(0, 2);
+const marketOn = (sym) => S.markets.includes(E.marketOf(sym));
 if (!WEIGHTINGS.some(([w]) => w === S.weighting)) S.weighting = 'equal';
 if (!S.custom || typeof S.custom !== 'object') S.custom = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -419,15 +438,37 @@ function benchObj(sym) {
 }
 let results = [];
 let byRank = [];
+/* results are kept per share for the current settings, so switching a market on only adds its shares */
+let shareCache = { key: '', map: new Map() };
+const recentCaches = new Map();
+const settingsKey = () => [S.trade, S.lev, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
 function compute() {
+  const key = settingsKey();
+  if (shareCache.key !== key) {
+    // keep the last three sets of settings, so going back to one is instant
+    if (!recentCaches.has(key)) recentCaches.set(key, new Map());
+    shareCache = { key, map: recentCaches.get(key) };
+    recentCaches.delete(key);
+    recentCaches.set(key, shareCache.map);
+    while (recentCaches.size > 3) recentCaches.delete(recentCaches.keys().next().value);
+  }
   const p = params();
-  results = Object.entries(DATA.shares).map(([sym, sh]) => {
-    return Object.assign(E.analyzeShare(sym, sh, p, { paths: S.paths, lookbackYears: S.lb, benchmark: benchObj(sym) }),
-      { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1] });
+  // shares from the markets that are on, plus anything in the portfolio
+  results = Object.keys(DATA.shares).filter((sym) => marketOn(sym) || S.port.includes(sym)).map((sym) => {
+    let r = shareCache.map.get(sym);
+    if (!r) {
+      const sh = DATA.shares[sym];
+      r = Object.assign(E.analyzeShare(sym, sh, p, { paths: S.paths, lookbackYears: S.lb, benchmark: benchObj(sym) }),
+        { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1], market: E.marketOf(sym) });
+      shareCache.map.set(sym, r);
+    }
+    r.rank = null;
+    return r;
   });
-  byRank = E.rank(results);
+  byRank = E.rank(results.filter((r) => marketOn(r.symbol)));
   byRank.forEach((r, i) => { r.rank = r.error ? null : i + 1; });
 }
+const computedFor = (syms) => shareCache.key === settingsKey() && syms.every((sym) => shareCache.map.has(sym));
 
 const SORTS = {
   sym: (r) => r.symbol, p: (r) => r.mc.pProfit, beat: (r) => r.mc.pBeat ?? -1, med: (r) => r.mc.median,
@@ -443,7 +484,7 @@ function renderTop() {
   }
   const best = ok[0];
   const lead = S.trade ? `At ${modeTxt().replace('held for', 'over')}` : `Held for ${HOR[S.hor][1]}`;
-  let tail = best.mc.pBeat !== null ? ` and beat ${short(best.benchSymbol)} in ${prob(best.mc.pBeat)}` : '';
+  let tail = best.mc.pBeat !== null ? ` and beat ${indexName(best.benchSymbol)} in ${prob(best.mc.pBeat)}` : '';
   if (tradingOn() && best.mc.pCall >= 0.005) tail += `, with ${an(prob(best.mc.pCall))} chance of a margin call`;
   $('finding').textContent = best.mc.pProfit >= 0.5
     ? `${lead}, ${best.symbol} has the best odds: it made money in ${prob(best.mc.pProfit)} of simulated paths${tail}.`
@@ -461,12 +502,12 @@ function renderTable() {
   const q = ($('q').value || '').trim().toLowerCase();
   const key = SORTS[S.sort] && (S.sort !== 'call' || tradingOn()) ? S.sort : 'p';
   const dir = S.desc ? -1 : 1;
-  const ok = results.filter((r) => !r.error).sort((a, b) => {
+  const ok = results.filter((r) => !r.error && marketOn(r.symbol)).sort((a, b) => {
     const x = SORTS[key](a), y = SORTS[key](b);
     return (x < y ? -1 : x > y ? 1 : 0) * dir || a.rank - b.rank;
   });
   const shown = ok.filter((r) => !q || r.symbol.toLowerCase().includes(q) || String(r.name || '').toLowerCase().includes(q));
-  const errs = results.filter((r) => r.error && (!q || r.symbol.toLowerCase().includes(q)));
+  const errs = results.filter((r) => r.error && marketOn(r.symbol) && (!q || r.symbol.toLowerCase().includes(q)));
   $('tbl').classList.toggle('trade', tradingOn());
   document.querySelectorAll('#tbl th').forEach((th) => {
     const b = th.querySelector('button');
@@ -490,9 +531,8 @@ function renderTable() {
   });
   errs.forEach((r) => rows.push(`<tr class="err"><td colspan="9"><span class="sym">${esc(r.symbol)}</span> ${esc(r.error)} (${r.days} days of prices)</td></tr>`));
   $('rows').innerHTML = rows.join('') || `<tr class="err"><td colspan="9">No shares match "${esc(q)}".</td></tr>`;
-  const MARKET = { '': 'US', '.AX': 'ASX', '.L': 'London', '.TO': 'Toronto' };
-  const idx = Object.entries(DATA.benchmarks || {}).map(([sfx, t]) => `${short(t)} for ${MARKET[sfx] || sfx.slice(1)} shares`).join(', ');
-  $('boardSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns after trading costs. Beat index compares with ${idx || 'the market index'}.`;
+  const idx = S.markets.filter((k) => MARKETS[k] && MARKETS[k].index).map((k) => `${indexName(MARKETS[k].index).replace(/^the /, '')} for ${marketName(k)}`).join(', ');
+  $('boardSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns after trading costs. Beat index compares each share with an index fund for its own market (${idx || 'none available'}).`;
   const H = HOR[S.hor][0];
   const separate = Math.floor((S.lb * 252) / H);
   const thin = $('thin');
@@ -635,7 +675,7 @@ function renderDetail() {
   const m = r.mc, st = r.stats, k = S.stake;
   const L = p.leverage;
   const H = HOR[S.hor][0];
-  const bench = r.benchSymbol ? short(r.benchSymbol) : null;
+  const bench = r.benchSymbol ? indexName(r.benchSymbol) : null;
   const finCost = k * Math.max(L - 1, 0) * (S.fin / 100) * (H / 252);
   const tradeCost = k * L * (S.cost / 100) * 2;
   const since = r.dates ? r.dates[0].slice(0, 4) : '';
@@ -643,7 +683,7 @@ function renderDetail() {
   const opener = trading
     ? `A ${money(k)} stake at ${levTxt(L)} ${S.dir > 0 ? 'buys' : 'sells short'} ${money(k * L)} of ${esc(r.symbol)}. Held for ${HOR[S.hor][1]}, it`
     : `${money(k)} in ${esc(r.symbol)}, held for ${HOR[S.hor][1]},`;
-  const beatTxt = m.pBeat !== null ? ` It beat simply buying ${esc(bench)} in ${prob(m.pBeat)} of them.` : BENCH.has(r.symbol) ? ' This is the index fund other shares here are measured against.' : '';
+  const beatTxt = m.pBeat !== null ? ` It beat simply buying ${esc(bench)} fund in ${prob(m.pBeat)} of them.` : BENCH.has(r.symbol) ? ' This is the index fund other shares here are measured against.' : '';
   const first = hcurve[0], last = hcurve[hcurve.length - 1];
   let hInsight = `Held ${HOR[HKEYS[0]][1]}, ${esc(r.symbol)} made money ${prob(first.pProfit)} of the time; held ${HOR[HKEYS[HKEYS.length - 1]][1]}, ${prob(last.pProfit)}.`;
   if (last.pBeat !== null) hInsight += ` Its chance of beating ${esc(bench)} moves from ${prob(first.pBeat)} to ${prob(last.pBeat)}.`;
@@ -661,7 +701,7 @@ function renderDetail() {
   const tile = (n, l, cls = '') => `<div><div class="t-n ${cls}">${n}</div><div class="t-l">${l}</div></div>`;
   el.innerHTML = `
     <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
-      <p class="d-name">${esc(r.name)}${r.exchange ? ' · ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
+      <p class="d-name">${esc(r.name)} · ${esc(marketName(r.market))}${r.exchange ? ', ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
     <p class="d-sum">${opener} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
     ${addButton(r.symbol)}
     <div class="tiles">
@@ -703,7 +743,24 @@ function seg(el, items, active, onPick) {
   el.onclick = (e) => { const b = e.target.closest('button'); if (b) onPick(b.dataset.v); };
 }
 
+function renderMarkets() {
+  const counts = {};
+  Object.keys(DATA.shares).forEach((sym) => { const k = E.marketOf(sym); counts[k] = (counts[k] || 0) + 1; });
+  const el = $('mk');
+  el.innerHTML = Object.keys(MARKETS).map((k) => {
+    const on = S.markets.includes(k);
+    return `<button type="button" data-v="${esc(k)}" aria-pressed="${on}" title="${on && S.markets.length === 1 ? 'At least one market stays on' : ''}">${esc(marketName(k))}<span class="n">${counts[k] || 0}</span></button>`;
+  }).join('');
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const k = b.dataset.v;
+    if (S.markets.includes(k)) { if (S.markets.length > 1) set({ markets: S.markets.filter((x) => x !== k) }); }
+    else set({ markets: Object.keys(MARKETS).filter((x) => x === k || S.markets.includes(x)) });
+  };
+}
 function renderControls() {
+  renderMarkets();
   const horItems = HKEYS.map((h) => [h, h]);
   const levItems = PRESETS.map((L) => [L, levTxt(L)]);
   seg($('hor'), horItems, S.hor, (v) => set({ hor: v }));
@@ -747,7 +804,8 @@ function set(patch, recompute = true) {
   renderControls();
   dirty = dirty || recompute;
   // let the pressed button paint first, then do the (sometimes heavy) simulation
-  if (!pending) pending = requestAnimationFrame(() => setTimeout(() => { pending = 0; if (dirty) compute(); dirty = false; renderAll(); }, 0));
+  if (recompute) document.body.classList.add('busy');
+  if (!pending) pending = requestAnimationFrame(() => setTimeout(() => { pending = 0; if (dirty) compute(); dirty = false; renderAll(); document.body.classList.remove('busy'); }, 0));
 }
 function renderAll() {
   renderTop();
@@ -807,11 +865,17 @@ let pfCache = { key: '', pf: null };
 let pfCurve = { key: '', data: null };
 function renderPortfolio() {
   seg($('pfWeighting'), WEIGHTINGS, S.weighting, pickWeighting);
+  if (!computedFor(S.port)) compute();
   const pick = $('pfPick');
-  pick.innerHTML = Object.keys(DATA.shares).map((sym) => {
+  const chip = (sym) => {
     const on = S.port.includes(sym);
-    return `<button type="button" data-v="${esc(sym)}" aria-pressed="${on}" title="${esc(DATA.shares[sym].name)}" ${!on && S.port.length >= PF_MAX ? 'disabled' : ''}>${esc(sym)}</button>`;
-  }).join('');
+    // numeric tickers (Tokyo, Hong Kong) get the first word of the company name
+    const label = /^\d/.test(sym) ? `${sym} ${String(DATA.shares[sym].name || '').split(/[\s,]/)[0]}` : sym;
+    return `<button type="button" data-v="${esc(sym)}" aria-pressed="${on}" title="${esc(DATA.shares[sym].name)}" ${!on && S.port.length >= PF_MAX ? 'disabled' : ''}>${esc(label)}</button>`;
+  };
+  const groups = Object.keys(MARKETS).filter((k) => S.markets.includes(k) || S.port.some((sym) => E.marketOf(sym) === k));
+  pick.innerHTML = groups.map((k) => `<div class="pf-group"><span class="g">${esc(marketName(k))}${S.markets.includes(k) ? '' : ' (off)'}</span><div class="seg alt chips">${
+    Object.keys(DATA.shares).filter((sym) => E.marketOf(sym) === k && (S.markets.includes(k) || S.port.includes(sym))).map(chip).join('')}</div></div>`).join('');
   pick.onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) togglePick(b.dataset.v); };
   const presets = PF_PRESETS.map(([k, label, list]) => [k, label, list.filter((sym) => DATA.shares[sym])]).filter(([, , list]) => list.length);
   seg($('pfPresets'), presets.map(([k, label]) => [k, label]).concat([['clear', 'Clear all']]), null, (v) => {
@@ -819,7 +883,10 @@ function renderPortfolio() {
     const port = hit ? hit[2].slice(0, PF_MAX) : [];
     const custom = Object.assign({}, S.custom);
     port.forEach((sym) => { custom[sym] = Math.round(1000 / port.length) / 10; });
-    setPf({ port, custom });
+    // a ready-made mix switches on the markets it needs
+    const need = Object.keys(MARKETS).filter((k) => S.markets.includes(k) || port.some((sym) => E.marketOf(sym) === k));
+    if (need.length !== S.markets.length) set({ port, custom, markets: need, pfExample: false });
+    else setPf({ port, custom });
   });
   const det = $('pfDetail');
   if (!S.port.length || (pfCache.pf && pfCache.pf.error)) { pfRO.disconnect(); pfRO.draw = null; }
@@ -873,7 +940,10 @@ function renderPortfolio() {
   $('pfNote').textContent = (S.weighting === 'custom' && Math.abs(customSum - 100) > 0.5 ? `Your percentages add up to ${Math.round(customSum * 10) / 10}%, so they are scaled to 100%. ` : '')
     + (S.weighting === 'volatility' ? 'By volatility puts more money in shares whose price swings less. ' : '')
     + 'Volatility is how much the price swings in a typical year. Alone is the share held by itself with the same settings.';
-  $('pfSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}, on the ${pf.days.toLocaleString('en-US')} days all ${n} traded.` + (S.pfExample ? ' This is an example mix to start from: change it below.' : '');
+  const currencies = [...new Set(pf.symbols.map((sym) => DATA.shares[sym].currency).filter(Boolean))];
+  $('pfSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}, on the ${pf.days.toLocaleString('en-US')} days all ${n} traded.`
+    + (currencies.length > 1 ? ` Holdings are priced in ${currencies.join(', ')}: each return is in its own currency, so exchange-rate moves are left out.` : '')
+    + (S.pfExample ? ' This is an example mix to start from: change it below.' : '');
   const separate = Math.floor(pf.days / H);
   const thin = $('pfThin');
   thin.hidden = separate >= 5;
@@ -882,11 +952,11 @@ function renderPortfolio() {
   // each holding on its own, weighted the same way
   const alone = (f) => pf.symbols.reduce((a, sym, i) => a + (single[sym] ? pf.weights[i] * f(single[sym].mc) : 0), 0);
   const a = { pProfit: alone((x) => x.pProfit), median: alone((x) => x.median), p5: alone((x) => x.p5), pDown20: alone((x) => x.pDown20), pCall: alone((x) => x.pCall) };
-  const benchNames = pf.benchSymbols.map(short).join(' and ');
+  const benchNames = pf.benchSymbols.map((sym) => indexName(sym).replace(/^the /, ''));
   const since = pf.dates[0].slice(0, 4);
   const real = pf.bt ? ` and in ${prob(pf.bt.pProfit)} of ${pf.bt.n.toLocaleString('en-US')} real ${HOR[S.hor][2]} periods since ${since}` : '';
   const lead = trading ? `At ${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, ${money(k)} spread across ${n} share${n > 1 ? 's' : ''}, held for ${HOR[S.hor][1]},` : `${money(k)} spread across ${n} share${n > 1 ? 's' : ''}, held for ${HOR[S.hor][1]},`;
-  const beatTxt = m.pBeat !== null ? ` It beat the same money in ${esc(benchNames)} in ${prob(m.pBeat)} of them.` : '';
+  const beatTxt = m.pBeat !== null ? ` It beat the same money in ${benchNames.length > 1 ? 'index funds (' + esc(benchNames.join(', ')) + ')' : 'the ' + esc(benchNames[0]) + ' fund'} in ${prob(m.pBeat)} of them.` : '';
   const row = (label, x, y, fmt, higherBetter) => {
     const win = Math.abs(x - y) < 0.005 ? null : (y > x) === higherBetter ? 'y' : 'x';
     return `<tr><td>${label}</td><td class="${win === 'x' ? 'win' : ''}">${fmt(x)}</td><td class="${win === 'y' ? 'win' : ''}">${fmt(y)}</td></tr>`;
@@ -999,10 +1069,14 @@ function fromHash() {
   const h = location.hash.slice(1);
   if (h === 'portfolio') { S.view = 'portfolio'; return true; }
   const hit = h && Object.keys(DATA.shares).find((s) => slug(s) === h);
-  if (hit) { S.sel = hit; S.view = 'shares'; }
+  if (hit) {
+    S.sel = hit;
+    S.view = 'shares';
+    if (!marketOn(hit)) S.markets = Object.keys(MARKETS).filter((k) => k === E.marketOf(hit) || S.markets.includes(k));
+  }
   return Boolean(hit);
 }
-window.addEventListener('hashchange', () => { if (fromHash()) renderAll(); });
+window.addEventListener('hashchange', () => { if (fromHash()) { renderControls(); compute(); renderAll(); } });
 
 const dock = $('dock');
 const dockIO = new IntersectionObserver(([en]) => {

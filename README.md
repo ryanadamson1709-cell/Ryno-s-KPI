@@ -23,6 +23,28 @@ Click a share to see its outcome spread, a chart of how its odds change with
 holding time, and dollar figures for the amount invested. With leverage on, a
 second chart shows how its odds change with leverage.
 
+## Markets
+
+Switch markets on and off with the **Markets** buttons on the page (US and
+Australia are on to start). Each share is compared with an index fund for its
+own market:
+
+| Market | Yahoo suffix | Example | Index fund it's compared with |
+| --- | --- | --- | --- |
+| US | none | `AAPL` | SPY (S&P 500) |
+| Australia | `.AX` | `BHP.AX` | STW.AX (ASX 200) |
+| New Zealand | `.NZ` | `FPH.NZ` | FNZ.NZ (NZX 50) |
+| UK | `.L` | `AZN.L` | ISF.L (FTSE 100) |
+| Germany | `.DE` | `SAP.DE` | EXS1.DE (DAX) |
+| Canada | `.TO` | `RY.TO` | XIU.TO (TSX 60) |
+| Japan | `.T` | `7203.T` | 1306.T (TOPIX) |
+| Hong Kong | `.HK` | `0700.HK` | 2800.HK (Hang Seng) |
+
+Returns are in each share's own currency; exchange-rate moves are not included.
+Shares from other Yahoo markets (for example `.PA` for Paris) can be added to
+the watchlist too; they show up as their own market, without an index to beat.
+To give a new market an index, add it to `MARKETS` in `scripts/fetch_prices.py`.
+
 ## Portfolio builder
 
 The **Portfolio** tab combines up to 12 shares and shows the odds for the whole mix:
@@ -80,6 +102,7 @@ prices every weekday and publishes the site. Run it any time from the
 ```
 node cli.js                        # bought and held 1 year
 node cli.js --horizon 5y --top 10
+node cli.js --markets Japan,UK
 node cli.js --leverage 5 --horizon 3m --short   # optional trading tools
 node cli.js --help
 ```
@@ -110,6 +133,6 @@ figures with `npm run study`.
 - `engine.js`: simulation and trade model (shared by the app, CLI and tests)
 - `cli.js`: terminal ranking
 - `scripts/fetch_prices.py`: price downloader (Python standard library only)
-- `data/prices.js`: price snapshot the app loads
+- `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)
 - `test/engine.test.js`: tests, run with `npm test`
 - `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures)

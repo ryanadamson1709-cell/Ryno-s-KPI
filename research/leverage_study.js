@@ -16,8 +16,10 @@ const DATA = global.window.SHARE_DATA;
 const D = DATA.shares;
 
 const INDEX_FUNDS = ['SPY', 'QQQ'];
-// index funds added only as benchmarks are left out so the figures match the write-up
-const syms = Object.keys(D).filter((s) => !D[s].benchmarkOnly);
+// The share list the write-up was based on. It is fixed so that adding shares or
+// markets to the watchlist doesn't change the published figures.
+const syms = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'AMD', 'NFLX', 'JPM', 'V', 'KO', 'JNJ',
+  'XOM', 'WMT', 'COST', 'SPY', 'QQQ', 'BHP.AX', 'CBA.AX', 'CSL.AX', 'WES.AX', 'FMG.AX', 'XRO.AX'].filter((s) => D[s]);
 const stocks = syms.filter((s) => !INDEX_FUNDS.includes(s));
 const us = stocks.filter((s) => !s.endsWith('.AX'));
 const asx = stocks.filter((s) => s.endsWith('.AX'));

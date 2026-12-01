@@ -125,6 +125,10 @@ test('benchmarks are matched by symbol suffix', () => {
   assert.equal(E.benchmarkFor('BHP.AX', map), 'STW.AX');
   assert.equal(E.benchmarkFor('AAPL', map), 'SPY');
   assert.equal(E.benchmarkFor('AAPL', null), null);
+  assert.equal(E.benchmarkFor('7203.T', { ...map, '.T': '1306.T', '.TO': 'XIU.TO' }), '1306.T');
+  assert.equal(E.benchmarkFor('RY.TO', { ...map, '.T': '1306.T', '.TO': 'XIU.TO' }), 'XIU.TO');
+  assert.equal(E.benchmarkFor('MC.PA', map), null, 'an unknown market is not compared with the US index');
+  assert.equal(E.marketOf('0700.HK'), '.HK');
 });
 
 // ---------- portfolios ----------
