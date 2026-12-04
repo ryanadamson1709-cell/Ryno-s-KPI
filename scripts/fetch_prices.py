@@ -80,6 +80,35 @@ def fetch_chart(ticker, years):
     raise RuntimeError(last_error or "download failed")
 
 
+def clean(dates, prices):
+    """Drops two kinds of bad data Yahoo sometimes serves.
+
+    - A price frozen for 10+ days at the very start of the history (no real trading).
+    - A spike of up to 5 days that jumps 60% or more and then returns to within
+      15% of where it started (for example one bar quoted at a tenth of the price).
+    Returns the cleaned lists and a short note for each fix.
+    """
+    notes = []
+    run = 1
+    while run < len(prices) and prices[run] == prices[0]:
+        run += 1
+    if run >= 10:
+        notes.append(f"dropped {run} frozen days from {dates[0]}")
+        dates, prices = dates[run:], prices[run:]
+    i = 1
+    while i < len(prices):
+        jump = prices[i] / prices[i - 1]
+        if jump > 1.6 or jump < 1 / 1.6:
+            for k in range(i, min(len(prices) - 1, i + 5)):
+                back = prices[k + 1] / prices[i - 1]
+                if 0.85 < back < 1.18:
+                    notes.append(f"dropped {k - i + 1}-day spike at {dates[i]}")
+                    dates, prices = dates[:i] + dates[k + 1:], prices[:i] + prices[k + 1:]
+                    break
+        i += 1
+    return dates, prices, notes
+
+
 def parse_chart(result):
     meta = result.get("meta", {})
     stamps = result.get("timestamp") or []
@@ -101,6 +130,9 @@ def parse_chart(result):
         dates.append(day)
         prices.append(value)
 
+    dates, prices, notes = clean(dates, prices)
+    for note in notes:
+        print(f"[{meta.get('symbol')}: {note}]", end=" ")
     if len(prices) < 30:
         raise RuntimeError(f"only {len(prices)} days of prices")
 
