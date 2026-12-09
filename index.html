@@ -192,12 +192,37 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .addbtn{font:600 15px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;margin:0 0 12px}
 .addbtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .addbtn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.pl-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;margin-top:16px;align-items:start}
+.pl-form label,.pl-form .fld{display:block;font-size:14px;font-weight:600}
+.pl-form input,.pl-form select{font:16px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:8px;padding:9px 10px;width:100%;margin-top:6px}
+.pl-form input:focus-visible,.pl-form select:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+.pl-form small{display:block;font-weight:400;color:var(--muted);font-size:13px;line-height:1.35;margin-top:5px;min-height:1.35em}
+.pl-form .seg{margin-top:6px}
+.pl-wide{grid-column:1/-1}
+.pl-h{font:600 15px/1.3 var(--disp);grid-column:1/-1;margin:8px 0 -6px;padding-top:12px;border-top:1px solid var(--rule)}
+.alertbox{background:color-mix(in srgb,var(--hot) 14%,var(--bg));border:1px solid var(--hot);border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.levels{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 4px}
+.levels td,.levels th{padding:7px 6px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.levels th{font-size:13px;color:var(--muted);font-weight:600;border-bottom:1.5px solid var(--ink)}
+.levels td:first-child,.levels th:first-child{text-align:left;white-space:normal}
+.levels .muted td{color:var(--muted)}
+.stack{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--rule);margin:8px 0 10px}
+.stack i{display:block;height:100%}
+.ex{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;font-size:14px;padding:3px 0}
+.ex .sw{width:12px;height:12px;border-radius:2px}
+.ex .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.steps{margin:6px 0 0;padding-left:20px;font-size:15px}
+.steps li{margin:4px 0}
+.steps b{white-space:nowrap}
+.small{font-size:13px;color:var(--muted);margin:10px 0 0}
+.planbtn{margin-left:8px}
 @media(prefers-reduced-motion:reduce){.dock,.track,.track::after{transition:none}}
 @media(max-width:1180px){.main-grid{grid-template-columns:minmax(0,1fr)}.detail{position:static;max-height:none;overflow:visible}}
 @media(max-width:1000px){.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){
 .how-grid{grid-template-columns:minmax(0,1fr)}
+.pl-form{grid-template-columns:minmax(0,1fr)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tbl thead{display:none}
 #tbl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
@@ -282,6 +307,7 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
     <div class="tabs" role="tablist" aria-label="View">
       <button type="button" role="tab" id="tabShares" aria-controls="viewShares">Shares</button>
       <button type="button" role="tab" id="tabPf" aria-controls="viewPf">Portfolio<span class="count" id="pfCount"></span></button>
+      <button type="button" role="tab" id="tabPlan" aria-controls="viewPlan">Trade plan</button>
     </div>
   </div>
   <div class="wrap main-grid" id="viewShares" role="tabpanel" aria-labelledby="tabShares">
@@ -349,6 +375,27 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
     </section>
     <aside class="detail" id="pfDetail" aria-live="polite"></aside>
   </div>
+
+  <div class="wrap main-grid" id="viewPlan" role="tabpanel" aria-labelledby="tabPlan" hidden>
+    <section class="board" aria-labelledby="plTitle">
+      <h2 id="plTitle">Plan a trade before you place it</h2>
+      <p class="sub">Work out the prices to enter at your broker: where to take profit, where to cut a loss, and where to be warned before a margin close-out. The broker then closes the trade for you, even when you're not watching. Names match Plus500's order settings.</p>
+      <form class="pl-form" id="plForm" autocomplete="off">
+        <label for="plSym">Share<select id="plSym"></select><small id="plSymNote"></small></label>
+        <div class="fld"><span id="plDirL">Buy or sell</span><div class="seg alt" id="plDir" role="group" aria-labelledby="plDirL"></div><small>Sell means going short: you profit if the price falls.</small></div>
+        <label for="plEntry">Entry price<input type="number" id="plEntry" min="0" step="any" inputmode="decimal"><small id="plEntryNote"></small></label>
+        <label for="plLev">Broker leverage for this share<select id="plLev"><option value="2">2:1 (50% margin)</option><option value="5">5:1 (20% margin)</option><option value="10">10:1 (10% margin)</option><option value="20">20:1 (5% margin)</option><option value="30">30:1 (3.33% margin)</option></select><small>Shares are capped at 5:1 for retail clients in Australia and the EU.</small></label>
+        <label for="plAcct">Account balance<input type="number" id="plAcct" min="1" step="100" inputmode="decimal"><small>All the cash in your trading account.</small></label>
+        <label for="plPos">Position size (value of the trade)<input type="number" id="plPos" min="1" step="100" inputmode="decimal"><small id="plPosNote"></small></label>
+        <h3 class="pl-h">Exit rules</h3>
+        <label for="plTp">Close at Profit, % move in your favour<input type="number" id="plTp" min="0" max="500" step="0.5" inputmode="decimal"><small id="plTpNote"></small></label>
+        <label for="plSl">Close at Loss, % move against you<input type="number" id="plSl" min="0" max="100" step="0.5" inputmode="decimal"><small id="plSlNote"></small></label>
+        <label for="plTr">Trailing Stop, % below the best price<input type="number" id="plTr" min="0" max="100" step="0.5" inputmode="decimal"><small>0 = off. Follows the price up and closes if it falls this far from its best.</small></label>
+        <div class="fld">Hold at most<small id="plHold"></small><button type="button" class="reset" id="plReset" style="color:var(--ink);border-color:var(--ink);margin-top:6px">Reset the plan</button></div>
+      </form>
+    </section>
+    <aside class="detail" id="plDetail" aria-live="polite"></aside>
+  </div>
 </main>
 
 <section class="band how" aria-labelledby="howT">
@@ -380,7 +427,8 @@ const LB = { 1: '1Y', 3: '3Y', 5: '5Y', 10: '10Y' };
 const PRESETS = [1.5, 2, 3, 5, 10, 20];
 const CURVE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
 const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null,
-  view: 'shares', port: null, weighting: 'equal', custom: {}, pfExample: true, markets: ['', '.AX'] };
+  view: 'shares', port: null, weighting: 'equal', custom: {}, pfExample: true, markets: ['', '.AX'], plan: null };
+const PLAN_DEF = { sym: null, dir: 1, entry: null, lev: 5, acct: 5000, pos: 10000, tp: 10, sl: 5, tr: 0 };
 const MARKETS = DATA.markets || { '': { name: 'US', index: 'SPY' } };
 const marketName = (key) => (MARKETS[key] ? MARKETS[key].name : key.replace('.', '') || 'US');
 /* "the S&P 500" for SPY, "the TOPIX" for 1306.T, ... */
@@ -411,6 +459,8 @@ if (!Array.isArray(S.markets)) S.markets = DEF.markets.slice();
 S.markets = S.markets.filter((k) => MARKETS[k]);
 if (!S.markets.length) S.markets = Object.keys(MARKETS).slice(0, 2);
 const marketOn = (sym) => S.markets.includes(E.marketOf(sym));
+S.plan = Object.assign({}, PLAN_DEF, S.plan && typeof S.plan === 'object' ? S.plan : {});
+if (S.plan.sym && !DATA.shares[S.plan.sym]) S.plan.sym = null;
 if (!WEIGHTINGS.some(([w]) => w === S.weighting)) S.weighting = 'equal';
 if (!S.custom || typeof S.custom !== 'object') S.custom = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -703,7 +753,7 @@ function renderDetail() {
     <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
       <p class="d-name">${esc(r.name)} · ${esc(marketName(r.market))}${r.exchange ? ', ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
     <p class="d-sum">${opener} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
-    ${addButton(r.symbol)}
+    ${addButton(r.symbol)}<button type="button" class="addbtn planbtn" data-plan="${esc(r.symbol)}">Plan a trade</button>
     <div class="tiles">
       ${tile(money(k * (1 + m.median)), `typical end value (${sp(m.median)})`, m.median < 0 ? 'neg' : '')}
       ${tile(money(k * (1 + m.p5)), `bad case, 1 in 20 (${sp(m.p5, 0)})`, m.p5 < 0 ? 'neg' : '')}
@@ -771,7 +821,7 @@ function renderControls() {
   $('trade').setAttribute('aria-checked', String(S.trade));
   $('tradeTxt').textContent = S.trade ? 'On' : 'Off';
   $('tradeRow').hidden = !S.trade;
-  document.querySelectorAll('.t-only').forEach((n) => { n.hidden = !S.trade; });
+  document.querySelectorAll('.t-only').forEach((n) => { n.hidden = !(S.trade || S.view === 'plan'); });
   if (S.trade) seg($('dockSeg'), levItems, S.lev, (v) => set({ lev: +v }));
   else seg($('dockSeg'), horItems, S.hor, (v) => set({ hor: v }));
   $('dockSeg').setAttribute('aria-label', S.trade ? 'Leverage' : 'Invest for');
@@ -811,6 +861,7 @@ function renderAll() {
   renderTop();
   renderTabs();
   if (S.view === 'portfolio') renderPortfolio();
+  else if (S.view === 'plan') renderPlan();
   else { renderTable(); renderDetail(); }
 }
 
@@ -821,17 +872,17 @@ function addButton(sym) {
   return `<button type="button" class="addbtn" data-add="${esc(sym)}" aria-pressed="${inPf}" ${full ? 'disabled' : ''}>${inPf ? '✓ In your portfolio' : full ? 'Portfolio is full (12)' : '+ Add to portfolio'}</button>`;
 }
 function renderTabs() {
-  const pf = S.view === 'portfolio';
-  $('tabShares').setAttribute('aria-selected', String(!pf));
-  $('tabPf').setAttribute('aria-selected', String(pf));
-  $('viewShares').hidden = pf;
-  $('viewPf').hidden = !pf;
+  [['shares', 'tabShares', 'viewShares'], ['portfolio', 'tabPf', 'viewPf'], ['plan', 'tabPlan', 'viewPlan']].forEach(([v, tab, view]) => {
+    $(tab).setAttribute('aria-selected', String(S.view === v));
+    $(view).hidden = S.view !== v;
+  });
   $('pfCount').textContent = S.port.length;
 }
 function setView(v) {
   S.view = v;
   save();
-  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
+  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : v === 'plan' ? '#plan' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
+  renderControls();
   renderAll();
 }
 let pfPending = 0;
@@ -1023,6 +1074,133 @@ function pfSeries(m, trading) {
 }
 const pfRO = new ResizeObserver(() => { if (pfRO.draw) pfRO.draw(); });
 
+/* ---------- trade plan ---------- */
+const EXIT_INFO = {
+  profit: ['Close at Profit hit', 'var(--lead)'],
+  trail: ['Trailing Stop hit', 'color-mix(in srgb,var(--lead) 55%,var(--bg))'],
+  loss: ['Close at Loss hit', 'var(--hot)'],
+  closeout: ['Broker close-out', 'var(--hot-ink)'],
+  time: ['Still open at the end', 'var(--muted)'],
+};
+let plPending = 0;
+function setPlan(patch) {
+  S.plan = Object.assign({}, S.plan, patch);
+  save();
+  if (!plPending) plPending = requestAnimationFrame(() => setTimeout(() => { plPending = 0; renderPlan(); }, 0));
+}
+const fmtPx = (v, cur) => (cur ? cur + ' ' : '') + (v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v.toLocaleString('en-US', { maximumFractionDigits: v >= 10 ? 2 : 4 }));
+function renderPlan() {
+  const P = S.plan;
+  if (!P.sym || !DATA.shares[P.sym]) P.sym = S.sel && DATA.shares[S.sel] ? S.sel : Object.keys(DATA.shares)[0];
+  const sh = DATA.shares[P.sym];
+  const last = sh.close[sh.close.length - 1];
+  const entry = P.entry > 0 ? P.entry : last;
+  const cur = sh.currency || '';
+  // form
+  const groups = Object.keys(MARKETS).filter((k) => S.markets.includes(k) || E.marketOf(P.sym) === k);
+  $('plSym').innerHTML = groups.map((k) => `<optgroup label="${esc(marketName(k))}">${Object.keys(DATA.shares).filter((sym) => E.marketOf(sym) === k)
+    .map((sym) => `<option value="${esc(sym)}" ${sym === P.sym ? 'selected' : ''}>${esc(sym)} · ${esc(DATA.shares[sym].name)}</option>`).join('')}</optgroup>`).join('');
+  $('plSymNote').textContent = `${marketName(E.marketOf(P.sym))}, priced in ${cur}.`;
+  seg($('plDir'), [[1, 'Buy'], [-1, 'Sell (short)']], P.dir, (v) => setPlan({ dir: +v }));
+  const setVal = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
+  setVal('plEntry', P.entry > 0 ? P.entry : '');
+  $('plEntry').placeholder = String(last);
+  const ageDays = Math.floor((Date.now() - Date.parse(sh.dates[sh.dates.length - 1])) / 864e5);
+  $('plEntryNote').textContent = `Last close ${fmtPx(last, cur)} on ${sh.dates[sh.dates.length - 1]}.` + (ageDays > 3 && !(P.entry > 0)
+    ? ` That price is ${ageDays} days old: type today's price so the levels are right.` : ' Leave blank to use it.');
+  $('plEntryNote').classList.toggle('neg', ageDays > 3 && !(P.entry > 0));
+  $('plLev').value = String(P.lev);
+  setVal('plAcct', P.acct); setVal('plPos', P.pos); setVal('plTp', P.tp); setVal('plSl', P.sl); setVal('plTr', P.tr);
+  const H = HOR[S.hor][0];
+  $('plHold').textContent = `${HOR[S.hor][1]}, the "${S.trade ? 'Hold for' : 'Invest for'}" setting above. Costs, funding and the close-out level are under "Amount, costs and rules".`;
+
+  const exposure = P.pos / P.acct;
+  const marginRate = 1 / P.lev;
+  const marginNeeded = P.pos * marginRate;
+  const plan = { direction: P.dir, exposure, marginRate, closeOut: S.close / 100, costPerSide: S.cost / 100, financeRate: S.fin / 100,
+    takeProfit: P.tp / 100, stopLoss: P.sl / 100, trailing: P.tr / 100, negativeBalanceProtection: S.nbp };
+  const lv = E.planLevels(plan, entry);
+  $('plPosNote').textContent = `${exposure.toFixed(exposure < 10 ? 1 : 0)}× your account · ${money(marginNeeded)} margin needed at ${P.lev}:1 · about ${(P.pos / entry).toLocaleString('en-US', { maximumFractionDigits: P.pos / entry < 10 ? 2 : 0 })} units`;
+  $('plTpNote').textContent = P.tp > 0 ? `Closes at ${fmtPx(lv.takeProfit, cur)}: about +${money(P.pos * P.tp / 100)} (${sp(exposure * P.tp / 100)} of the account).` : 'Off.';
+  $('plSlNote').textContent = P.sl > 0 ? `Closes at ${fmtPx(lv.stopLoss, cur)}: about −${money(P.pos * P.sl / 100)} (${sp(-exposure * P.sl / 100)} of the account).` : 'Off: only the broker\'s close-out would stop the loss.';
+
+  const det = $('plDetail');
+  if (marginNeeded > P.acct) {
+    det.innerHTML = `<div class="alertbox">This position needs ${money(marginNeeded)} of margin at ${P.lev}:1, more than the ${money(P.acct)} in the account. Make the position smaller or add cash.</div>`;
+    return;
+  }
+  const lb = S.lb;
+  const keep = Math.round(lb * 252) + 1;
+  const closes = sh.close.slice(-keep);
+  if (closes.length < 120) { det.innerHTML = '<div class="empty">Not enough price history for this share.</div>'; return; }
+  const rets = E.logReturns(closes);
+  const seed = E.seedFor(P.sym, lb, H) + 17;
+  const r = E.simulatePlan(rets, plan, H, { paths: S.paths, seed });
+  const none = E.simulatePlan(rets, Object.assign({}, plan, { takeProfit: 0, stopLoss: 0, trailing: 0 }), H, { paths: S.paths, seed });
+  const bt = closes.length - H >= 30 ? E.backtestPlan(closes, plan, H) : null;
+  const A = P.acct;
+  const usd = (x) => (x >= 0 ? '+' : '') + money(A * x);
+  const warn = [];
+  if (P.sl > 0 && lv.closeOut && P.sl / 100 >= -lv.closeOutMove) warn.push(`Your Close at Loss (${P.sl}%) is past the broker's close-out (${(-lv.closeOutMove * 100).toFixed(1)}%), so the broker would close you out first. Set it closer.`);
+  if (exposure > 3) warn.push(`The position is ${exposure.toFixed(1)}× your account. A ${(100 / exposure).toFixed(0)}% move against you would wipe out the whole balance.`);
+
+  const rows = [
+    P.tp > 0 ? ['Close at Profit', fmtPx(lv.takeProfit, cur), usd(exposure * P.tp / 100 - 2 * exposure * S.cost / 100)] : null,
+    P.sl > 0 ? ['Close at Loss', fmtPx(lv.stopLoss, cur), usd(-exposure * P.sl / 100 - 2 * exposure * S.cost / 100)] : null,
+    P.tr > 0 ? ['Trailing Stop', `${P.tr}% distance`, 'follows the price'] : null,
+    lv.warning ? ['Price alert (halfway to close-out)', fmtPx(lv.warning, cur), 'warning only'] : null,
+  ].filter(Boolean);
+  const coRow = lv.closeOut ? `<tr class="muted"><td>Broker close-out, for reference</td><td>${fmtPx(lv.closeOut, cur)}</td><td>${sp(lv.closeOutMove)} move</td></tr>` : '';
+  const stack = E.EXITS.filter((k) => r.exits[k].p > 0).map((k) => `<i style="width:${(r.exits[k].p * 100).toFixed(2)}%;background:${EXIT_INFO[k][1]}" title="${EXIT_INFO[k][0]}: ${prob(r.exits[k].p)}"></i>`).join('');
+  const exRows = E.EXITS.filter((k) => r.exits[k].p > 0).map((k) => `<div class="ex"><span class="sw" style="background:${EXIT_INFO[k][1]}"></span><span>${EXIT_INFO[k][0]}</span><span class="v">${prob(r.exits[k].p)}</span><span class="v ${r.exits[k].avg < 0 ? 'neg' : ''}">${r.exits[k].avg === null ? '' : 'avg ' + usd(r.exits[k].avg)}</span></div>`).join('');
+  const row = (label, x, y, fmt, higherBetter) => {
+    const win = Math.abs(x - y) < 0.005 ? null : (y > x) === higherBetter ? 'y' : 'x';
+    return `<tr><td>${label}</td><td class="${win === 'x' ? 'win' : ''}">${fmt(x)}</td><td class="${win === 'y' ? 'win' : ''}">${fmt(y)}</td></tr>`;
+  };
+  const hasExits = P.tp > 0 || P.sl > 0 || P.tr > 0;
+  let insight = '';
+  if (hasExits) {
+    insight = `These exits change the bad case from ${usd(none.p5)} to ${usd(r.p5)}`;
+    insight += r.mean < none.mean - 0.005 ? `, but lower the average from ${usd(none.mean)} to ${usd(r.mean)}: they limit the damage rather than make the trade better.` : r.mean > none.mean + 0.005 ? ` and raise the average from ${usd(none.mean)} to ${usd(r.mean)}.` : ', with about the same average result.';
+  } else insight = 'With no exits set, only the broker\'s close-out ends the trade early.';
+  const verb = P.dir > 0 ? 'Buy' : 'Sell';
+  const steps = [
+    `${verb} ${money(P.pos)} of ${esc(P.sym)} (about ${(P.pos / entry).toLocaleString('en-US', { maximumFractionDigits: P.pos / entry < 10 ? 2 : 0 })} units) near <b>${esc(fmtPx(entry, cur))}</b>.`,
+    P.tp > 0 ? `Set <b>Close at Profit</b> at <b>${esc(fmtPx(lv.takeProfit, cur))}</b>.` : null,
+    P.sl > 0 ? `Set <b>Close at Loss</b> at <b>${esc(fmtPx(lv.stopLoss, cur))}</b>. If the share offers a <b>Guaranteed Stop</b>, it costs a wider spread but can't slip on a price gap; it can only be added when you open the trade.` : null,
+    P.tr > 0 ? `Turn on <b>Trailing Stop</b> at <b>${P.tr}%</b>.` : null,
+    lv.warning ? `Add a <b>price alert</b> at <b>${esc(fmtPx(lv.warning, cur))}</b>: halfway to the close-out price.` : null,
+    'In <b>Settings → Notifications settings</b>, switch on the <b>margin call alert</b> by push, SMS or email. It warns you when your equity nears the maintenance margin.',
+    `Review the trade after ${HOR[S.hor][1]}, the longest this plan holds it.`,
+  ].filter(Boolean);
+  det.innerHTML = `
+    <div class="d-top"><h3>Your plan</h3><span class="d-px">${esc(P.sym)} · ${P.dir > 0 ? 'buy' : 'sell'}</span></div>
+    <p class="d-sum">${verb} ${money(P.pos)} of ${esc(sh.name)} with ${money(A)} in the account (${exposure.toFixed(1)}× exposure), held up to ${HOR[S.hor][1]}.</p>
+    ${warn.map((w) => `<div class="alertbox">${esc(w)}</div>`).join('')}
+    <h4>Levels to enter</h4>
+    <table class="levels"><thead><tr><th>Setting</th><th>Price</th><th>Result</th></tr></thead><tbody>
+      ${rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${esc(b)}</td><td class="${String(c).startsWith('−') ? 'neg' : ''}">${esc(c)}</td></tr>`).join('')}${coRow}
+    </tbody></table>
+    <p class="small">Margin needed ${money(marginNeeded)}. Results include trading costs; funding adds about ${money(P.pos * S.fin / 100 / 252)} a day.</p>
+    <h4>How ${m0(r.n)} simulated trades ended</h4><p class="h4-sub">Learning from the last ${lb} years of ${esc(P.sym)}</p>
+    <div class="stack" aria-hidden="true">${stack}</div>
+    ${exRows}
+    <h4>With these exits versus none</h4><p class="h4-sub">"None" holds until the end unless the broker closes you out</p>
+    <table class="vs"><thead><tr><th></th><th>No exits</th><th>This plan</th></tr></thead><tbody>
+      ${row('Chance of profit', none.pProfit, r.pProfit, prob, true)}
+      ${row('Typical result', none.median, r.median, usd, true)}
+      ${row('Average result', none.mean, r.mean, usd, true)}
+      ${row('Bad case, 1 in 20', none.p5, r.p5, usd, true)}
+      ${row('Chance of broker close-out', none.exits.closeout.p, r.exits.closeout.p, prob, false)}
+      ${row('Days held on average', none.avgDays, r.avgDays, (x) => Math.round(x) + '', false)}
+    </tbody></table>
+    <p class="insight">${insight}${bt ? ` Opened on every past day since ${sh.dates[sh.dates.length - closes.length].slice(0, 4)}, the same plan made money ${prob(bt.pProfit)} of the time.` : ''}</p>
+    <h4>Set it up in Plus500</h4>
+    <ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <p class="small">Checked on daily closing prices, with each order filling at its own level. Real orders can fill worse when the price jumps overnight, and swings within a day can trigger them sooner. This is a planning tool, not advice.</p>`;
+}
+const m0 = (n) => n.toLocaleString('en-US');
+
 $('trade').addEventListener('click', () => set({ trade: !S.trade }));
 $('lev').addEventListener('input', (e) => set({ lev: +e.target.value }));
 const numIn = (id, key, lo, hi) => $(id).addEventListener('change', (e) => {
@@ -1051,7 +1229,20 @@ function pick(tr) {
 $('rows').addEventListener('click', (e) => pick(e.target.closest('tr')));
 $('tabShares').addEventListener('click', () => setView('shares'));
 $('tabPf').addEventListener('click', () => setView('portfolio'));
+$('tabPlan').addEventListener('click', () => setView('plan'));
+$('plSym').addEventListener('change', (e) => setPlan({ sym: e.target.value, entry: null }));
+$('plLev').addEventListener('change', (e) => setPlan({ lev: +e.target.value }));
+[['plEntry', 'entry', 0, 1e12], ['plAcct', 'acct', 1, 1e12], ['plPos', 'pos', 1, 1e12], ['plTp', 'tp', 0, 500], ['plSl', 'sl', 0, 100], ['plTr', 'tr', 0, 100]].forEach(([id, key, lo, hi]) => {
+  $(id).addEventListener('change', (e) => {
+    const v = parseFloat(e.target.value);
+    setPlan({ [key]: key === 'entry' && !(v > 0) ? null : Math.min(hi, Math.max(lo, num(v, PLAN_DEF[key] ?? 0))) });
+  });
+});
+$('plForm').addEventListener('submit', (e) => e.preventDefault());
+$('plReset').addEventListener('click', () => setPlan(Object.assign({}, PLAN_DEF, { sym: S.plan.sym })));
 $('detail').addEventListener('click', (e) => {
+  const pl = e.target.closest('[data-plan]');
+  if (pl) { S.plan = Object.assign({}, S.plan, { sym: pl.dataset.plan, entry: null }); setView('plan'); window.scrollTo({ top: $('viewPlan').getBoundingClientRect().top + window.scrollY - 80 }); return; }
   const b = e.target.closest('[data-add]');
   if (!b || b.disabled) return;
   togglePick(b.dataset.add);
@@ -1068,6 +1259,7 @@ $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key ==
 function fromHash() {
   const h = location.hash.slice(1);
   if (h === 'portfolio') { S.view = 'portfolio'; return true; }
+  if (h === 'plan') { S.view = 'plan'; return true; }
   const hit = h && Object.keys(DATA.shares).find((s) => slug(s) === h);
   if (hit) {
     S.sel = hit;

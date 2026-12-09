@@ -542,6 +542,153 @@
     });
   }
 
+  /* ---------------- trade plans (exit rules, as set at a broker) ---------------- */
+
+  const EXITS = ['profit', 'trail', 'loss', 'closeout', 'time'];
+
+  function withPlanDefaults(plan) {
+    const q = Object.assign({
+      direction: 1,          // 1 = buy, -1 = sell
+      exposure: 1,           // position value / account balance
+      marginRate: 0.2,       // margin the broker asks for, fraction of position value (0.2 = 5:1)
+      closeOut: 0.5,         // broker closes everything when equity < closeOut x margin
+      costPerSide: 0.001,    // spread, fraction of position value, each way
+      financeRate: 0.07,     // yearly overnight funding, charged on the full position value (CFD style)
+      takeProfit: 0,         // close when the price has moved this much in your favour (0 = off)
+      stopLoss: 0,           // close when the price has moved this much against you (0 = off)
+      trailing: 0,           // close when the price falls this far from its best point (0 = off)
+      negativeBalanceProtection: true,
+    }, plan || {});
+    q.direction = q.direction < 0 ? -1 : 1;
+    q.exposure = Math.max(1e-6, Number(q.exposure) || 1);
+    q.normalized = true;
+    return q;
+  }
+
+  /*
+   * Price move (in your favour, as a fraction) at which the broker closes the trade:
+   * equity = closeOut x margin. `finAcc` is funding paid so far per 1 of account.
+   */
+  function closeOutMove(plan, finAcc) {
+    const q = plan.normalized ? plan : withPlanDefaults(plan);
+    const L = q.exposure;
+    const start = 1 - q.costPerSide * L;
+    const need = q.closeOut * q.marginRate * L;
+    return (need - start + (finAcc || 0)) / (L * (1 - q.closeOut * q.marginRate * q.direction));
+  }
+
+  /*
+   * Runs one planned trade along `path` (price after t+1 days / entry price), checking the exit
+   * levels at each daily close. Levels fill at their own price (real orders can slip on gaps).
+   * Returns final account value per 1 of account; ctx.exit = one of EXITS, ctx.day = days held.
+   */
+  function runPlan(path, H, plan, ctx) {
+    const q = plan.normalized ? plan : withPlanDefaults(plan);
+    const L = q.exposure;
+    const dir = q.direction;
+    const c = q.costPerSide;
+    const finDay = (q.financeRate / TRADING_DAYS) * L;
+    let best = 0;
+    let exitMove = null;
+    ctx.exit = 'time';
+    ctx.day = H;
+    for (let t = 0; t < H; t++) {
+      const m = dir * (path[t] - 1);
+      const finAcc = finDay * (t + 1);
+      if (q.takeProfit > 0 && m >= q.takeProfit) { exitMove = q.takeProfit; ctx.exit = 'profit'; ctx.day = t + 1; break; }
+      // the adverse level crossed first is the highest one below the previous price
+      let level = -Infinity;
+      let kind = null;
+      if (q.stopLoss > 0 && m <= -q.stopLoss && -q.stopLoss > level) { level = -q.stopLoss; kind = 'loss'; }
+      if (q.trailing > 0 && best - m >= q.trailing && best - q.trailing > level) { level = best - q.trailing; kind = 'trail'; }
+      const co = closeOutMove(q, finAcc);
+      if (m <= co && co > level) { level = co; kind = 'closeout'; }
+      if (kind) { exitMove = level; ctx.exit = kind; ctx.day = t + 1; break; }
+      if (m > best) best = m;
+    }
+    if (exitMove === null) exitMove = dir * (path[H - 1] - 1);
+    const r = 1 + dir * exitMove;
+    let final = 1 - c * L + L * exitMove - finDay * ctx.day - c * L * r;
+    if (q.negativeBalanceProtection && final < 0) final = 0;
+    return final;
+  }
+
+  function summarizePlan(outcomes, exits, days, extra) {
+    const n = outcomes.length;
+    const by = {};
+    EXITS.forEach(function (k) { by[k] = { count: 0, sum: 0 }; });
+    let daySum = 0;
+    for (let i = 0; i < n; i++) { by[exits[i]].count++; by[exits[i]].sum += outcomes[i]; daySum += days[i]; }
+    const exitStats = {};
+    EXITS.forEach(function (k) { exitStats[k] = { p: n ? by[k].count / n : 0, avg: by[k].count ? by[k].sum / by[k].count : null }; });
+    return summarize(outcomes, by.closeout.count, null, Object.assign({ exits: exitStats, avgDays: n ? daySum / n : NaN }, extra || {}));
+  }
+
+  /* Monte Carlo of a planned trade (same block bootstrap as `simulate`). */
+  function simulatePlan(rets, plan, H, opts) {
+    const q = withPlanDefaults(plan);
+    const o = Object.assign({ paths: 2000, block: 10, seed: 1 }, opts || {});
+    const n = rets.length;
+    const rand = mulberry32(o.seed);
+    const restart = 1 / (o.block >= 1 ? o.block : 10);
+    const gross = Float64Array.from(rets, Math.exp);
+    const path = new Float64Array(H);
+    const outcomes = new Float64Array(o.paths);
+    const exits = new Array(o.paths);
+    const days = new Float64Array(o.paths);
+    const ctx = {};
+    for (let k = 0; k < o.paths; k++) {
+      let idx = (rand() * n) | 0;
+      let level = 1;
+      for (let t = 0; t < H; t++) {
+        if (t > 0) {
+          if (rand() < restart) idx = (rand() * n) | 0;
+          else if (++idx === n) idx = 0;
+        }
+        level *= gross[idx];
+        path[t] = level;
+      }
+      outcomes[k] = runPlan(path, H, q, ctx) - 1;
+      exits[k] = ctx.exit;
+      days[k] = ctx.day;
+    }
+    return summarizePlan(outcomes, exits, days, { method: 'monte-carlo' });
+  }
+
+  /* The same plan opened on every past day in `closes`. */
+  function backtestPlan(closes, plan, H) {
+    const q = withPlanDefaults(plan);
+    const windows = closes.length - H;
+    if (windows < 1) return null;
+    const path = new Float64Array(H);
+    const outcomes = new Float64Array(windows);
+    const exits = new Array(windows);
+    const days = new Float64Array(windows);
+    const ctx = {};
+    for (let s = 0; s < windows; s++) {
+      for (let t = 0; t < H; t++) path[t] = closes[s + t + 1] / closes[s];
+      outcomes[s] = runPlan(path, H, q, ctx) - 1;
+      exits[s] = ctx.exit;
+      days[s] = ctx.day;
+    }
+    return summarizePlan(outcomes, exits, days, { method: 'backtest', independentPeriods: Math.floor(closes.length / H) });
+  }
+
+  /* Prices to enter at the broker for a plan opened at `entry`. */
+  function planLevels(plan, entry) {
+    const q = withPlanDefaults(plan);
+    const at = function (move) { return entry * (1 + q.direction * move); };
+    const co = closeOutMove(q, 0);
+    return {
+      takeProfit: q.takeProfit > 0 ? at(q.takeProfit) : null,
+      stopLoss: q.stopLoss > 0 ? at(-q.stopLoss) : null,
+      closeOut: co > -1 && co < 0 ? at(co) : null,
+      closeOutMove: co,
+      warning: co > -1 && co < 0 ? at(co / 2) : null,
+      margin: q.marginRate * q.exposure,
+    };
+  }
+
   /* Ranks analysed shares: highest chance of profit first, then by average return. */
   function rank(results) {
     return results.slice().sort(function (a, b) {
@@ -591,5 +738,11 @@
     backtestPortfolio,
     analyzePortfolio,
     portfolioHorizonCurve,
+    EXITS,
+    closeOutMove,
+    runPlan,
+    simulatePlan,
+    backtestPlan,
+    planLevels,
   };
 });

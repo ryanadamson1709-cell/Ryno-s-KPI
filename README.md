@@ -64,6 +64,27 @@ they really did. Money is split once at the start and not rebalanced. Add shares
 from the chips on the tab, from a share's panel ("+ Add to portfolio"), or start
 from a ready-made mix. Link straight to it with `index.html#portfolio`.
 
+## Trade plan (for Plus500 and similar brokers)
+
+Plus500 has no API for retail accounts and its user agreement prohibits
+automated trading, so Share Odds does not place or close trades. Instead the
+**Trade plan** tab works out the levels to enter in the broker's own settings,
+which then close the trade for you around the clock:
+
+- **Close at Profit** and **Close at Loss** prices for the moves you choose, with
+  the dollar result of each, and an optional **Trailing Stop**.
+- The **broker close-out price** for your account balance, position size and
+  leverage (close-out at 50% of margin, as in ASIC's CFD rules), and a
+  **price alert** level halfway to it.
+- How 2,000 simulated trades ended (profit target, stop, trailing stop, close-out
+  or still open), compared with holding the same trade with no exits.
+- A step-by-step checklist for Plus500, including switching on its margin call
+  alert under Settings → Notifications settings.
+
+Exits are checked on daily closing prices and assumed to fill at their level;
+real orders can fill worse after an overnight gap (a Guaranteed Stop avoids
+that, for a wider spread). Link to it with `index.html#plan`.
+
 ## How it works
 
 1. **History**: 10 years of daily closes from Yahoo Finance, adjusted for dividends and splits.

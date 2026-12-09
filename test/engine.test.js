@@ -184,3 +184,57 @@ test('portfolio holding-period curve matches the main result at the same horizon
   const curve = E.portfolioHorizonCurve(pf, { horizon: 63 }, [21, 63], { paths: 300 });
   assert.equal(curve[1].pProfit, pf.mc.pProfit);
 });
+
+// ---------- trade plans ----------
+const plan0 = { costPerSide: 0, financeRate: 0, marginRate: 0.2, closeOut: 0.5 };
+
+test('close-out level matches the margin rules', () => {
+  // all of the account used as margin at 5:1 -> about an 11% fall closes the trade
+  close(E.closeOutMove({ ...E.DEFAULTS, ...plan0, direction: 1, exposure: 5 }), -0.5 / 4.5);
+  // same position with twice the cash behind it (2.5x exposure) -> about a 33% fall
+  close(E.closeOutMove({ ...plan0, direction: 1, exposure: 2.5 }), -0.75 / 2.25);
+  const lv = E.planLevels({ ...plan0, exposure: 2.5, takeProfit: 0.1, stopLoss: 0.05 }, 100);
+  close(lv.takeProfit, 110); close(lv.stopLoss, 95); close(lv.closeOut, 100 * (1 - 0.75 / 2.25)); close(lv.margin, 0.5);
+});
+
+test('take profit, stop and trailing stop exit at their levels', () => {
+  const ctx = {};
+  const q = { ...plan0, exposure: 2, takeProfit: 0.1, stopLoss: 0.05 };
+  close(E.runPlan(Float64Array.from([1.03, 1.12, 0.9]), 3, q, ctx), 1 + 2 * 0.1);
+  assert.equal(ctx.exit, 'profit'); assert.equal(ctx.day, 2);
+  close(E.runPlan(Float64Array.from([0.98, 0.93, 1.2]), 3, q, ctx), 1 - 2 * 0.05);
+  assert.equal(ctx.exit, 'loss');
+  // trailing 4%: best +8%, then falls to +3% -> closes at +4%
+  const t = { ...plan0, exposure: 1, trailing: 0.04 };
+  close(E.runPlan(Float64Array.from([1.05, 1.08, 1.03, 1.2]), 4, t, ctx), 1.04);
+  assert.equal(ctx.exit, 'trail');
+  // a short position profits when the price falls
+  close(E.runPlan(Float64Array.from([0.95, 0.89]), 2, { ...q, direction: -1 }, ctx), 1 + 2 * 0.1);
+  assert.equal(ctx.exit, 'profit');
+});
+
+test('a stop placed inside the close-out level fires first; one placed beyond it does not', () => {
+  const ctx = {};
+  const big = { ...plan0, exposure: 5 }; // close-out near -11%
+  E.runPlan(Float64Array.from([0.8]), 1, { ...big, stopLoss: 0.05 }, ctx);
+  assert.equal(ctx.exit, 'loss');
+  E.runPlan(Float64Array.from([0.8]), 1, { ...big, stopLoss: 0.2 }, ctx);
+  assert.equal(ctx.exit, 'closeout');
+  E.runPlan(Float64Array.from([1.01, 1.02]), 2, big, ctx);
+  assert.equal(ctx.exit, 'time');
+});
+
+test('plan simulation reports how each path ended', () => {
+  const rng = E.mulberry32(21);
+  const closes = [100];
+  for (let i = 0; i < 800; i++) closes.push(closes[i] * Math.exp(0.0003 + 0.02 * (rng() + rng() + rng() - 1.5)));
+  const rets = E.logReturns(closes);
+  const r = E.simulatePlan(rets, { ...plan0, exposure: 2, takeProfit: 0.08, stopLoss: 0.04 }, 63, { paths: 800, seed: 4 });
+  const total = E.EXITS.reduce((a, k) => a + r.exits[k].p, 0);
+  close(total, 1);
+  assert.ok(r.exits.profit.p > 0.1 && r.exits.loss.p > 0.1);
+  close(r.exits.profit.avg, 2 * 0.08);
+  assert.ok(r.avgDays > 0 && r.avgDays <= 63);
+  const bt = E.backtestPlan(closes, { ...plan0, exposure: 2, takeProfit: 0.08, stopLoss: 0.04 }, 63);
+  assert.equal(bt.n, closes.length - 63);
+});
