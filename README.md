@@ -89,10 +89,15 @@ that, for a wider spread). Link to it with `index.html#plan`.
 
 The **My positions** tab checks the trades you already have open:
 
-1. **Add a screenshot** of your positions (Plus500 or any broker) when the page
-   is open in Claude: Claude reads each instrument, direction, units, open and
+1. **Add screenshots** of your positions (Plus500 or any broker) when the page
+   is open in Claude: pick them from **Photos** (several at once if the list
+   runs over more than one screen), take one with the **Camera** on a phone,
+   **Paste** a copied screenshot (long-press the Paste box on a phone, or
+   Ctrl/⌘+V on a computer), or drop image files in. They wait as thumbnails
+   until you tap **Read**. iPhone HEIC photos and very large images are
+   converted first. Claude reads each instrument, direction, units, open and
    current price, P/L and any Close at Profit / Close at Loss levels. Outside
-   Claude, type the positions in. The image itself is not stored.
+   Claude, type the positions in. The images themselves are not stored.
 2. **Check the numbers** on each card. Exchange rates are worked out from the
    P/L the broker shows; positions with no price data are kept in the account
    at today's value.
@@ -129,6 +134,15 @@ rules" on the page.
 the past; a share that rose for years ranks well because it rose. The page warns
 when a holding period is long compared with the history behind it (10 years of
 prices hold only two separate 5-year periods). Currency and tax are not modelled.
+
+## Layout
+
+Each result opens with its headline: the chance of profit (or, for your
+account, of a margin close-out) and three key numbers. The reasoning, full
+tables and extra charts sit in sections you can expand ("Why these odds",
+"Holding longer", "All the numbers" and so on), and stay open while you change
+settings. "Hold for" is always at the top; everything else is behind
+**Adjust**. On a phone the four views sit in a tab bar at the bottom.
 
 ## Use it
 

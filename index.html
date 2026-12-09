@@ -9,12 +9,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a money tool for everyday investors, held to a financial graphics desk standard
+/* VOICE work: a money app for everyday investors, held to a financial graphics desk standard
    IDEA an odds board: every share is a row, its chance of making money drawn against the 50% coin-flip line, with the index as the yardstick
-   PICTURE the ranked odds board, plus the chosen share's outcome spread and its odds across holding periods; leverage curve only when trading tools are on
-   COLOUR white ground, ink #10223a, sky #4fb3e8 control band and bars, orange #ff7a1a for losses and margin-call risk; night #0b1726
+   PICTURE the ranked odds board, plus a headline card per result; the reasoning, tables and extra charts open on demand
+   COLOUR white ground, ink #10223a, sky #4fb3e8 app bar and bars, orange #ff7a1a for losses and margin-call risk; night #0b1726
    TYPE Outfit 600 display + Inter text
-   LAYOUT laptop: sky band with title, finding, figures and three controls; board 64% left, sticky share panel right. phone: title, controls, board, panel */
+   LAYOUT laptop: app bar, finding band, sticky hold-for strip with an Adjust sheet; board left, sticky result card right. phone: same, with a bottom tab bar */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0b1726);
 --ink:light-dark(#10223a,#e6eef7);
@@ -40,10 +40,35 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x:clip;-webkit-text-size-adjust:100%}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding-block:clamp(22px,3.2vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.top{background:var(--band);color:var(--band-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(22px,3.2vw,40px))}
-.head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 40px;align-items:end}
-h1{font:700 clamp(36px,5vw,50px)/1.05 var(--disp);letter-spacing:-.02em;margin:0 0 10px}
-.finding{font:500 clamp(18px,2vw,21px)/1.4 var(--disp);margin:0;max-width:42ch}
+.appbar{background:var(--band);color:var(--band-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 12px) max(5vw,16px,env(safe-area-inset-right,0px)) 0 max(5vw,16px,env(safe-area-inset-left,0px))}
+.ab-in{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px/1 var(--disp);letter-spacing:-.01em;margin:0}
+.logo{width:32px;height:32px;flex:none}
+.logo rect{fill:var(--band-ink)}
+.logo path{fill:none;stroke:var(--band);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.logo circle{fill:var(--band)}
+.fresh{font-size:13px;font-weight:600;border:1.5px solid color-mix(in srgb,var(--band-ink) 40%,transparent);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.fresh.old{background:var(--band-ink);color:var(--band);border-color:var(--band-ink)}
+.top{background:var(--band);color:var(--band-ink);padding-top:clamp(14px,2vw,22px);padding-bottom:clamp(14px,2vw,22px)}
+.head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end}
+.finding{font:500 clamp(19px,2.1vw,23px)/1.35 var(--disp);margin:0;max-width:40ch}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:7}
+.ctxbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--band);color:var(--band-ink);border-bottom:1px solid color-mix(in srgb,var(--band-ink) 22%,transparent);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.cb-in{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding-block:10px}
+.cb-hor{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cb-hor .lab{margin:0;font-size:13px}
+.cb-hor .seg button{min-height:38px;min-width:40px;padding:0 10px;font-size:14px}
+.adjust{display:flex;align-items:center;gap:10px;font:500 14px var(--text);color:var(--band-ink);background:color-mix(in srgb,var(--field) 45%,transparent);border:1.5px solid var(--band-ink);border-radius:999px;min-height:40px;padding:0 6px 0 14px;cursor:pointer;text-align:left}
+.adjust:hover{background:var(--field)}
+.adjust:focus-visible,.done:focus-visible,.tabs button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.ctx-sum{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42ch}
+.adj-l{display:inline-flex;align-items:center;gap:2px;font-weight:700;background:var(--band-ink);color:var(--band);border-radius:999px;padding:5px 8px 5px 12px}
+.adj-l svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.adjust[aria-expanded=true] .adj-l svg{transform:rotate(180deg)}
+.sheet{max-height:min(72vh,760px);overflow-y:auto;overscroll-behavior:contain;border-top:1px solid color-mix(in srgb,var(--band-ink) 22%,transparent);padding-bottom:16px}
+.sheet .controls{margin-top:14px}
+.sheet-foot{display:flex;justify-content:flex-end;margin-top:14px}
+.done{font:700 15px var(--text);background:var(--band-ink);color:var(--band);border:0;border-radius:999px;min-height:44px;padding:0 22px;cursor:pointer}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-top:1px solid color-mix(in srgb,var(--band-ink) 35%,transparent);padding-top:12px}
 .fig-n{font:600 clamp(26px,3vw,34px)/1 var(--disp);letter-spacing:-.02em;white-space:nowrap}
 .fig-l{font-size:13px;color:var(--band-muted);margin-top:6px;line-height:1.3}
@@ -151,14 +176,10 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .how .warnbox p{color:var(--ink)}
 .how .warnbox p+p{margin-top:8px}
 .how a{color:var(--lead)}
-.dock{visibility:hidden;position:fixed;left:0;right:0;top:0;z-index:5;background:var(--band);color:var(--band-ink);padding:calc(env(safe-area-inset-top,0px) + 8px) max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));box-shadow:0 1px 0 color-mix(in srgb,var(--band-ink) 30%,transparent);transform:translateY(-110%);transition:transform .18s ease,visibility 0s .18s}
-.dock.on{transform:none;visibility:visible;transition:transform .18s ease}
-.dock .wrap{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
-.dock .seg button{min-height:36px;min-width:40px;font-size:14px;padding:0 9px}
-.dock-txt{font:600 15px var(--disp);white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--rule);border-radius:10px}
 .tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--ink);margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
-.tabs button{white-space:nowrap;flex:none}
+.tabs button{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:8px}
+.tabs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .tabs button{font:600 19px var(--disp);color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1.5px;padding:10px 14px 8px;min-height:44px;cursor:pointer}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--lead)}
@@ -251,7 +272,7 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .hist td:first-child,.hist th:first-child{text-align:left}
 .hist button{font:600 13px var(--text);background:none;border:1px solid var(--rule);border-radius:6px;padding:4px 8px;color:var(--ink);cursor:pointer;min-height:32px}
 .save-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px}
-@media(prefers-reduced-motion:reduce){.dock,.track,.track::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.track,.track::after,.adj-l svg{transition:none}}
 @media(max-width:1180px){.main-grid{grid-template-columns:minmax(0,1fr)}.detail{position:static;max-height:none;overflow:visible}}
 @media(max-width:1000px){.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
@@ -284,30 +305,113 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 #pfTbl td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
 .pr{grid-template-columns:minmax(7em,auto) minmax(0,1fr) 3em}
 .search{max-width:none;flex:1 1 100%}
-.dock-txt{display:none}
+}
+.verdict{display:flex;gap:16px;align-items:center;background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:14px 16px;margin:14px 0 10px}
+.v-n{font:700 46px/1 var(--disp);letter-spacing:-.03em;color:var(--lead);white-space:nowrap;flex:none;min-width:max-content}
+.v-n.neg,.v-n.risk{color:var(--hot-ink)}
+.v-t{font-size:15px;line-height:1.4;color:var(--muted)}
+.v-t b{display:block;font:600 17px/1.25 var(--disp);color:var(--ink);margin-bottom:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.kpi{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:10px 11px}
+.kpi-n{font:600 20px/1.1 var(--disp);white-space:nowrap}
+.kpi-l{font-size:12.5px;color:var(--muted);line-height:1.3;margin-top:3px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.actions .addbtn{margin:0}
+details.why{border-top:1px solid var(--rule)}
+details.why:last-child{border-bottom:1px solid var(--rule)}
+details.why>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 2px;min-height:50px}
+details.why>summary::-webkit-details-marker,details.rec>summary::-webkit-details-marker{display:none}
+.sum-t{font:600 16px/1.25 var(--disp);flex:1}
+.sum-r{font-size:13.5px;color:var(--muted);white-space:nowrap}
+.chev{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+details[open]>summary .chev{transform:rotate(180deg)}
+details.why>summary:hover .sum-t{color:var(--lead)}
+.why-b{padding:0 2px 16px}
+.why-b>h4:first-child{margin-top:0}
+.why-b p{font-size:15px;margin:0 0 8px}
+.bul{margin:6px 0 0;padding-left:18px;font-size:14.5px;color:var(--ink)}
+.bul li{margin:4px 0}
+.sec-h{font:600 13px var(--text);color:var(--muted);margin:18px 0 6px}
+details.rec{border:1px solid var(--rule);border-left:4px solid var(--rule);border-radius:10px;background:var(--bg);margin:0 0 8px}
+details.rec.high{border-left-color:var(--hot)}
+details.rec.mid{border-left-color:var(--lead)}
+details.rec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;min-height:48px}
+details.rec>summary .sum-t{font-size:15px}
+details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
+.pill{font:700 13px var(--text);border-radius:999px;padding:3px 10px;background:var(--lead-soft);color:var(--ink);white-space:nowrap}
+.pill.hot{background:color-mix(in srgb,var(--hot) 22%,var(--bg));color:var(--hot-ink)}
+@media(prefers-reduced-motion:reduce){.chev{transition:none}}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+.attach{border:2px dashed var(--rule);border-radius:16px;padding:16px;margin:14px 0 8px;background:var(--panel);position:relative}
+.attach.over{border-color:var(--lead);background:var(--sel)}
+.att-head b{display:block;font:600 17px/1.3 var(--disp)}
+.hint{font-size:14px;color:var(--muted)}
+.att-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.abtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;border:1.5px solid var(--ink);border-radius:14px;background:var(--bg);font:600 15px var(--text);color:var(--ink);cursor:pointer;text-align:center;padding:8px;-webkit-user-select:none;user-select:none;caret-color:transparent;outline:none}
+.abtn:hover{background:var(--sel)}
+.abtn:focus-visible,.paste:focus{outline:3px solid var(--lead);outline-offset:2px}
+.abtn svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.psub{font:400 12px var(--text);color:var(--muted)}
+.drop-hint{margin:4px 0 0}
+@media(pointer:fine){.abtn.cam{display:none}.att-btns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tray{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tray:empty{display:none}
+.thumb{position:relative;margin:0;width:88px;height:128px;border-radius:12px;overflow:hidden;border:1px solid var(--rule);background:var(--bg)}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.thumb .x{position:absolute;top:4px;right:4px;background:color-mix(in srgb,var(--bg) 88%,transparent);min-width:32px;min-height:32px;border-radius:50%;font-size:18px;color:var(--ink)}
+.thumb figcaption{position:absolute;left:5px;bottom:5px;font:700 12px var(--text);background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 8px}
+.att-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.primary{font:700 16px var(--text);background:var(--ink);color:var(--bg);border:0;border-radius:999px;min-height:48px;padding:0 22px;cursor:pointer}
+.primary:disabled{opacity:.5;cursor:progress}
+.ghost{font:600 15px var(--text);background:var(--bg);border:1.5px solid var(--rule);color:var(--ink);border-radius:999px;min-height:48px;padding:0 18px;cursor:pointer}
+.primary:focus-visible,.ghost:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.reading .tray{opacity:.55}
+@media(max-width:760px){
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
+.tabs button{flex-direction:column;gap:2px;font:600 11.5px var(--text);padding:6px 2px;margin:0;border-bottom:0;border-top:3px solid transparent;min-height:56px;position:relative;white-space:normal;line-height:1.15}
+.tabs button[aria-selected=true]{border-bottom:0;border-top-color:var(--lead);color:var(--lead)}
+.tabs svg{width:22px;height:22px}
+.tabs .count{position:absolute;top:4px;left:calc(50% + 8px);margin:0;font-size:11px;padding:0 6px}
+.ctx-sum{display:none}
+.adjust{padding:0 4px}
+.adj-l{padding:5px 6px 5px 10px}
+.cb-hor .lab{display:none}
+.cb-in{flex-wrap:nowrap;gap:8px;padding-block:8px}
+.cb-hor{flex:1 1 auto}
+.cb-hor .seg{flex-wrap:nowrap;gap:4px;width:100%}
+.cb-hor .seg button{flex:1 1 0;min-width:0;padding:0;min-height:38px;font-size:13.5px}
+.adjust{flex:none}
+.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.verdict .v-n{font-size:38px}
 }
 </style>
 </head>
 <body>
-<div class="dock" id="dock" aria-hidden="true">
-  <div class="wrap">
-    <span class="dock-txt" id="dockTxt"></span>
-    <div class="seg" id="dockSeg" role="group"></div>
+<header class="appbar">
+  <div class="wrap ab-in">
+    <h1 class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8"/><path d="M8 22l5-6 4 3 7-9"/><circle cx="24" cy="10" r="2.2"/></svg>Share Odds</h1>
+    <span class="fresh" id="fresh"></span>
   </div>
-</div>
+</header>
 
-<header class="band top">
+<section class="band top" aria-label="Summary">
   <div class="wrap">
     <div class="head">
-      <div>
-        <h1>Share Odds</h1>
-        <p class="finding" id="finding">Loading price history…</p>
-      </div>
+      <p class="finding" id="finding">Loading price history…</p>
       <div class="figs" id="figs"></div>
     </div>
+  </div>
+</section>
 
-    <div class="controls" id="controls">
-      <div class="ctl"><span class="lab" id="horL">Invest for</span><div class="seg" id="hor" role="group" aria-labelledby="horL"></div></div>
+<div class="ctxbar" id="ctxbar">
+  <div class="wrap cb-in" id="controls">
+    <div class="cb-hor"><span class="lab" id="horL">Invest for</span><div class="seg" id="hor" role="group" aria-labelledby="horL"></div></div>
+    <button type="button" class="adjust" id="adjust" aria-expanded="false" aria-controls="settings"><span class="ctx-sum" id="ctxSum"></span><span class="adj-l">Adjust<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+  </div>
+  <div class="sheet" id="settings" hidden>
+    <div class="wrap">
+    <div class="controls">
       <div class="ctl"><span class="lab" id="lbL">Learn from</span><div class="seg" id="lb" role="group" aria-labelledby="lbL"></div></div>
       <div class="ctl"><span class="lab" id="trL">Leverage and short selling</span>
         <button type="button" class="switch" id="trade" role="switch" aria-checked="false" aria-labelledby="trL"><span class="track"></span><span id="tradeTxt">Off</span></button></div>
@@ -337,16 +441,18 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
         <div><button type="button" class="reset" id="reset">Reset all settings</button></div>
       </div>
     </details>
+    <div class="sheet-foot"><button type="button" class="done" id="settingsDone">Done</button></div>
+    </div>
   </div>
-</header>
+</div>
 
 <main class="band">
   <div class="wrap">
     <div class="tabs" role="tablist" aria-label="View">
-      <button type="button" role="tab" id="tabShares" aria-controls="viewShares">Shares</button>
-      <button type="button" role="tab" id="tabPf" aria-controls="viewPf">Portfolio<span class="count" id="pfCount"></span></button>
-      <button type="button" role="tab" id="tabPlan" aria-controls="viewPlan">Trade plan</button>
-      <button type="button" role="tab" id="tabPos" aria-controls="viewPos">My positions</button>
+      <button type="button" role="tab" id="tabShares" aria-controls="viewShares"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h16M4 18h7"/></svg><span class="tl">Shares</span></button>
+      <button type="button" role="tab" id="tabPf" aria-controls="viewPf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span class="tl">Portfolio</span><span class="count" id="pfCount"></span></button>
+      <button type="button" role="tab" id="tabPlan" aria-controls="viewPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="tl">Trade plan</span></button>
+      <button type="button" role="tab" id="tabPos" aria-controls="viewPos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span class="tl">My positions</span></button>
     </div>
   </div>
   <div class="wrap main-grid" id="viewShares" role="tabpanel" aria-labelledby="tabShares">
@@ -440,11 +546,22 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
     <section class="board" aria-labelledby="psTitle">
       <h2 id="psTitle">Check my positions</h2>
       <p class="sub">Add a screenshot of your open positions (Plus500 or any broker), or type them in. Check the numbers, then see the odds for each position and for the whole account, worked out the same way as the rest of the page.</p>
-      <div class="drop" id="psDrop" hidden>
-        <input type="file" id="psFile">
-        <label for="psFile" class="addbtn">Choose a screenshot</label>
-        <span class="hint">or drop it here, or paste it</span>
-        <button type="button" class="reset" id="psStop" hidden style="color:var(--ink);border-color:var(--ink)">Stop</button>
+      <div class="attach" id="psDrop" hidden>
+        <div class="att-head"><b>Add screenshots of your positions</b><span class="hint" id="psHint">Several at once is fine if your positions run over more than one screen.</span></div>
+        <div class="att-btns">
+          <label class="abtn" for="psFile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>Photos</label>
+          <input type="file" id="psFile" accept="image/*" multiple class="vh" tabindex="-1">
+          <label class="abtn cam" for="psCam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera</label>
+          <input type="file" id="psCam" accept="image/*" capture="environment" class="vh" tabindex="-1">
+          <div class="abtn paste" id="psPaste" contenteditable="true" inputmode="none" spellcheck="false" role="button" tabindex="0" aria-label="Paste a screenshot"><svg viewBox="0 0 24 24" aria-hidden="true" contenteditable="false"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg><span class="pl" contenteditable="false">Paste</span><span class="psub" id="psPasteSub" contenteditable="false"></span></div>
+        </div>
+        <p class="hint drop-hint">Or drop image files anywhere in this box.</p>
+        <div class="tray" id="psTray"></div>
+        <div class="att-act" id="psAct" hidden>
+          <button type="button" class="primary" id="psRead">Read screenshot</button>
+          <button type="button" class="ghost" id="psClearTray">Clear</button>
+          <button type="button" class="ghost" id="psStop" hidden>Stop</button>
+        </div>
       </div>
       <p class="small" id="psStatus">Checking whether this page can read screenshots here…</p>
       <div class="ps-acct">
@@ -516,6 +633,15 @@ const KEY = 'shareOdds.v2';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (x, d) => Number.isFinite(x) ? x : d;
+/* expandable sections keep their open or closed state across re-renders */
+const OPENK = {};
+document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.matches && d.matches('details[data-k]')) OPENK[d.dataset.k] = d.open; }, true);
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function why(key, title, body, opts = {}) {
+  const open = OPENK[key] ?? Boolean(opts.open);
+  return `<details class="${opts.cls || 'why'}" data-k="${esc(key)}"${open ? ' open' : ''}><summary><span class="sum-t">${title}</span>${opts.note ? `<span class="${opts.noteCls || 'sum-r'}">${opts.note}</span>` : ''}${CHEV}</summary><div class="why-b">${body}</div></details>`;
+}
+const kpi = (n, l, cls = '') => `<div class="kpi"><div class="kpi-n ${cls}">${n}</div><div class="kpi-l">${l}</div></div>`;
 
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
@@ -828,29 +954,46 @@ function renderDetail() {
   const call = { key: 'pCall', label: 'Chance of a margin call', cls: 'hot', stroke: 'var(--hot)', width: 2.5 };
   const horSeries = [profit].concat(m.pBeat !== null ? [beat] : [], trading ? [call] : []);
   const tile = (n, l, cls = '') => `<div><div class="t-n ${cls}">${n}</div><div class="t-l">${l}</div></div>`;
-  el.innerHTML = `
-    <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
-      <p class="d-name">${esc(r.name)} · ${esc(marketName(r.market))}${r.exchange ? ', ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
-    <p class="d-sum">${opener} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
-    ${addButton(r.symbol)}<button type="button" class="addbtn planbtn" data-plan="${esc(r.symbol)}">Plan a trade</button>
-    <div class="tiles">
+  const separate = Math.floor(r.closes.length / H);
+  const why1 = `<p>${opener} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
+    <ul class="bul">
+      <li>Learned from ${esc(r.symbol)}'s daily closing prices since ${since}, adjusted for dividends and splits.</li>
+      <li>Each simulated path is stitched from 10-day blocks of real daily moves, so crashes and calm spells keep their shape.</li>
+      <li>Includes ${S.cost}% trading cost each way${trading ? `, ${S.fin}% a year interest on the borrowed part and a broker close-out at ${S.close}% of margin` : ''}.</li>
+      ${separate < 5 ? `<li class="neg">The history holds only ${separate || 'no'} separate ${HOR[S.hor][2]} period${separate === 1 ? '' : 's'}, so treat these odds as thin evidence.</li>` : ''}
+      <li>These are frequencies from past prices, not a forecast.</li>
+    </ul>`;
+  const allNums = `<div class="tiles">
       ${tile(money(k * (1 + m.median)), `typical end value (${sp(m.median)})`, m.median < 0 ? 'neg' : '')}
       ${tile(money(k * (1 + m.p5)), `bad case, 1 in 20 (${sp(m.p5, 0)})`, m.p5 < 0 ? 'neg' : '')}
       ${tile(money(k * (1 + m.mean)), `average end value (${sp(m.mean)})`, m.mean < 0 ? 'neg' : '')}
       ${tile(m.pBeat === null ? '–' : prob(m.pBeat), m.pBeat === null ? 'is the index' : `chance of beating ${esc(bench)}`)}
-      ${trading ? tile(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : tile(prob(m.pDown20), 'chance of ending 20% or more down', m.pDown20 >= 0.1 ? 'risk' : '')}
+      ${tile(prob(m.pDown20), 'chance of ending 20% or more down', m.pDown20 >= 0.1 ? 'risk' : '')}
       ${tile(money(finCost + tradeCost), trading ? `costs: ${money(tradeCost)} trading, ${money(finCost)} interest` : 'trading costs, in and out')}
+      ${trading ? tile(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : ''}
+      ${r.bt ? tile(prob(r.bt.pProfit), `made money in real ${HOR[S.hor][2]} periods`) : ''}
+    </div>`;
+  el.innerHTML = `
+    <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
+      <p class="d-name">${esc(r.name)} · ${esc(marketName(r.market))}${r.exchange ? ', ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
+    <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
+      <div class="v-t"><b>chance of making money</b>${trading ? `${levTxt(L)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}.${m.pBeat !== null ? ` Beat ${esc(bench)} in ${prob(m.pBeat)}.` : ''}</div></div>
+    <div class="kpis">
+      ${kpi(sp(m.median), `typical result · ${money(k * (1 + m.median))}`, m.median < 0 ? 'neg' : '')}
+      ${kpi(sp(m.p5, 0), `bad case, 1 in 20 · ${money(k * (1 + m.p5))}`, m.p5 < 0 ? 'neg' : '')}
+      ${trading ? kpi(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), 'chance of ending 20%+ down', m.pDown20 >= 0.1 ? 'risk' : '')}
     </div>
-    <h4>Spread of outcomes</h4><p class="h4-sub">Return on the amount invested across ${m.n.toLocaleString('en-US')} simulated paths</p>
+    <div class="actions">${addButton(r.symbol)}<button type="button" class="addbtn planbtn" data-plan="${esc(r.symbol)}">Plan a trade</button></div>
+    <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${money(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
     <div class="chart" id="cHist"></div>
-    <h4>How holding longer changes the odds</h4><p class="h4-sub">${esc(r.symbol)}${trading ? ' at ' + levTxt(L) : ''}; dots mark ${HOR[S.hor][1]}</p>
-    ${keyRow(horSeries)}<div class="chart" id="cHor"></div>
-    <p class="insight">${hInsight}</p>
-    ${lcurve ? `<h4>How leverage changes the odds</h4><p class="h4-sub">${esc(r.symbol)}, ${S.dir > 0 ? 'long' : 'short'} for ${HOR[S.hor][1]}; dots mark ${levTxt(L)}</p>
-    ${keyRow([profit, call])}<div class="chart" id="cLev"></div><p class="insight">${lInsight}</p>` : ''}
-    <h4>Price, last ${st.years.toFixed(st.years < 2 ? 1 : 0)} years</h4>
-    <div class="chart short" id="cPrice"></div>
-    <div class="stats"><span>Growth <b>${sp(st.growth)}</b> a year</span><span>Volatility <b>${Math.round(st.vol * 100)}%</b> a year</span><span>Worst fall <b>${sp(st.maxDrawdown, 0)}</b></span>${r.shortHistory ? '<span>Shorter history than chosen</span>' : ''}</div>`;
+    <div class="whys">
+    ${why('sh-why', 'Why these odds', why1, { note: r.bt ? `past win ${prob(r.bt.pProfit)}` : '' })}
+    ${why('sh-hor', 'Holding longer', `<p class="h4-sub">${esc(r.symbol)}${trading ? ' at ' + levTxt(L) : ''}; dots mark ${HOR[S.hor][1]}</p>${keyRow(horSeries)}<div class="chart" id="cHor"></div><p class="insight">${hInsight}</p>`, { note: `${prob(first.pProfit)} → ${prob(last.pProfit)}` })}
+    ${lcurve ? why('sh-lev', 'Leverage', `<p class="h4-sub">${esc(r.symbol)}, ${S.dir > 0 ? 'long' : 'short'} for ${HOR[S.hor][1]}; dots mark ${levTxt(L)}</p>${keyRow([profit, call])}<div class="chart" id="cLev"></div><p class="insight">${lInsight}</p>`, { note: `at ${levTxt(L)}` }) : ''}
+    ${why('sh-all', 'All the numbers', allNums)}
+    ${why('sh-price', `Price, last ${st.years.toFixed(st.years < 2 ? 1 : 0)} years`, `<div class="chart short" id="cPrice"></div>
+      <div class="stats"><span>Growth <b>${sp(st.growth)}</b> a year</span><span>Volatility <b>${Math.round(st.vol * 100)}%</b> a year</span><span>Worst fall <b>${sp(st.maxDrawdown, 0)}</b></span>${r.shortHistory ? '<span>Shorter history than chosen</span>' : ''}</div>`, { note: `${sp(st.growth)} a year` })}
+    </div>`;
   const hx = (v) => Math.log(v / 5) / Math.log(1260 / 5);
   const lx = (v) => Math.log(v) / Math.log(30);
   const draw = () => {
@@ -901,10 +1044,10 @@ function renderControls() {
   $('tradeTxt').textContent = S.trade ? 'On' : 'Off';
   $('tradeRow').hidden = !S.trade;
   document.querySelectorAll('.t-only').forEach((n) => { n.hidden = !(S.trade || S.view === 'plan' || S.view === 'positions'); });
-  if (S.trade) seg($('dockSeg'), levItems, S.lev, (v) => set({ lev: +v }));
-  else seg($('dockSeg'), horItems, S.hor, (v) => set({ hor: v }));
-  $('dockSeg').setAttribute('aria-label', S.trade ? 'Leverage' : 'Invest for');
-  $('dockTxt').textContent = S.trade ? `${S.dir > 0 ? 'Long' : 'Short'} · ${HOR[S.hor][1]} · leverage` : 'Invest for';
+  // one-line summary of everything behind "Adjust"
+  const mk = S.markets.map(marketName);
+  $('ctxSum').textContent = [`${S.lb}Y history`, mk.length > 3 ? `${mk.length} markets` : mk.join(', '),
+    S.trade ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}` : 'no leverage'].join(' · ');
   const lev = $('lev');
   lev.value = S.lev;
   lev.style.setProperty('--fill', ((S.lev - 1) / 29 * 100) + '%');
@@ -1113,29 +1256,39 @@ function renderPortfolio() {
   const pairRows = shownPairs.map(([x, y, c], i) => (pairs.length > 7 && i === 4 ? '<div class="pr"><span class="pl dim">…</span><span></span><span></span></div>' : '')
     + `<div class="pr"><span class="pl">${esc(short(x))} · ${esc(short(y))}</span><span class="pb"><i class="${c < 0 ? 'neg' : ''}" style="width:${Math.min(100, Math.abs(c) * 100).toFixed(0)}%"></i></span><span class="pv">${cv(c)}</span></div>`).join('');
 
-  const tile = (t, l, cls = '') => `<div><div class="t-n ${cls}">${t}</div><div class="t-l">${l}</div></div>`;
-  det.innerHTML = `
-    <div class="d-top"><h3>Your mix</h3><span class="d-px">${n} share${n > 1 ? 's' : ''} · ${money(k)}</span></div>
-    <p class="d-sum">${lead} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
-    <div class="tiles">
-      ${tile(money(k * (1 + m.median)), `typical end value (${sp(m.median)})`, m.median < 0 ? 'neg' : '')}
-      ${tile(money(k * (1 + m.p5)), `bad case, 1 in 20 (${sp(m.p5, 0)})`, m.p5 < 0 ? 'neg' : '')}
-      ${tile(money(k * (1 + m.mean)), `average end value (${sp(m.mean)})`, m.mean < 0 ? 'neg' : '')}
-    </div>
-    <h4>Together versus one share alone</h4><p class="h4-sub">"Alone" averages the holdings held one at a time, weighted the same way</p>
+  const vsTable = `<p class="h4-sub">"Alone" averages the holdings held one at a time, weighted the same way</p>
     <table class="vs"><thead><tr><th></th><th>Alone</th><th>Together</th></tr></thead><tbody>
       ${row('Chance of profit', a.pProfit, m.pProfit, prob, true)}
       ${row('Typical result', a.median, m.median, (x) => sp(x), true)}
       ${row('Bad case, 1 in 20', a.p5, m.p5, (x) => sp(x, 0), true)}
       ${trading ? row('Chance of a margin call', a.pCall, m.pCall, prob, false) : row('Chance of ending 20%+ down', a.pDown20, m.pDown20, prob, false)}
-    </tbody></table>
+    </tbody></table>`;
+  const whyTxt = `<p>${lead} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
+    <ul class="bul">
+      <li>Every holding is replayed on the same days, so they rise and fall together as they really did.</li>
+      <li>The money is split once at the start (${esc(WEIGHTINGS.find(([w]) => w === S.weighting)[1].toLowerCase())}) and not rebalanced.</li>
+      <li>Learned from the ${pf.days.toLocaleString('en-US')} days since ${esc(since)} on which all ${n} traded.</li>
+      <li>These are frequencies from past prices, not a forecast.</li>
+    </ul>`;
+  det.innerHTML = `
+    <div class="d-top"><h3>Your mix</h3><span class="d-px">${n} share${n > 1 ? 's' : ''} · ${money(k)}</span></div>
+    <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
+      <div class="v-t"><b>chance the mix makes money</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}.${m.pBeat !== null ? ` Beat the same money in index funds in ${prob(m.pBeat)}.` : ''}</div></div>
+    <div class="kpis">
+      ${kpi(sp(m.p5, 0), `bad case together · ${sp(a.p5, 0)} alone`, m.p5 < 0 ? 'neg' : '')}
+      ${kpi(sp(m.median), `typical together · ${sp(a.median)} alone`, m.median < 0 ? 'neg' : '')}
+      ${trading ? kpi(prob(m.pCall), `margin call · ${prob(a.pCall)} alone`, m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), `20%+ down · ${prob(a.pDown20)} alone`, m.pDown20 >= 0.1 ? 'risk' : '')}
+    </div>
     <p class="insight">${insight}</p>
     <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${money(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
     <div class="chart" id="pfHist"></div>
-    <h4>How holding longer changes the odds</h4><p class="h4-sub">The whole mix${trading ? ' at ' + levTxt(S.lev) : ''}; dots mark ${HOR[S.hor][1]}</p>
-    ${keyRow(pfSeries(m, trading))}<div class="chart" id="pfHor"></div>
-    ${pairs.length ? `<h4>How closely they move together</h4><p class="h4-sub">Correlation of weekly returns: 1 = move as one, 0 = unrelated, below 0 = tend to move opposite</p>
-    <div class="pairs">${pairRows}</div><p class="insight">${corrTxt}</p>` : ''}`;
+    <div class="whys">
+    ${why('pf-vs', 'Together versus one share alone', vsTable, { note: `chance of profit ${prob(a.pProfit)} → ${prob(m.pProfit)}` })}
+    ${why('pf-why', 'Why these odds', whyTxt, { note: pf.bt ? `past win ${prob(pf.bt.pProfit)}` : '' })}
+    ${why('pf-hor', 'Holding longer', `<p class="h4-sub">The whole mix${trading ? ' at ' + levTxt(S.lev) : ''}; dots mark ${HOR[S.hor][1]}</p>${keyRow(pfSeries(m, trading))}<div class="chart" id="pfHor"></div>`, { note: `${prob(curve[0].pProfit)} → ${prob(curve[curve.length - 1].pProfit)}` })}
+    ${pairs.length ? why('pf-corr', 'How closely they move together', `<p class="h4-sub">Correlation of weekly returns: 1 = move as one, 0 = unrelated, below 0 = tend to move opposite</p>
+      <div class="pairs">${pairRows}</div><p class="insight">${corrTxt}</p>`, { note: `average ${cv(avgCorr)}` }) : ''}
+    </div>`;
   const hx = (v) => Math.log(v / 5) / Math.log(1260 / 5);
   const draw = () => {
     drawHist($('pfHist'), pf);
@@ -1253,19 +1406,7 @@ function renderPlan() {
     'In <b>Settings → Notifications settings</b>, switch on the <b>margin call alert</b> by push, SMS or email. It warns you when your equity nears the maintenance margin.',
     `Review the trade after ${HOR[S.hor][1]}, the longest this plan holds it.`,
   ].filter(Boolean);
-  det.innerHTML = `
-    <div class="d-top"><h3>Your plan</h3><span class="d-px">${esc(P.sym)} · ${P.dir > 0 ? 'buy' : 'sell'}</span></div>
-    <p class="d-sum">${verb} ${money(P.pos)} of ${esc(sh.name)} with ${money(A)} in the account (${exposure.toFixed(1)}× exposure), held up to ${HOR[S.hor][1]}.</p>
-    ${warn.map((w) => `<div class="alertbox">${esc(w)}</div>`).join('')}
-    <h4>Levels to enter</h4>
-    <table class="levels"><thead><tr><th>Setting</th><th>Price</th><th>Result</th></tr></thead><tbody>
-      ${rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${esc(b)}</td><td class="${String(c).startsWith('−') ? 'neg' : ''}">${esc(c)}</td></tr>`).join('')}${coRow}
-    </tbody></table>
-    <p class="small">Margin needed ${money(marginNeeded)}. Results include trading costs; funding adds about ${money(P.pos * S.fin / 100 / 252)} a day.</p>
-    <h4>How ${m0(r.n)} simulated trades ended</h4><p class="h4-sub">Learning from the last ${lb} years of ${esc(P.sym)}</p>
-    <div class="stack" aria-hidden="true">${stack}</div>
-    ${exRows}
-    <h4>With these exits versus none</h4><p class="h4-sub">"None" holds until the end unless the broker closes you out</p>
+  const vsTable = `<p class="h4-sub">"None" holds until the end unless the broker closes you out</p>
     <table class="vs"><thead><tr><th></th><th>No exits</th><th>This plan</th></tr></thead><tbody>
       ${row('Chance of profit', none.pProfit, r.pProfit, prob, true)}
       ${row('Typical result', none.median, r.median, usd, true)}
@@ -1274,10 +1415,39 @@ function renderPlan() {
       ${row('Chance of broker close-out', none.exits.closeout.p, r.exits.closeout.p, prob, false)}
       ${row('Days held on average', none.avgDays, r.avgDays, (x) => Math.round(x) + '', false)}
     </tbody></table>
-    <p class="insight">${insight}${bt ? ` Opened on every past day since ${sh.dates[sh.dates.length - closes.length].slice(0, 4)}, the same plan made money ${prob(bt.pProfit)} of the time.` : ''}</p>
-    <h4>Set it up in Plus500</h4>
-    <ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
-    <p class="small">Checked on daily closing prices, with each order filling at its own level. Real orders can fill worse when the price jumps overnight, and swings within a day can trigger them sooner. This is a planning tool, not advice.</p>`;
+    <p class="insight">${insight}${bt ? ` Opened on every past day since ${sh.dates[sh.dates.length - closes.length].slice(0, 4)}, the same plan made money ${prob(bt.pProfit)} of the time.` : ''}</p>`;
+  const whyTxt = `<ul class="bul">
+      <li>${verb} ${money(P.pos)} of ${esc(sh.name)} with ${money(A)} in the account: ${exposure.toFixed(1)}× exposure, ${money(marginNeeded)} margin at ${P.lev}:1.</li>
+      <li>${m0(r.n)} simulated trades from the last ${lb} years of ${esc(P.sym)}'s daily moves, held up to ${HOR[S.hor][1]}.</li>
+      <li>Results include trading costs; overnight funding adds about ${money(P.pos * S.fin / 100 / 252)} a day.</li>
+      <li>Checked on daily closing prices, with each order filling at its own level. Real orders can fill worse when the price jumps overnight, and swings within a day can trigger them sooner.</li>
+      <li>This is a planning tool, not advice.</li>
+    </ul>`;
+  const lead = r.exits.profit.p >= r.exits.loss.p
+    ? (r.exits.profit.p > 0 ? `Close at Profit fires first in ${prob(r.exits.profit.p)}` : `Trailing Stop ends ${prob(r.exits.trail.p)}`)
+    : `Close at Loss fires first in ${prob(r.exits.loss.p)}`;
+  det.innerHTML = `
+    <div class="d-top"><h3>Your plan</h3><span class="d-px">${esc(P.sym)} · ${P.dir > 0 ? 'buy' : 'sell'} ${exposure.toFixed(1)}×</span></div>
+    <div class="verdict"><div class="v-n ${r.pProfit < 0.5 ? 'neg' : ''}">${prob(r.pProfit)}</div>
+      <div class="v-t"><b>chance this plan makes money</b>${hasExits ? lead + ' of simulated trades.' : 'No exits set: only the broker\'s close-out ends it early.'}</div></div>
+    ${warn.map((w) => `<div class="alertbox">${esc(w)}</div>`).join('')}
+    <div class="kpis">
+      ${kpi(usd(r.median), 'typical result', r.median < 0 ? 'neg' : '')}
+      ${kpi(usd(r.p5), `bad case · ${usd(none.p5)} with no exits`, r.p5 < 0 ? 'neg' : '')}
+      ${kpi(prob(r.exits.closeout.p), 'chance of broker close-out', r.exits.closeout.p >= 0.05 ? 'risk' : '')}
+    </div>
+    <h4>Levels to enter</h4>
+    <table class="levels"><thead><tr><th>Setting</th><th>Price</th><th>Result</th></tr></thead><tbody>
+      ${rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${esc(b)}</td><td class="${String(c).startsWith('−') ? 'neg' : ''}">${esc(c)}</td></tr>`).join('')}${coRow}
+    </tbody></table>
+    <h4>How ${m0(r.n)} simulated trades ended</h4>
+    <div class="stack" aria-hidden="true">${stack}</div>
+    ${exRows}
+    <div class="whys" style="margin-top:14px">
+    ${why('pl-steps', 'Set it up in Plus500', `<ol class="steps">${steps.map((x) => `<li>${x}</li>`).join('')}</ol>`, { open: true, note: `${steps.length} steps` })}
+    ${why('pl-vs', 'With these exits versus none', vsTable, { note: `average ${usd(none.mean)} → ${usd(r.mean)}` })}
+    ${why('pl-why', 'How this is worked out', whyTxt)}
+    </div>`;
 }
 const m0 = (n) => n.toLocaleString('en-US');
 /* ---------- my positions: screenshot -> check -> odds -> history ---------- */
@@ -1358,6 +1528,11 @@ function changePos(patch, cards) {
   S.pos = Object.assign({}, S.pos, patch);
   save();
   $('psExample').hidden = !S.pos.example;
+  // keep the account fields in step when a read or a loaded check changes them
+  const setVal = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ''; };
+  if ('currency' in patch) setVal('psCur', S.pos.currency);
+  if ('equity' in patch) setVal('psEq', S.pos.equity);
+  if ('lev' in patch) $('psLev').value = String(S.pos.lev);
   if (cards) renderPosCards();
   schedulePos();
 }
@@ -1440,31 +1615,35 @@ function renderPosResults() {
   if (R.error) { det.innerHTML = `<div class="empty">${esc(R.error)}</div>`; return; }
   const h = HOR[S.hor][1];
   const A = R.acct;
+  // each suggestion: level, title, headline number, reasoning, a stable key for its open state
   const recs = [];
+  const add = (lvl, key, title, pill, body, pillHot) => recs.push({ lvl, key, title, pill, body, pillHot });
   if (A && A.pCall >= 0.03) {
-    let body = `Over the next ${h} the broker closes everything in <b>${prob(A.pCall)}</b> of simulated paths. An across-the-board ${R.closeMove === null ? 'move' : sp(-R.closeMove, 0) + ' move'} against your positions would trigger it.`;
-    if (R.half) body += ` Halving ${esc(R.riskiest.it.sym)}, the biggest source of risk, cuts that to ${prob(R.half.pCall)}.`;
-    if (R.stops) body += ` Adding a Close at Loss about two weeks' typical move away on each unprotected position cuts it to ${prob(R.stops.pCall)}.`;
-    recs.push(['high', 'Margin close-out risk', body]);
+    let body = `<p>Over the next ${h} the broker closes everything in <b>${prob(A.pCall)}</b> of simulated paths. An across-the-board ${R.closeMove === null ? 'move' : sp(-R.closeMove, 0) + ' move'} against your positions would trigger it.</p><ul class="bul">`;
+    if (R.half) body += `<li>Halving ${esc(R.riskiest.it.sym)}, the biggest source of risk, cuts that to <b>${prob(R.half.pCall)}</b>.</li>`;
+    if (R.stops) body += `<li>A Close at Loss about two weeks' typical move away on each unprotected position cuts it to <b>${prob(R.stops.pCall)}</b>.</li>`;
+    body += `<li>Margin in use is ${amt(R.margin)}, ${Math.round((R.margin / R.equity) * 100)}% of your equity; the broker closes out at ${S.close}% of margin.</li></ul>`;
+    add('high', 'rec-co', 'Margin close-out risk', `${prob(A.pCall)} in ${HOR[S.hor][2].replace('-', ' ')}`, body, true);
   }
   R.valid.forEach((x) => {
     const sym = esc(x.it.sym || x.it.name || 'This position');
-    if (!x.sh) { recs.push(['', `${esc(x.it.name || 'A position')}: no price history`, 'It is counted in the account at today\'s value but not simulated. Pick its share under "Price data" or add its ticker to watchlist.json.']); return; }
+    const k = 'rec-' + (x.it.sym || x.i);
+    if (!x.sh) { add('', k + '-nodata', `${esc(x.it.name || 'A position')}: no price history`, 'not simulated', '<p>It is counted in the account at today\'s value but not simulated. Pick its share under "Price data" on its card, or add its ticker to watchlist.json.</p>'); return; }
     if (!x.sim) return;
-    if (Math.abs(x.priceGap) > 0.15) recs.push(['high', `${sym}: check the current price`, `It is ${sp(x.priceGap, 0)} away from the last close in the data (${fmtPx(x.sh.close[x.sh.close.length - 1], x.sh.currency)} on ${x.sh.dates[x.sh.dates.length - 1]}). Either the price moved a lot or the screenshot was misread.`]);
-    if (x.sim.ignoredStopLoss || x.sim.ignoredTakeProfit) recs.push(['high', `${sym}: an order is already past the price`, 'Its Close at Loss or Close at Profit is on the wrong side of the current price, so it was left out. Check the level.']);
+    if (Math.abs(x.priceGap) > 0.15) add('high', k + '-px', `${sym}: check the current price`, `${sp(x.priceGap, 0)} vs data`, `<p>It is ${sp(x.priceGap, 0)} away from the last close in the data (${fmtPx(x.sh.close[x.sh.close.length - 1], x.sh.currency)} on ${x.sh.dates[x.sh.dates.length - 1]}). Either the price moved a lot since then, or the screenshot was misread.</p>`, true);
+    if (x.sim.ignoredStopLoss || x.sim.ignoredTakeProfit) add('high', k + '-past', `${sym}: an order is already past the price`, 'check level', '<p>Its Close at Loss or Close at Profit is on the wrong side of the current price, so it was left out of the odds. Check the level on its card.</p>', true);
     if (x.move > 0) {
-      let b = `Up ${sp(x.move)}. Over the next ${h} it ends below your open price in <b>${prob(1 - x.sim.pProfit)}</b> of paths, giving back the whole gain.`;
-      if (x.simTrail) b += ` A Trailing Stop at ${(x.dist * 100).toFixed(1)}% would end it in profit ${prob(x.simTrail.pProfit)} of the time, against ${prob(x.sim.pProfit)} as it stands.`;
-      recs.push(['mid', `${sym}: protect the gain?`, b]);
+      let b = `<p>Up ${sp(x.move)}. Over the next ${h} it ends below your open price in <b>${prob(1 - x.sim.pProfit)}</b> of simulated paths, giving back the whole gain, and ends better than today in ${prob(x.sim.pBetterThanNow)}.</p>`;
+      if (x.simTrail) b += `<p>A <b>Trailing Stop at ${(x.dist * 100).toFixed(1)}%</b> (about two weeks' typical move) would end it in profit ${prob(x.simTrail.pProfit)} of the time, against ${prob(x.sim.pProfit)} with the orders you have.</p>`;
+      add('mid', k + '-gain', `${sym}: protect the gain?`, `${prob(1 - x.sim.pProfit)} gives it back`, b);
     } else {
-      recs.push(['', `${sym}: down ${sp(-x.move).replace('+', '')}`, `It gets back above your open price by the end of the next ${h} in <b>${prob(x.sim.pProfit)}</b> of paths, and ends better than today in ${prob(x.sim.pBetterThanNow)}.`]);
+      add('', k + '-down', `${sym}: down ${sp(-x.move).replace('+', '')}`, `${prob(x.sim.pProfit)} recovers`, `<p>It gets back above your open price by the end of the next ${h} in <b>${prob(x.sim.pProfit)}</b> of simulated paths, and ends better than today in ${prob(x.sim.pBetterThanNow)}.</p><p>Bad case, 1 in 20: ${sp(x.sim.p5, 0)} of the position's open value.</p>`);
     }
-    if (x.stopAt) recs.push([x.value > R.equity ? 'high' : '', `${sym}: no Close at Loss`, `A Close at Loss at <b>${esc(fmtPx(x.stopAt, x.sh.currency))}</b> (${(x.dist * 100).toFixed(1)}% away, about two weeks' typical move) would fire in ${prob(x.simStop.exits.loss)} of paths and cap this position's loss near ${amt(-x.value * x.dist)}.`]);
-    if (posNum(x.it.tp) > 0 && posNum(x.it.sl) > 0 && !x.sim.ignoredTakeProfit && !x.sim.ignoredStopLoss) recs.push(['', `${sym}: which order fires first`, `Close at Profit in ${prob(x.sim.exits.profit)} of paths, Close at Loss in ${prob(x.sim.exits.loss)}, neither in ${prob(x.sim.exits.time + x.sim.exits.trail)}.`]);
+    if (x.stopAt) add(x.value > R.equity ? 'high' : '', k + '-stop', `${sym}: no Close at Loss`, `stop at ${esc(fmtPx(x.stopAt, x.sh.currency))}`, `<p>A Close at Loss at <b>${esc(fmtPx(x.stopAt, x.sh.currency))}</b>, ${(x.dist * 100).toFixed(1)}% away (about two weeks' typical move for this share), would fire in ${prob(x.simStop.exits.loss)} of simulated paths and cap this position's loss near ${amt(-x.value * x.dist)}.</p>`, x.value > R.equity);
+    if (posNum(x.it.tp) > 0 && posNum(x.it.sl) > 0 && !x.sim.ignoredTakeProfit && !x.sim.ignoredStopLoss) add('', k + '-first', `${sym}: which order fires first`, `profit ${prob(x.sim.exits.profit)}`, `<p>Close at Profit fires first in ${prob(x.sim.exits.profit)} of simulated paths, Close at Loss in ${prob(x.sim.exits.loss)}, and neither in ${prob(x.sim.exits.time + x.sim.exits.trail)}.</p>`);
   });
   const order = { high: 0, mid: 1, '': 2 };
-  recs.sort((a, b) => order[a[0]] - order[b[0]]);
+  recs.sort((a, b) => order[a.lvl] - order[b.lvl]);
   const prow = (x) => {
     if (!x.sim) return `<tr><td>${esc(x.it.sym || x.it.name || '?')}</td><td class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</td><td colspan="3" class="dim">not simulated</td></tr>`;
     const first = x.sim.exits.profit >= x.sim.exits.loss ? (x.sim.exits.profit > 0 ? `profit ${prob(x.sim.exits.profit)}` : '–') : `loss ${prob(x.sim.exits.loss)}`;
@@ -1472,25 +1651,43 @@ function renderPosResults() {
   };
   const tile = (t, l, cls = '') => `<div><div class="t-n ${cls}">${t}</div><div class="t-l">${l}</div></div>`;
   const lev = R.exposure / R.equity;
-  det.innerHTML = `
-    <div class="d-top"><h3>Account check</h3><span class="d-px">${R.valid.length} position${R.valid.length === 1 ? '' : 's'}</span></div>
-    <p class="d-sum">${amt(R.exposure)} of positions on ${amt(R.equity)} equity (${lev.toFixed(1)}× exposure), open P/L ${amt(R.pnl, true)}.${A ? ` Over the next ${h}, the account ends higher in <b>${prob(A.pProfit)}</b> of simulated paths and is closed out in <b>${prob(A.pCall)}</b>.` : ''}${R.fixedCount ? ` ${R.fixedCount} position${R.fixedCount > 1 ? 's are' : ' is'} held still because there is no price data.` : ''}</p>
-    <div class="tiles">
+  const risky = A && A.pCall >= 0.05;
+  const head = A
+    ? `<div class="verdict"><div class="v-n ${risky ? 'risk' : ''}">${prob(A.pCall)}</div><div class="v-t"><b>chance of a margin close-out</b>over the next ${h}. The account ends higher in ${prob(A.pProfit)} of simulated paths.</div></div>`
+    : `<div class="verdict"><div class="v-n">${lev.toFixed(1)}×</div><div class="v-t"><b>exposure on your equity</b>No position has price data to simulate.</div></div>`;
+  const allNums = `<div class="tiles">
+      ${tile(amt(R.exposure), `of positions on ${amt(R.equity)} equity`)}
+      ${tile(amt(R.pnl, true), 'open profit or loss', R.pnl < 0 ? 'neg' : '')}
       ${tile(amt(R.margin), `margin used, ${Math.round((R.margin / R.equity) * 100)}% of equity`, R.margin / R.equity > 0.5 ? 'risk' : '')}
-      ${tile(R.closeMove === null ? 'none' : sp(-R.closeMove, 0), 'all-round move against you that triggers close-out', R.closeMove !== null && R.closeMove < 0.15 ? 'risk' : '')}
-      ${tile(A ? prob(A.pCall) : '–', `chance of close-out in ${h}`, A && A.pCall >= 0.05 ? 'risk' : '')}
       ${tile(A ? amt(R.equity * A.median, true) : '–', 'typical change in equity', A && A.median < 0 ? 'neg' : '')}
       ${tile(A ? amt(R.equity * A.p5, true) : '–', 'bad case, 1 in 20', A && A.p5 < 0 ? 'neg' : '')}
       ${tile(A ? amt(R.equity * A.mean, true) : '–', 'average change', A && A.mean < 0 ? 'neg' : '')}
+    </div>`;
+  const howTxt = `<ul class="bul">
+      <li>Learning from the last ${S.lb} years of each share's daily prices.</li>
+      <li>Each position is simulated forward from today's price; its Close at Profit, Close at Loss and Trailing Stop close it at their level.</li>
+      <li>The account check moves every position on the same days, so they rise and fall together as they really did, and applies the broker's close-out at ${S.close}% of margin to the whole account.</li>
+      <li>Prices are checked once a day, so swings within a day that would trigger an order or a close-out sooner are missed.</li>
+      ${R.fixedCount ? `<li>${R.fixedCount} position${R.fixedCount > 1 ? 's have' : ' has'} no price data and ${R.fixedCount > 1 ? 'are' : 'is'} held at today's value.</li>` : ''}
+      <li>These are odds from past prices, not a forecast or advice.</li>
+    </ul>`;
+  det.innerHTML = `
+    <div class="d-top"><h3>Account check</h3><span class="d-px">${R.valid.length} position${R.valid.length === 1 ? '' : 's'} · ${lev.toFixed(1)}×</span></div>
+    ${head}
+    <div class="kpis">
+      ${kpi(R.closeMove === null ? 'none' : sp(-R.closeMove, 0), 'all-round move that triggers close-out', R.closeMove !== null && R.closeMove < 0.15 ? 'risk' : '')}
+      ${kpi(`${Math.round((R.margin / R.equity) * 100)}%`, 'of equity used as margin', R.margin / R.equity > 0.5 ? 'risk' : '')}
+      ${kpi(amt(R.pnl, true), 'open profit or loss', R.pnl < 0 ? 'neg' : '')}
     </div>
     ${R.accountNote ? `<p class="small">${esc(R.accountNote)}</p>` : ''}
-    <h4>What the odds suggest</h4><p class="h4-sub">Options with their probabilities over the next ${h}, most urgent first</p>
-    <ul class="recs">${recs.map(([lvl, t, b]) => `<li class="${lvl}"><b class="t">${t}</b>${b}</li>`).join('') || '<li>Nothing stands out at these settings.</li>'}</ul>
-    <h4>Each position</h4><p class="h4-sub">With the orders you have set, over the next ${h}</p>
-    <div class="scroll"><table class="ptbl"><thead><tr><th>Share</th><th>P/L now</th><th>Ends in profit</th><th>Order hit most</th><th>Bad case, % of position</th></tr></thead>
-      <tbody>${R.valid.map(prow).join('')}</tbody></table></div>
-    <div class="save-row"><button type="button" class="addbtn" id="psSave" style="margin:0">Save this check</button><span class="small" id="psSaved" style="margin:0"></span></div>
-    <p class="small">Learning from the last ${S.lb} years of prices. Positions are checked on daily closes with orders filling at their level; the account check moves every position on the same days. These are odds from past prices, not a forecast or advice.</p>`;
+    <h4>What the odds suggest</h4><p class="h4-sub">Most urgent first. Tap one to see the reasoning.</p>
+    ${recs.map((rc, i) => why(rc.key, rc.title, rc.body, { cls: 'rec ' + rc.lvl, note: rc.pill, noteCls: 'pill' + (rc.pillHot ? ' hot' : ''), open: i === 0 && rc.lvl === 'high' })).join('') || '<p class="small">Nothing stands out at these settings.</p>'}
+    <div class="whys" style="margin-top:12px">
+    ${why('ps-each', 'Each position', `<p class="h4-sub">With the orders you have set, over the next ${h}</p><div class="scroll"><table class="ptbl"><thead><tr><th>Share</th><th>P/L now</th><th>Ends in profit</th><th>Order hit most</th><th>Bad case, % of position</th></tr></thead><tbody>${R.valid.map(prow).join('')}</tbody></table></div>`, { note: `${R.valid.length} position${R.valid.length === 1 ? '' : 's'}` })}
+    ${why('ps-all', 'All the numbers', allNums)}
+    ${why('ps-how', 'How this is worked out', howTxt)}
+    </div>
+    <div class="save-row"><button type="button" class="addbtn" id="psSave" style="margin:0">Save this check</button><span class="small" id="psSaved" style="margin:0"></span></div>`;
   det._last = R;
   $('psSaved').textContent = STORE ? 'Saved privately to your account in this page.' : 'Saved in this browser.';
 }
@@ -1568,9 +1765,9 @@ const psRO = new ResizeObserver(() => { if (!$('psChart').hidden && checks.lengt
 psRO.observe($('psChart'));
 
 /* ---------- reading a screenshot with Claude ---------- */
-function extractionPrompt() {
+function extractionPrompt(count) {
   const known = Object.entries(DATA.shares).map(([sym, sh]) => `${sym} = ${sh.name}`).join('; ');
-  return `The image is a screenshot of a trading account's open positions, most likely from Plus500 (it may be another broker, a phone or a desktop view).
+  return `${count > 1 ? `The ${count} images are screenshots of the same trading account's open positions, possibly overlapping parts of one scrolled list: combine them and list each position once.` : 'The image is a screenshot of a trading account\'s open positions.'} It is most likely from Plus500 (it may be another broker, a phone or a desktop view), or a photo of a screen.
 Read every open position and the account figures that are visible. Reply with only JSON in exactly this shape:
 {"account":{"currency":"AUD","equity":12345.67,"balance":null,"available":null,"margin":null},
  "positions":[{"instrument":"name exactly as shown","ticker":"9984.T","direction":"buy","units":100,"open":3435,"current":3754,"pnl":512.3,"takeProfit":null,"stopLoss":null}]}
@@ -1585,17 +1782,63 @@ Rules:
 - ticker: the Yahoo Finance symbol. Prefer one of these when the instrument matches: ${known}. Otherwise give your best Yahoo symbol (US plain, .AX Australia, .NZ New Zealand, .L London, .DE Xetra, .TO Toronto, .T Tokyo, .HK Hong Kong), or null.
 - Ignore account numbers, names, email addresses and anything else personal.`;
 }
-async function readScreenshot(file) {
-  if (!SAMPLE || !file) return;
+let shots = [];               // screenshots waiting to be read: { id, file, url }
+let IMG_MAX = 5, IMG_BYTES = 20e6;
+/* Screenshots the platform can't take as they are (iPhone HEIC photos, huge images) are redrawn as JPEG. */
+async function prepImage(file) {
+  if (IMG_TYPES.includes(file.type) && file.size <= Math.min(IMG_BYTES, 15e6)) return file;
+  const draw = (src, w, h) => {
+    const k = Math.min(1, 2400 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return new Promise((res) => c.toBlob((b) => res(b ? new File([b], 'screenshot.jpg', { type: 'image/jpeg' }) : null), 'image/jpeg', 0.9));
+  };
+  try { const bmp = await createImageBitmap(file); const out = await draw(bmp, bmp.width, bmp.height); bmp.close && bmp.close(); if (out) return out; } catch (e) {}
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    return await draw(img, img.naturalWidth, img.naturalHeight);
+  } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+}
+async function addShots(files) {
+  const list = [...(files || [])].filter((f) => f && (f.type.startsWith('image/') || /\.(heic|heif|png|jpe?g|webp)$/i.test(f.name || '')));
   const status = $('psStatus');
-  if (IMG_TYPES.length && !IMG_TYPES.includes(file.type)) { status.textContent = 'That file type can\'t be read. Use a PNG, JPEG or WebP screenshot.'; return; }
+  if (!list.length) { status.textContent = 'That isn\'t an image. Take a screenshot of your positions and add that.'; return; }
+  let skipped = 0, bad = 0;
+  for (const f of list) {
+    if (shots.length >= IMG_MAX) { skipped++; continue; }
+    const ready = await prepImage(f);
+    if (!ready) { bad++; continue; }
+    shots.push({ id: 'shot' + Date.now() + Math.random().toString(36).slice(2, 6), file: ready, url: URL.createObjectURL(ready) });
+  }
+  renderTray();
+  status.textContent = (bad ? `${bad} image${bad > 1 ? 's' : ''} couldn't be opened here; try a PNG or JPEG screenshot. ` : '')
+    + (skipped ? `Up to ${IMG_MAX} screenshots at a time. ` : '')
+    + (shots.length ? `${shots.length} ready. Tap "${$('psRead').textContent}" when you've added them all.` : '');
+}
+function renderTray() {
+  $('psTray').innerHTML = shots.map((sh, i) => `<figure class="thumb"><img src="${sh.url}" alt="Screenshot ${i + 1}"><button type="button" class="x" data-rm-img="${sh.id}" aria-label="Remove screenshot ${i + 1}">×</button><figcaption>${i + 1}</figcaption></figure>`).join('');
+  $('psAct').hidden = !shots.length;
+  $('psRead').textContent = shots.length > 1 ? `Read ${shots.length} screenshots` : 'Read screenshot';
+}
+function clearTray() {
+  shots.forEach((sh) => URL.revokeObjectURL(sh.url));
+  shots = [];
+  renderTray();
+}
+async function readShots() {
+  if (!SAMPLE || !shots.length || readCtl) return;
+  const status = $('psStatus');
   readCtl = new AbortController();
   $('psStop').hidden = false;
-  status.textContent = 'Reading the screenshot… Claude asks for permission the first time; this can take up to a minute.';
+  $('psRead').disabled = true;
+  $('psDrop').classList.add('reading');
+  status.textContent = `Reading ${shots.length > 1 ? shots.length + ' screenshots' : 'the screenshot'}… Claude asks for permission the first time; this can take up to a minute.`;
   try {
-    const res = await SAMPLE.json(extractionPrompt(), { images: [file], signal: readCtl.signal });
+    const res = await SAMPLE.json(extractionPrompt(shots.length), { images: shots.map((sh) => sh.file), signal: readCtl.signal });
     const list = Array.isArray(res && res.positions) ? res.positions : [];
-    if (!list.length) { status.textContent = 'No open positions were found in that image. Try a screenshot of the positions list itself.'; return; }
+    if (!list.length) { status.textContent = 'No open positions were found. Try a screenshot of the positions list itself.'; return; }
     const acct = (res && res.account) || {};
     const accCur = typeof acct.currency === 'string' && /^[A-Za-z]{3}$/.test(acct.currency.trim()) ? acct.currency.trim().toUpperCase() : S.pos.currency;
     const items = list.slice(0, 20).map((x) => {
@@ -1611,20 +1854,23 @@ async function readScreenshot(file) {
     });
     const eq = posNum(acct.equity) ?? posNum(acct.balance);
     changePos({ items, currency: accCur, equity: eq ?? S.pos.equity, example: false }, true);
+    clearTray();
     const missing = items.filter((it) => !it.fx).length;
-    status.textContent = `Read ${items.length} position${items.length === 1 ? '' : 's'}. Check each one against your screen before relying on the numbers.` + (missing ? ` ${missing} need${missing === 1 ? 's' : ''} an exchange rate.` : '') + (eq ? '' : ' Enter the account equity.');
+    status.textContent = `Read ${items.length} position${items.length === 1 ? '' : 's'}. Check each card against your screen before relying on the numbers.` + (missing ? ` ${missing} need${missing === 1 ? 's' : ''} an exchange rate.` : '') + (eq ? '' : ' Enter the account equity.');
   } catch (e) {
     const code = e && e.code;
-    status.textContent = code === 'cancelled' ? 'Stopped.'
+    status.textContent = code === 'cancelled' ? 'Stopped. Your screenshots are still here.'
       : code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable' ? 'Reading screenshots isn\'t allowed for this page, so type the positions in instead.'
       : code === 'rate_limited' ? 'Claude is busy or your usage limit is reached. Try again later.'
-      : code === 'image_rejected' ? 'That image couldn\'t be used. Try a smaller PNG or JPEG screenshot.'
-      : code === 'invalid_json' ? 'Couldn\'t read positions from that image. Try a clearer screenshot of the positions list.'
-      : code === 'refused' ? 'Claude declined to read that image.'
-      : 'Something went wrong reading it. Try again.';
-    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable') { SAMPLE = null; $('psDrop').hidden = true; }
+      : code === 'image_rejected' ? 'One of the images couldn\'t be used. Remove it, or try a smaller PNG or JPEG screenshot.'
+      : code === 'invalid_json' ? 'Couldn\'t read positions from those images. Try clearer screenshots of the positions list.'
+      : code === 'refused' ? 'Claude declined to read those images.'
+      : 'Something went wrong reading them. Try again.';
+    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable') { SAMPLE = null; $('psDrop').hidden = true; clearTray(); }
   } finally {
     $('psStop').hidden = true;
+    $('psRead').disabled = false;
+    $('psDrop').classList.remove('reading');
     readCtl = null;
   }
 }
@@ -1670,16 +1916,51 @@ $('psHist').addEventListener('click', (e) => {
   }
 });
 $('psStop').addEventListener('click', () => { if (readCtl) readCtl.abort(); });
-$('psFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; readScreenshot(f); });
+$('psRead').addEventListener('click', readShots);
+$('psClearTray').addEventListener('click', () => { clearTray(); $('psStatus').textContent = 'Cleared.'; });
+$('psTray').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rm-img]');
+  if (!b) return;
+  const sh = shots.find((x) => x.id === b.dataset.rmImg);
+  if (sh) URL.revokeObjectURL(sh.url);
+  shots = shots.filter((x) => x.id !== b.dataset.rmImg);
+  renderTray();
+});
+['psFile', 'psCam'].forEach((id) => $(id).addEventListener('change', (e) => { const f = [...(e.target.files || [])]; e.target.value = ''; addShots(f); }));
 const drop = $('psDrop');
 drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readScreenshot(f); });
+drop.addEventListener('dragleave', (e) => { if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); });
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addShots(e.dataTransfer && e.dataTransfer.files); });
+/* paste: the Paste box takes a long-press Paste on phones; Ctrl/Cmd+V works anywhere on this tab on a computer */
+const pasteBox = $('psPaste');
+const pasteFiles = (e) => {
+  const items = [...((e.clipboardData && e.clipboardData.items) || [])];
+  return items.filter((x) => x.kind === 'file' && x.type.startsWith('image/')).map((x) => x.getAsFile()).filter(Boolean);
+};
+const resetPasteBox = () => { [...pasteBox.childNodes].forEach((n) => { if (!(n.nodeType === 1 && (n.matches('svg') || n.matches('.pl') || n.matches('.psub')))) n.remove(); }); };
+pasteBox.addEventListener('paste', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const files = pasteFiles(e);
+  if (files.length) addShots(files);
+  else $('psStatus').textContent = 'There\'s no image on the clipboard. Take a screenshot, copy it, then paste here.';
+  pasteBox.blur();
+});
+pasteBox.addEventListener('input', resetPasteBox);
+pasteBox.addEventListener('keydown', (e) => { if (!(e.ctrlKey || e.metaKey) && e.key !== 'Tab') e.preventDefault(); });
+pasteBox.addEventListener('drop', (e) => e.preventDefault());
 document.addEventListener('paste', (e) => {
   if (S.view !== 'positions' || !SAMPLE) return;
-  const item = [...((e.clipboardData && e.clipboardData.items) || [])].find((x) => x.type.startsWith('image/'));
-  if (item) { e.preventDefault(); readScreenshot(item.getAsFile()); }
+  const t = e.target;
+  if (t && t !== pasteBox && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  const files = pasteFiles(e);
+  if (files.length) { e.preventDefault(); addShots(files); }
 });
+{
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  $('psPasteSub').textContent = touch ? 'tap, then Paste' : mac ? 'or press ⌘V' : 'or press Ctrl+V';
+}
 
 /* light up Claude features when this page runs inside Claude; everything else works without them */
 checks = localChecks();
@@ -1689,9 +1970,11 @@ if (window.claude && typeof window.claude.use === 'function') {
     if (fn && lim && lim.images) {
       SAMPLE = fn;
       IMG_TYPES = lim.images.mediaTypes || [];
-      $('psFile').accept = IMG_TYPES.join(',');
+      IMG_MAX = Math.max(1, lim.images.maxCount || 5);
+      IMG_BYTES = lim.images.maxInputBytes || IMG_BYTES;
+      $('psHint').textContent = `Up to ${IMG_MAX} at once, if your positions run over more than one screen.`;
       $('psDrop').hidden = false;
-      $('psStatus').textContent = 'Claude reads the screenshot; you check the numbers. The image itself is not saved.';
+      $('psStatus').textContent = 'Claude reads the screenshots; you check the numbers. The images themselves are not saved.';
     } else $('psStatus').textContent = 'Reading screenshots isn\'t available here. Type the positions in below.';
   }).catch(() => { $('psStatus').textContent = 'Type the positions in below.'; });
   Promise.all([window.claude.use('db'), window.claude.use('user')]).then(async ([db, user]) => {
@@ -1783,13 +2066,24 @@ function fromHash() {
 }
 window.addEventListener('hashchange', () => { if (fromHash()) { renderControls(); compute(); renderAll(); } });
 
-const dock = $('dock');
-const dockIO = new IntersectionObserver(([en]) => {
-  const on = !en.isIntersecting && en.boundingClientRect.top < 0;
-  dock.classList.toggle('on', on);
-  dock.setAttribute('aria-hidden', String(!on));
-});
-dockIO.observe($('controls'));
+/* settings sheet behind "Adjust" */
+function openSettings(open) {
+  $('settings').hidden = !open;
+  $('adjust').setAttribute('aria-expanded', String(open));
+}
+$('adjust').addEventListener('click', () => openSettings($('settings').hidden));
+$('settingsDone').addEventListener('click', () => { openSettings(false); $('adjust').focus(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('settings').hidden) { openSettings(false); $('adjust').focus(); } });
+
+/* how fresh the prices are */
+{
+  const last = Object.values(DATA.shares).reduce((a, s) => (s.dates[s.dates.length - 1] > a ? s.dates[s.dates.length - 1] : a), '');
+  const age = last ? Math.floor((Date.now() - Date.parse(last)) / 864e5) : null;
+  const f = $('fresh');
+  f.textContent = last ? `Prices to ${new Date(last + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : 'No prices';
+  f.title = age !== null && age > 3 ? `The latest price in the data is ${age} days old` : 'Daily closing prices';
+  f.classList.toggle('old', age !== null && age > 3);
+}
 
 fromHash();
 renderControls();
