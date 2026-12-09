@@ -157,7 +157,8 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .dock .seg button{min-height:36px;min-width:40px;font-size:14px;padding:0 9px}
 .dock-txt{font:600 15px var(--disp);white-space:nowrap}
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--rule);border-radius:10px}
-.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--ink);margin-bottom:22px}
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--ink);margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
+.tabs button{white-space:nowrap;flex:none}
 .tabs button{font:600 19px var(--disp);color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1.5px;padding:10px 14px 8px;min-height:44px;cursor:pointer}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--lead)}
@@ -216,12 +217,49 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .steps b{white-space:nowrap}
 .small{font-size:13px;color:var(--muted);margin:10px 0 0}
 .planbtn{margin-left:8px}
+.drop{border:2px dashed var(--rule);border-radius:10px;padding:18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0 6px;background:var(--panel)}
+.drop.over{border-color:var(--lead);background:var(--sel)}
+.drop .addbtn{margin:0}
+.drop input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.drop .hint{font-size:14px;color:var(--muted)}
+.ps-acct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin:16px 0 6px}
+.ps-acct label,.pc-grid label,.pc-grid .fld{display:block;font-size:13px;font-weight:600}
+.ps-acct input,.ps-acct select,.pc-grid input,.pc-grid select,.pc-name{font:16px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:8px;padding:8px 9px;width:100%;margin-top:5px}
+.pc-grid small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.3}
+.pos-card{border:1px solid var(--rule);border-radius:10px;padding:14px;margin:12px 0;background:var(--bg)}
+.pc-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.pc-name{font:600 17px var(--disp);margin:0;border-color:transparent;background:transparent;padding:4px 6px}
+.pc-name:hover,.pc-name:focus{border-color:var(--rule)}
+.pc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+.pc-grid .seg{margin-top:5px}
+.pc-grid .seg button{min-height:40px;padding:0 10px}
+.pc-val{font-size:14px;margin:10px 0 0;color:var(--muted)}
+.pc-val b{color:var(--ink)}
+.bad-field{border-color:var(--hot)!important}
+.recs{list-style:none;margin:8px 0 0;padding:0}
+.recs li{border-left:4px solid var(--rule);padding:8px 0 8px 12px;margin:0 0 10px;font-size:15px}
+.recs li.high{border-left-color:var(--hot)}
+.recs li.mid{border-left-color:var(--lead)}
+.recs li b.t{display:block;font:600 15px var(--disp);margin-bottom:2px}
+.ptbl{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+.ptbl th{font-size:12.5px;color:var(--muted);font-weight:600;text-align:right;padding:0 4px 6px;border-bottom:1.5px solid var(--ink);vertical-align:bottom}
+.ptbl td{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ptbl td:first-child,.ptbl th:first-child{text-align:left}
+.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th{font-size:12.5px;color:var(--muted);font-weight:600;text-align:right;padding:0 5px 6px;border-bottom:1.5px solid var(--ink)}
+.hist td{padding:7px 5px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hist td:first-child,.hist th:first-child{text-align:left}
+.hist button{font:600 13px var(--text);background:none;border:1px solid var(--rule);border-radius:6px;padding:4px 8px;color:var(--ink);cursor:pointer;min-height:32px}
+.save-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px}
 @media(prefers-reduced-motion:reduce){.dock,.track,.track::after{transition:none}}
 @media(max-width:1180px){.main-grid{grid-template-columns:minmax(0,1fr)}.detail{position:static;max-height:none;overflow:visible}}
 @media(max-width:1000px){.how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trade-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){
 .how-grid{grid-template-columns:minmax(0,1fr)}
+.ps-acct{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.hist .opt{display:none}
 .pl-form{grid-template-columns:minmax(0,1fr)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tbl thead{display:none}
@@ -308,6 +346,7 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
       <button type="button" role="tab" id="tabShares" aria-controls="viewShares">Shares</button>
       <button type="button" role="tab" id="tabPf" aria-controls="viewPf">Portfolio<span class="count" id="pfCount"></span></button>
       <button type="button" role="tab" id="tabPlan" aria-controls="viewPlan">Trade plan</button>
+      <button type="button" role="tab" id="tabPos" aria-controls="viewPos">My positions</button>
     </div>
   </div>
   <div class="wrap main-grid" id="viewShares" role="tabpanel" aria-labelledby="tabShares">
@@ -396,6 +435,33 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
     </section>
     <aside class="detail" id="plDetail" aria-live="polite"></aside>
   </div>
+
+  <div class="wrap main-grid" id="viewPos" role="tabpanel" aria-labelledby="tabPos" hidden>
+    <section class="board" aria-labelledby="psTitle">
+      <h2 id="psTitle">Check my positions</h2>
+      <p class="sub">Add a screenshot of your open positions (Plus500 or any broker), or type them in. Check the numbers, then see the odds for each position and for the whole account, worked out the same way as the rest of the page.</p>
+      <div class="drop" id="psDrop" hidden>
+        <input type="file" id="psFile">
+        <label for="psFile" class="addbtn">Choose a screenshot</label>
+        <span class="hint">or drop it here, or paste it</span>
+        <button type="button" class="reset" id="psStop" hidden style="color:var(--ink);border-color:var(--ink)">Stop</button>
+      </div>
+      <p class="small" id="psStatus">Checking whether this page can read screenshots here…</p>
+      <div class="ps-acct">
+        <label for="psCur">Account currency<input id="psCur" maxlength="4" autocomplete="off"></label>
+        <label for="psEq">Account equity<input type="number" id="psEq" min="0" step="any" inputmode="decimal"></label>
+        <label for="psLev">Usual broker leverage<select id="psLev"><option value="2">2:1</option><option value="5">5:1</option><option value="10">10:1</option><option value="20">20:1</option><option value="30">30:1</option></select></label>
+      </div>
+      <p class="small" id="psExample" hidden></p>
+      <div id="psList"></div>
+      <button type="button" class="addbtn" id="psAdd">+ Add a position</button>
+      <h3 class="pf-h">History</h3>
+      <p class="sub" id="psHistSub"></p>
+      <div class="chart short" id="psChart" hidden></div>
+      <div class="scroll" id="psHist"></div>
+    </section>
+    <aside class="detail" id="psDetail" aria-live="polite"></aside>
+  </div>
 </main>
 
 <section class="band how" aria-labelledby="howT">
@@ -429,6 +495,7 @@ const CURVE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
 const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null,
   view: 'shares', port: null, weighting: 'equal', custom: {}, pfExample: true, markets: ['', '.AX'], plan: null };
 const PLAN_DEF = { sym: null, dir: 1, entry: null, lev: 5, acct: 5000, pos: 10000, tp: 10, sl: 5, tr: 0 };
+const POS_DEF = { currency: 'AUD', equity: 10000, lev: 5, items: null, example: true };
 const MARKETS = DATA.markets || { '': { name: 'US', index: 'SPY' } };
 const marketName = (key) => (MARKETS[key] ? MARKETS[key].name : key.replace('.', '') || 'US');
 /* "the S&P 500" for SPY, "the TOPIX" for 1306.T, ... */
@@ -461,6 +528,18 @@ if (!S.markets.length) S.markets = Object.keys(MARKETS).slice(0, 2);
 const marketOn = (sym) => S.markets.includes(E.marketOf(sym));
 S.plan = Object.assign({}, PLAN_DEF, S.plan && typeof S.plan === 'object' ? S.plan : {});
 if (S.plan.sym && !DATA.shares[S.plan.sym]) S.plan.sym = null;
+S.pos = Object.assign({}, POS_DEF, S.pos && typeof S.pos === 'object' ? S.pos : {});
+if (!Array.isArray(S.pos.items)) S.pos.items = examplePositions();
+function examplePositions() {
+  // illustrative only: bought a little below or above the latest close in the data
+  const mk = (sym, dir, units, openF, fx) => {
+    const sh = DATA.shares[sym];
+    if (!sh) return null;
+    const cur = sh.close[sh.close.length - 1];
+    return { name: sh.name, sym, dir, units, open: +(cur * openF).toPrecision(5), current: cur, pnl: null, fx, tp: null, sl: null, tr: 0, lev: 5 };
+  };
+  return [mk('BHP.AX', 1, 150, 0.93, 1), mk('NVDA', 1, 20, 1.05, 1.52), mk('9984.T', 1, 200, 0.92, 0.0101)].filter(Boolean);
+}
 if (!WEIGHTINGS.some(([w]) => w === S.weighting)) S.weighting = 'equal';
 if (!S.custom || typeof S.custom !== 'object') S.custom = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -821,7 +900,7 @@ function renderControls() {
   $('trade').setAttribute('aria-checked', String(S.trade));
   $('tradeTxt').textContent = S.trade ? 'On' : 'Off';
   $('tradeRow').hidden = !S.trade;
-  document.querySelectorAll('.t-only').forEach((n) => { n.hidden = !(S.trade || S.view === 'plan'); });
+  document.querySelectorAll('.t-only').forEach((n) => { n.hidden = !(S.trade || S.view === 'plan' || S.view === 'positions'); });
   if (S.trade) seg($('dockSeg'), levItems, S.lev, (v) => set({ lev: +v }));
   else seg($('dockSeg'), horItems, S.hor, (v) => set({ hor: v }));
   $('dockSeg').setAttribute('aria-label', S.trade ? 'Leverage' : 'Invest for');
@@ -862,6 +941,7 @@ function renderAll() {
   renderTabs();
   if (S.view === 'portfolio') renderPortfolio();
   else if (S.view === 'plan') renderPlan();
+  else if (S.view === 'positions') renderPositions();
   else { renderTable(); renderDetail(); }
 }
 
@@ -872,7 +952,7 @@ function addButton(sym) {
   return `<button type="button" class="addbtn" data-add="${esc(sym)}" aria-pressed="${inPf}" ${full ? 'disabled' : ''}>${inPf ? '✓ In your portfolio' : full ? 'Portfolio is full (12)' : '+ Add to portfolio'}</button>`;
 }
 function renderTabs() {
-  [['shares', 'tabShares', 'viewShares'], ['portfolio', 'tabPf', 'viewPf'], ['plan', 'tabPlan', 'viewPlan']].forEach(([v, tab, view]) => {
+  [['shares', 'tabShares', 'viewShares'], ['portfolio', 'tabPf', 'viewPf'], ['plan', 'tabPlan', 'viewPlan'], ['positions', 'tabPos', 'viewPos']].forEach(([v, tab, view]) => {
     $(tab).setAttribute('aria-selected', String(S.view === v));
     $(view).hidden = S.view !== v;
   });
@@ -881,7 +961,7 @@ function renderTabs() {
 function setView(v) {
   S.view = v;
   save();
-  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : v === 'plan' ? '#plan' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
+  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : v === 'plan' ? '#plan' : v === 'positions' ? '#positions' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
   renderControls();
   renderAll();
 }
@@ -1200,6 +1280,437 @@ function renderPlan() {
     <p class="small">Checked on daily closing prices, with each order filling at its own level. Real orders can fill worse when the price jumps overnight, and swings within a day can trigger them sooner. This is a planning tool, not advice.</p>`;
 }
 const m0 = (n) => n.toLocaleString('en-US');
+/* ---------- my positions: screenshot -> check -> odds -> history ---------- */
+let SAMPLE = null;          // ask-Claude function, when this page runs inside Claude and may send images
+let IMG_TYPES = [];
+let STORE = null;           // { db, uid } private storage inside Claude
+let checks = [];            // saved checks, newest first
+let readCtl = null;
+const sdev = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+const amt = (x, signed) => !Number.isFinite(x) ? '–' : `${signed && x > 0 ? '+' : x < 0 ? '−' : ''}${esc(S.pos.currency || '')} ${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
+const posNum = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
+
+function matchShare(ticker, name) {
+  const t = String(ticker || '').toUpperCase().trim();
+  if (t && DATA.shares[t]) return t;
+  const n = String(name || '').toLowerCase().trim();
+  if (!n) return '';
+  for (const [sym, sh] of Object.entries(DATA.shares)) {
+    const nm = String(sh.name || '').toLowerCase();
+    const first = nm.split(/[\s,.]+/)[0];
+    if (n === sym.toLowerCase() || n === short(sym).toLowerCase() || (first.length > 3 && n.split(/[\s,.]+/).includes(first))) return sym;
+  }
+  return '';
+}
+/* account currency per 1 unit of the share's currency, from the P/L the broker shows */
+function inferFx(it) {
+  const u = posNum(it.units), o = posNum(it.open), c = posNum(it.current), pnl = posNum(it.pnl);
+  if (!(u > 0 && o > 0 && c > 0) || pnl === null || Math.abs(c - o) / o < 0.003) return null;
+  const fx = pnl / ((it.dir < 0 ? -1 : 1) * u * (c - o));
+  return fx > 0 && fx < 1e4 ? +fx.toPrecision(4) : null;
+}
+
+function renderPositions() {
+  const P = S.pos;
+  const setVal = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ''; };
+  setVal('psCur', P.currency); setVal('psEq', P.equity); $('psLev').value = String(P.lev);
+  $('psExample').hidden = !P.example;
+  $('psExample').innerHTML = 'These are <b>example positions</b>, to show how it works. Add a screenshot or type yours in. <button type="button" class="hist-btn" id="psClear" style="font:600 13px var(--text);background:none;border:1px solid var(--rule);border-radius:6px;padding:3px 8px;color:var(--ink);cursor:pointer">Clear the examples</button>';
+  renderPosCards();
+  renderPosResults();
+  renderHistory();
+}
+
+function renderPosCards() {
+  const P = S.pos;
+  const groups = Object.keys(MARKETS);
+  const options = (sel) => `<option value="" ${sel ? '' : 'selected'}>Not in the price data</option>` + groups.map((k) => `<optgroup label="${esc(marketName(k))}">${Object.keys(DATA.shares)
+    .filter((sym) => E.marketOf(sym) === k).map((sym) => `<option value="${esc(sym)}" ${sym === sel ? 'selected' : ''}>${esc(sym)} · ${esc(DATA.shares[sym].name)}</option>`).join('')}</optgroup>`).join('');
+  const v = (x) => (x === null || x === undefined || x === '' ? '' : esc(x));
+  $('psList').innerHTML = P.items.map((it, i) => {
+    const shCur = it.sym && DATA.shares[it.sym] ? DATA.shares[it.sym].currency : '';
+    return `<div class="pos-card" data-i="${i}">
+      <div class="pc-head"><input class="pc-name" data-f="name" value="${v(it.name)}" aria-label="Instrument as shown by the broker"><button type="button" class="x" data-rm-pos="${i}" aria-label="Remove this position">×</button></div>
+      <div class="pc-grid">
+        <label>Price data<select data-f="sym">${options(it.sym)}</select></label>
+        <div class="fld">Direction<div class="seg alt" data-dir="${i}" role="group" aria-label="Direction">
+          <button type="button" data-v="1" aria-pressed="${it.dir >= 0}">Buy</button><button type="button" data-v="-1" aria-pressed="${it.dir < 0}">Sell</button></div></div>
+        <label>Units<input type="number" data-f="units" value="${v(it.units)}" min="0" step="any" inputmode="decimal"></label>
+        <label>Broker leverage<select data-f="lev">${[2, 5, 10, 20, 30].map((l) => `<option value="${l}" ${+it.lev === l ? 'selected' : ''}>${l}:1</option>`).join('')}</select></label>
+        <label>Open price<input type="number" data-f="open" value="${v(it.open)}" min="0" step="any" inputmode="decimal"></label>
+        <label>Current price<input type="number" data-f="current" value="${v(it.current)}" min="0" step="any" inputmode="decimal"></label>
+        <label>Exchange rate<input type="number" data-f="fx" value="${v(it.fx)}" min="0" step="any" inputmode="decimal"><small>${esc(P.currency || 'account')} per 1 ${esc(shCur || 'unit of price')}</small></label>
+        <label>P/L shown<input type="number" data-f="pnl" value="${v(it.pnl)}" step="any" inputmode="decimal"><small>Optional; sets the exchange rate</small></label>
+        <label>Close at Profit<input type="number" data-f="tp" value="${v(it.tp)}" min="0" step="any" inputmode="decimal" placeholder="none"></label>
+        <label>Close at Loss<input type="number" data-f="sl" value="${v(it.sl)}" min="0" step="any" inputmode="decimal" placeholder="none"></label>
+        <label>Trailing Stop, %<input type="number" data-f="tr" value="${v(it.tr || '')}" min="0" max="100" step="0.5" inputmode="decimal" placeholder="none"></label>
+      </div>
+      <p class="pc-val" id="psVal-${i}"></p>
+    </div>`;
+  }).join('') || '<div class="empty">No positions yet. Add a screenshot, or add one by hand.</div>';
+}
+
+let psPending = 0;
+function schedulePos() {
+  if (!psPending) psPending = requestAnimationFrame(() => setTimeout(() => { psPending = 0; renderPosResults(); }, 0));
+}
+function changePos(patch, cards) {
+  S.pos = Object.assign({}, S.pos, patch);
+  save();
+  $('psExample').hidden = !S.pos.example;
+  if (cards) renderPosCards();
+  schedulePos();
+}
+
+function analysePositions() {
+  const P = S.pos;
+  const H = HOR[S.hor][0];
+  const lb = S.lb;
+  const keep = Math.round(lb * 252) + 1;
+  const equity = posNum(P.equity);
+  const rows = P.items.map((it, i) => {
+    const sh = it.sym && DATA.shares[it.sym] ? DATA.shares[it.sym] : null;
+    const dir = it.dir < 0 ? -1 : 1;
+    const units = posNum(it.units), open = posNum(it.open), current = posNum(it.current), fx = posNum(it.fx);
+    const ok = units > 0 && open > 0 && current > 0 && fx > 0;
+    const value = ok ? units * current * fx : null;
+    const mr = 1 / (posNum(it.lev) || P.lev || 5);
+    return { i, it, sh, dir, units, open, current, fx, ok, value, mr, pnl: ok ? dir * units * (current - open) * fx : null, move: ok ? dir * (current / open - 1) : null };
+  });
+  const valid = rows.filter((x) => x.ok);
+  if (!(equity > 0)) return { rows, error: 'Enter the account equity to see the odds.' };
+  if (!valid.length) return { rows, error: 'Fill in units, open price, current price and exchange rate for at least one position.' };
+  const opts = (k) => ({ paths: S.paths, seed: E.hashString(k) });
+  valid.forEach((x) => {
+    if (!x.sh) return;
+    const closes = x.sh.close.slice(-keep);
+    if (closes.length < 120) return;
+    const rets = E.logReturns(closes);
+    const base = { direction: x.dir, open: x.open, current: x.current, takeProfit: posNum(x.it.tp) || 0, stopLoss: posNum(x.it.sl) || 0, trailing: (posNum(x.it.tr) || 0) / 100 };
+    const key = x.it.sym + '|' + lb + '|' + H;
+    x.rets = rets;
+    x.week = sdev(Array.from(rets)) * Math.sqrt(5);
+    x.sim = E.simulatePosition(rets, base, H, opts('pos|' + key));
+    x.dist = Math.min(0.25, Math.max(0.02, Math.round((2 * x.week) / 0.005) * 0.005));
+    if (!(base.stopLoss > 0)) {
+      x.stopAt = x.current * (1 - x.dir * x.dist);
+      x.simStop = E.simulatePosition(rets, Object.assign({}, base, { stopLoss: x.stopAt }), H, opts('pos|' + key));
+    }
+    if (x.move > 0 && !(base.trailing > 0)) x.simTrail = E.simulatePosition(rets, Object.assign({}, base, { trailing: x.dist }), H, opts('pos|' + key));
+    const last = x.sh.close[x.sh.close.length - 1];
+    x.priceGap = x.current / last - 1;
+  });
+  // the whole account: simulated positions on shared days; others held at today's value
+  const simmed = valid.filter((x) => x.sim);
+  const fixed = valid.filter((x) => !x.sim).map((x) => ({ value: x.value, marginRate: x.mr }));
+  let acct = null, half = null, stops = null, riskiest = null;
+  let accountNote = '';
+  if (simmed.length) {
+    const al = E.alignMany(simmed.map((x) => x.sh));
+    const closes = al.closes.map((c) => c.slice(-keep));
+    if (closes[0].length >= 120) {
+      const sims = simmed.map((x, k) => ({ rets: E.logReturns(closes[k]), direction: x.dir, value: x.value, marginRate: x.mr, current: x.current, takeProfit: posNum(x.it.tp) || 0, stopLoss: posNum(x.it.sl) || 0 }));
+      const q = { closeOut: S.close / 100, financeRate: S.fin / 100 };
+      const akey = 'account|' + simmed.map((x) => x.it.sym).join(',') + '|' + lb + '|' + H;
+      acct = E.simulateAccount(sims, fixed, equity, q, H, opts(akey));
+      riskiest = simmed.reduce((a, x) => (x.value * x.week > a.value * a.week ? x : a));
+      if (acct.pCall >= 0.03) {
+        half = E.simulateAccount(sims.map((sm, k) => (simmed[k] === riskiest ? Object.assign({}, sm, { value: sm.value / 2 }) : sm)), fixed, equity, q, H, opts(akey));
+        if (simmed.some((x) => x.stopAt)) stops = E.simulateAccount(sims.map((sm, k) => (simmed[k].stopAt ? Object.assign({}, sm, { stopLoss: simmed[k].stopAt }) : sm)), fixed, equity, q, H, opts(akey));
+      }
+    } else accountNote = 'These shares share too few trading days to simulate the account together.';
+  }
+  const exposure = valid.reduce((a, x) => a + x.value, 0);
+  const margin = valid.reduce((a, x) => a + x.value * x.mr, 0);
+  const pnl = valid.reduce((a, x) => a + x.pnl, 0);
+  const closeMove = E.accountCloseOutMove(valid.map((x) => ({ direction: x.dir, value: x.value, marginRate: x.mr })), equity, S.close / 100);
+  return { rows, valid, equity, H, acct, half, stops, riskiest, exposure, margin, pnl, closeMove, fixedCount: fixed.length, accountNote };
+}
+
+function renderPosResults() {
+  const R = analysePositions();
+  const det = $('psDetail');
+  const cur = S.pos.currency || '';
+  R.rows.forEach((x) => {
+    const el = $('psVal-' + x.i);
+    if (!el) return;
+    if (!x.ok) { el.textContent = 'Needs units, open price, current price and an exchange rate.'; return; }
+    el.innerHTML = `Value <b>${amt(x.value)}</b> · P/L <b class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</b> (${sp(x.move)}) · margin ${amt(x.value * x.mr)}${x.sh ? '' : ' · <span class="neg">no price data: held still in the account check</span>'}`;
+  });
+  if (R.error) { det.innerHTML = `<div class="empty">${esc(R.error)}</div>`; return; }
+  const h = HOR[S.hor][1];
+  const A = R.acct;
+  const recs = [];
+  if (A && A.pCall >= 0.03) {
+    let body = `Over the next ${h} the broker closes everything in <b>${prob(A.pCall)}</b> of simulated paths. An across-the-board ${R.closeMove === null ? 'move' : sp(-R.closeMove, 0) + ' move'} against your positions would trigger it.`;
+    if (R.half) body += ` Halving ${esc(R.riskiest.it.sym)}, the biggest source of risk, cuts that to ${prob(R.half.pCall)}.`;
+    if (R.stops) body += ` Adding a Close at Loss about two weeks' typical move away on each unprotected position cuts it to ${prob(R.stops.pCall)}.`;
+    recs.push(['high', 'Margin close-out risk', body]);
+  }
+  R.valid.forEach((x) => {
+    const sym = esc(x.it.sym || x.it.name || 'This position');
+    if (!x.sh) { recs.push(['', `${esc(x.it.name || 'A position')}: no price history`, 'It is counted in the account at today\'s value but not simulated. Pick its share under "Price data" or add its ticker to watchlist.json.']); return; }
+    if (!x.sim) return;
+    if (Math.abs(x.priceGap) > 0.15) recs.push(['high', `${sym}: check the current price`, `It is ${sp(x.priceGap, 0)} away from the last close in the data (${fmtPx(x.sh.close[x.sh.close.length - 1], x.sh.currency)} on ${x.sh.dates[x.sh.dates.length - 1]}). Either the price moved a lot or the screenshot was misread.`]);
+    if (x.sim.ignoredStopLoss || x.sim.ignoredTakeProfit) recs.push(['high', `${sym}: an order is already past the price`, 'Its Close at Loss or Close at Profit is on the wrong side of the current price, so it was left out. Check the level.']);
+    if (x.move > 0) {
+      let b = `Up ${sp(x.move)}. Over the next ${h} it ends below your open price in <b>${prob(1 - x.sim.pProfit)}</b> of paths, giving back the whole gain.`;
+      if (x.simTrail) b += ` A Trailing Stop at ${(x.dist * 100).toFixed(1)}% would end it in profit ${prob(x.simTrail.pProfit)} of the time, against ${prob(x.sim.pProfit)} as it stands.`;
+      recs.push(['mid', `${sym}: protect the gain?`, b]);
+    } else {
+      recs.push(['', `${sym}: down ${sp(-x.move).replace('+', '')}`, `It gets back above your open price by the end of the next ${h} in <b>${prob(x.sim.pProfit)}</b> of paths, and ends better than today in ${prob(x.sim.pBetterThanNow)}.`]);
+    }
+    if (x.stopAt) recs.push([x.value > R.equity ? 'high' : '', `${sym}: no Close at Loss`, `A Close at Loss at <b>${esc(fmtPx(x.stopAt, x.sh.currency))}</b> (${(x.dist * 100).toFixed(1)}% away, about two weeks' typical move) would fire in ${prob(x.simStop.exits.loss)} of paths and cap this position's loss near ${amt(-x.value * x.dist)}.`]);
+    if (posNum(x.it.tp) > 0 && posNum(x.it.sl) > 0 && !x.sim.ignoredTakeProfit && !x.sim.ignoredStopLoss) recs.push(['', `${sym}: which order fires first`, `Close at Profit in ${prob(x.sim.exits.profit)} of paths, Close at Loss in ${prob(x.sim.exits.loss)}, neither in ${prob(x.sim.exits.time + x.sim.exits.trail)}.`]);
+  });
+  const order = { high: 0, mid: 1, '': 2 };
+  recs.sort((a, b) => order[a[0]] - order[b[0]]);
+  const prow = (x) => {
+    if (!x.sim) return `<tr><td>${esc(x.it.sym || x.it.name || '?')}</td><td class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</td><td colspan="3" class="dim">not simulated</td></tr>`;
+    const first = x.sim.exits.profit >= x.sim.exits.loss ? (x.sim.exits.profit > 0 ? `profit ${prob(x.sim.exits.profit)}` : '–') : `loss ${prob(x.sim.exits.loss)}`;
+    return `<tr><td>${esc(x.it.sym)}</td><td class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</td><td>${prob(x.sim.pProfit)}</td><td>${first}</td><td class="${x.sim.p5 < 0 ? 'neg' : ''}">${sp(x.sim.p5, 0)}</td></tr>`;
+  };
+  const tile = (t, l, cls = '') => `<div><div class="t-n ${cls}">${t}</div><div class="t-l">${l}</div></div>`;
+  const lev = R.exposure / R.equity;
+  det.innerHTML = `
+    <div class="d-top"><h3>Account check</h3><span class="d-px">${R.valid.length} position${R.valid.length === 1 ? '' : 's'}</span></div>
+    <p class="d-sum">${amt(R.exposure)} of positions on ${amt(R.equity)} equity (${lev.toFixed(1)}× exposure), open P/L ${amt(R.pnl, true)}.${A ? ` Over the next ${h}, the account ends higher in <b>${prob(A.pProfit)}</b> of simulated paths and is closed out in <b>${prob(A.pCall)}</b>.` : ''}${R.fixedCount ? ` ${R.fixedCount} position${R.fixedCount > 1 ? 's are' : ' is'} held still because there is no price data.` : ''}</p>
+    <div class="tiles">
+      ${tile(amt(R.margin), `margin used, ${Math.round((R.margin / R.equity) * 100)}% of equity`, R.margin / R.equity > 0.5 ? 'risk' : '')}
+      ${tile(R.closeMove === null ? 'none' : sp(-R.closeMove, 0), 'all-round move against you that triggers close-out', R.closeMove !== null && R.closeMove < 0.15 ? 'risk' : '')}
+      ${tile(A ? prob(A.pCall) : '–', `chance of close-out in ${h}`, A && A.pCall >= 0.05 ? 'risk' : '')}
+      ${tile(A ? amt(R.equity * A.median, true) : '–', 'typical change in equity', A && A.median < 0 ? 'neg' : '')}
+      ${tile(A ? amt(R.equity * A.p5, true) : '–', 'bad case, 1 in 20', A && A.p5 < 0 ? 'neg' : '')}
+      ${tile(A ? amt(R.equity * A.mean, true) : '–', 'average change', A && A.mean < 0 ? 'neg' : '')}
+    </div>
+    ${R.accountNote ? `<p class="small">${esc(R.accountNote)}</p>` : ''}
+    <h4>What the odds suggest</h4><p class="h4-sub">Options with their probabilities over the next ${h}, most urgent first</p>
+    <ul class="recs">${recs.map(([lvl, t, b]) => `<li class="${lvl}"><b class="t">${t}</b>${b}</li>`).join('') || '<li>Nothing stands out at these settings.</li>'}</ul>
+    <h4>Each position</h4><p class="h4-sub">With the orders you have set, over the next ${h}</p>
+    <div class="scroll"><table class="ptbl"><thead><tr><th>Share</th><th>P/L now</th><th>Ends in profit</th><th>Order hit most</th><th>Bad case, % of position</th></tr></thead>
+      <tbody>${R.valid.map(prow).join('')}</tbody></table></div>
+    <div class="save-row"><button type="button" class="addbtn" id="psSave" style="margin:0">Save this check</button><span class="small" id="psSaved" style="margin:0"></span></div>
+    <p class="small">Learning from the last ${S.lb} years of prices. Positions are checked on daily closes with orders filling at their level; the account check moves every position on the same days. These are odds from past prices, not a forecast or advice.</p>`;
+  det._last = R;
+  $('psSaved').textContent = STORE ? 'Saved privately to your account in this page.' : 'Saved in this browser.';
+}
+
+/* ---------- history ---------- */
+function checkBody(R) {
+  return {
+    kind: 'check', at: new Date().toISOString(), currency: S.pos.currency || '', equity: R.equity, horizon: S.hor, lookback: S.lb,
+    positions: S.pos.items.map((it) => ({ name: String(it.name || '').slice(0, 80), sym: it.sym || '', dir: it.dir < 0 ? -1 : 1, units: posNum(it.units), open: posNum(it.open), current: posNum(it.current), fx: posNum(it.fx), pnl: posNum(it.pnl), tp: posNum(it.tp), sl: posNum(it.sl), tr: posNum(it.tr), lev: posNum(it.lev) })),
+    summary: { pnl: R.pnl, exposure: R.exposure, margin: R.margin, closeMove: R.closeMove, pCall: R.acct ? R.acct.pCall : null, pUp: R.acct ? R.acct.pProfit : null, median: R.acct ? R.acct.median : null },
+  };
+}
+function localChecks() { try { return JSON.parse(localStorage.getItem('shareOdds.checks') || '[]'); } catch (e) { return []; } }
+async function saveCheck() {
+  const R = $('psDetail')._last;
+  if (!R || R.error) return;
+  const body = checkBody(R);
+  const note = $('psSaved');
+  if (STORE) {
+    try {
+      await STORE.db.collection('data/users/' + STORE.uid).doc('check-' + Date.now()).set(body);
+      note.textContent = 'Saved. It is private to you.';
+    } catch (e) { note.textContent = e && e.code === 'quota_exceeded' ? 'Storage is full: delete some old checks first.' : 'Could not save just now. Try again in a moment.'; }
+  } else {
+    const list = localChecks();
+    list.unshift(Object.assign({ id: 'check-' + Date.now() }, body));
+    try { localStorage.setItem('shareOdds.checks', JSON.stringify(list.slice(0, 60))); note.textContent = 'Saved in this browser.'; } catch (e) { note.textContent = 'This browser would not save it.'; }
+    checks = localChecks();
+    renderHistory();
+  }
+}
+async function deleteCheck(id) {
+  if (STORE) { try { await STORE.db.collection('data/users/' + STORE.uid).doc(id).delete(); } catch (e) {} }
+  else {
+    try { localStorage.setItem('shareOdds.checks', JSON.stringify(localChecks().filter((c) => c.id !== id))); } catch (e) {}
+    checks = localChecks();
+    renderHistory();
+  }
+}
+function renderHistory() {
+  const box = $('psHist');
+  if (!box) return;
+  $('psHistSub').textContent = (STORE ? 'Checks you save are kept privately to your Claude account in this page.' : 'Checks you save are kept in this browser.') + ' Load one to see it again with today\'s settings.';
+  if (!checks.length) { box.innerHTML = '<p class="small">No saved checks yet.</p>'; $('psChart').hidden = true; return; }
+  box.innerHTML = `<table class="hist"><thead><tr><th>Saved</th><th>Equity</th><th>Open P/L</th><th class="opt">Exposure</th><th>Close-out risk</th><th class="opt">Positions</th><th></th></tr></thead><tbody>${
+    checks.map((c) => {
+      const s = c.summary || {};
+      const d = new Date(c.at);
+      const cc = esc(c.currency || '');
+      const f = (x, signed) => (Number.isFinite(x) ? `${signed && x > 0 ? '+' : x < 0 ? '−' : ''}${cc} ${Math.round(Math.abs(x)).toLocaleString('en-US')}` : '–');
+      return `<tr><td>${esc(d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }))} ${esc(d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' }))}</td><td>${f(c.equity)}</td><td class="${s.pnl < 0 ? 'neg' : ''}">${f(s.pnl, true)}</td><td class="opt">${Number.isFinite(s.exposure) && c.equity ? (s.exposure / c.equity).toFixed(1) + '×' : '–'}</td><td class="${s.pCall >= 0.05 ? 'risk' : ''}">${s.pCall === null || s.pCall === undefined ? '–' : prob(s.pCall)}</td><td class="opt">${esc((c.positions || []).map((x) => x.sym || x.name).filter(Boolean).join(', ').slice(0, 60))}</td><td><button type="button" data-load="${esc(c.id)}">Load</button> <button type="button" data-del="${esc(c.id)}">Delete</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+  const pts = checks.filter((c) => Number.isFinite(c.equity)).slice(0, 60).reverse();
+  const ch = $('psChart');
+  ch.hidden = pts.length < 2;
+  if (pts.length >= 2) drawEquity(ch, pts);
+}
+function drawEquity(el, pts) {
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W) return;
+  const m = { l: 6, r: 6, t: 20, b: 20 };
+  const ys = pts.map((c) => c.equity);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const x = (i) => m.l + (i / (pts.length - 1)) * (W - m.l - m.r);
+  const y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const d = pts.map((c, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(c.equity).toFixed(1)}`).join('');
+  let s = `<path d="${d}" fill="none" stroke="var(--lead)" stroke-width="2"/>`;
+  pts.forEach((c, i) => { s += `<circle cx="${x(i)}" cy="${y(c.equity)}" r="3.5" fill="${(c.summary || {}).pCall >= 0.05 ? 'var(--hot)' : 'var(--lead)'}"/>`; });
+  const fmt = (v) => Math.round(v).toLocaleString('en-US');
+  s += `<text x="${m.l}" y="12">Equity at each check: ${esc(fmt(pts[0].equity))} → ${esc(fmt(pts[pts.length - 1].equity))} (orange dots: close-out risk 5%+)</text>`;
+  el.innerHTML = `<svg role="img" aria-label="Equity across saved checks">${s}</svg>`;
+}
+const psRO = new ResizeObserver(() => { if (!$('psChart').hidden && checks.length > 1) drawEquity($('psChart'), checks.filter((c) => Number.isFinite(c.equity)).slice(0, 60).reverse()); });
+psRO.observe($('psChart'));
+
+/* ---------- reading a screenshot with Claude ---------- */
+function extractionPrompt() {
+  const known = Object.entries(DATA.shares).map(([sym, sh]) => `${sym} = ${sh.name}`).join('; ');
+  return `The image is a screenshot of a trading account's open positions, most likely from Plus500 (it may be another broker, a phone or a desktop view).
+Read every open position and the account figures that are visible. Reply with only JSON in exactly this shape:
+{"account":{"currency":"AUD","equity":12345.67,"balance":null,"available":null,"margin":null},
+ "positions":[{"instrument":"name exactly as shown","ticker":"9984.T","direction":"buy","units":100,"open":3435,"current":3754,"pnl":512.3,"takeProfit":null,"stopLoss":null}]}
+Rules:
+- Numbers are plain JSON numbers: no currency symbols, no thousands separators, minus sign for losses.
+- Use null for anything that is not visible. Never guess or calculate a value that is not on screen.
+- direction is "sell" for a short position, otherwise "buy".
+- units is the position size or amount as shown (number of shares or contracts).
+- open and current are prices of the instrument; pnl is the profit or loss shown, in the account currency.
+- takeProfit and stopLoss are the prices of any Close at Profit / Close at Loss (limit / stop) orders shown on a position.
+- currency is the account currency (for example AUD, USD, EUR, GBP) if shown.
+- ticker: the Yahoo Finance symbol. Prefer one of these when the instrument matches: ${known}. Otherwise give your best Yahoo symbol (US plain, .AX Australia, .NZ New Zealand, .L London, .DE Xetra, .TO Toronto, .T Tokyo, .HK Hong Kong), or null.
+- Ignore account numbers, names, email addresses and anything else personal.`;
+}
+async function readScreenshot(file) {
+  if (!SAMPLE || !file) return;
+  const status = $('psStatus');
+  if (IMG_TYPES.length && !IMG_TYPES.includes(file.type)) { status.textContent = 'That file type can\'t be read. Use a PNG, JPEG or WebP screenshot.'; return; }
+  readCtl = new AbortController();
+  $('psStop').hidden = false;
+  status.textContent = 'Reading the screenshot… Claude asks for permission the first time; this can take up to a minute.';
+  try {
+    const res = await SAMPLE.json(extractionPrompt(), { images: [file], signal: readCtl.signal });
+    const list = Array.isArray(res && res.positions) ? res.positions : [];
+    if (!list.length) { status.textContent = 'No open positions were found in that image. Try a screenshot of the positions list itself.'; return; }
+    const acct = (res && res.account) || {};
+    const accCur = typeof acct.currency === 'string' && /^[A-Za-z]{3}$/.test(acct.currency.trim()) ? acct.currency.trim().toUpperCase() : S.pos.currency;
+    const items = list.slice(0, 20).map((x) => {
+      const sym = matchShare(x && x.ticker, x && x.instrument);
+      const sh = sym ? DATA.shares[sym] : null;
+      const it = {
+        name: String((x && x.instrument) || sym || 'Position').slice(0, 80), sym, dir: String(x && x.direction).toLowerCase() === 'sell' ? -1 : 1,
+        units: posNum(x && x.units), open: posNum(x && x.open), current: posNum(x && x.current) ?? (sh ? sh.close[sh.close.length - 1] : null),
+        pnl: posNum(x && x.pnl), tp: posNum(x && x.takeProfit), sl: posNum(x && x.stopLoss), tr: 0, lev: S.pos.lev,
+      };
+      it.fx = inferFx(it) ?? (sh && sh.currency === accCur ? 1 : null);
+      return it;
+    });
+    const eq = posNum(acct.equity) ?? posNum(acct.balance);
+    changePos({ items, currency: accCur, equity: eq ?? S.pos.equity, example: false }, true);
+    const missing = items.filter((it) => !it.fx).length;
+    status.textContent = `Read ${items.length} position${items.length === 1 ? '' : 's'}. Check each one against your screen before relying on the numbers.` + (missing ? ` ${missing} need${missing === 1 ? 's' : ''} an exchange rate.` : '') + (eq ? '' : ' Enter the account equity.');
+  } catch (e) {
+    const code = e && e.code;
+    status.textContent = code === 'cancelled' ? 'Stopped.'
+      : code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable' ? 'Reading screenshots isn\'t allowed for this page, so type the positions in instead.'
+      : code === 'rate_limited' ? 'Claude is busy or your usage limit is reached. Try again later.'
+      : code === 'image_rejected' ? 'That image couldn\'t be used. Try a smaller PNG or JPEG screenshot.'
+      : code === 'invalid_json' ? 'Couldn\'t read positions from that image. Try a clearer screenshot of the positions list.'
+      : code === 'refused' ? 'Claude declined to read that image.'
+      : 'Something went wrong reading it. Try again.';
+    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable') { SAMPLE = null; $('psDrop').hidden = true; }
+  } finally {
+    $('psStop').hidden = true;
+    readCtl = null;
+  }
+}
+
+/* ---------- wiring ---------- */
+$('psCur').addEventListener('change', (e) => changePos({ currency: e.target.value.trim().toUpperCase().slice(0, 4) }, true));
+$('psEq').addEventListener('change', (e) => changePos({ equity: posNum(e.target.value) }));
+$('psLev').addEventListener('change', (e) => changePos({ lev: +e.target.value }));
+$('psAdd').addEventListener('click', () => changePos({ items: S.pos.items.concat({ name: '', sym: '', dir: 1, units: null, open: null, current: null, pnl: null, fx: 1, tp: null, sl: null, tr: 0, lev: S.pos.lev }), example: false }, true));
+$('psExample').addEventListener('click', (e) => { if (e.target.closest('#psClear')) changePos({ items: [], example: false }, true); });
+$('psList').addEventListener('click', (e) => {
+  const rm = e.target.closest('[data-rm-pos]');
+  if (rm) { const items = S.pos.items.slice(); items.splice(+rm.dataset.rmPos, 1); changePos({ items, example: false }, true); return; }
+  const b = e.target.closest('[data-dir] button');
+  if (b) {
+    const i = +b.closest('[data-dir]').dataset.dir;
+    const items = S.pos.items.slice();
+    items[i] = Object.assign({}, items[i], { dir: +b.dataset.v });
+    changePos({ items, example: false }, true);
+  }
+});
+$('psList').addEventListener('change', (e) => {
+  const el = e.target.closest('[data-f]');
+  const card = e.target.closest('[data-i]');
+  if (!el || !card) return;
+  const i = +card.dataset.i, f = el.dataset.f;
+  const items = S.pos.items.slice();
+  const it = Object.assign({}, items[i]);
+  it[f] = f === 'name' || f === 'sym' ? el.value : posNum(el.value);
+  if (f === 'sym' && it.sym && DATA.shares[it.sym]) { const sh = DATA.shares[it.sym]; if (!(it.current > 0)) it.current = sh.close[sh.close.length - 1]; if (!it.name) it.name = sh.name; }
+  if (f === 'pnl' || f === 'open' || f === 'current' || f === 'units') { const fx = inferFx(it); if (fx) it.fx = fx; }
+  items[i] = it;
+  changePos({ items, example: false }, f === 'sym' || f === 'pnl' || f === 'open' || f === 'current' || f === 'units');
+});
+$('psDetail').addEventListener('click', (e) => { if (e.target.closest('#psSave')) saveCheck(); });
+$('psHist').addEventListener('click', (e) => {
+  const ld = e.target.closest('[data-load]');
+  if (ld) { const c = checks.find((x) => x.id === ld.dataset.load); if (c) changePos({ items: (c.positions || []).map((x) => Object.assign({}, x)), equity: c.equity, currency: c.currency, example: false }, true); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    if (del.dataset.sure) deleteCheck(del.dataset.del);
+    else { del.dataset.sure = '1'; del.textContent = 'Sure?'; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = 'Delete'; } }, 3000); }
+  }
+});
+$('psStop').addEventListener('click', () => { if (readCtl) readCtl.abort(); });
+$('psFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; readScreenshot(f); });
+const drop = $('psDrop');
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readScreenshot(f); });
+document.addEventListener('paste', (e) => {
+  if (S.view !== 'positions' || !SAMPLE) return;
+  const item = [...((e.clipboardData && e.clipboardData.items) || [])].find((x) => x.type.startsWith('image/'));
+  if (item) { e.preventDefault(); readScreenshot(item.getAsFile()); }
+});
+
+/* light up Claude features when this page runs inside Claude; everything else works without them */
+checks = localChecks();
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('sample').then(async (fn) => {
+    const lim = fn ? await fn.limits().catch(() => null) : null;
+    if (fn && lim && lim.images) {
+      SAMPLE = fn;
+      IMG_TYPES = lim.images.mediaTypes || [];
+      $('psFile').accept = IMG_TYPES.join(',');
+      $('psDrop').hidden = false;
+      $('psStatus').textContent = 'Claude reads the screenshot; you check the numbers. The image itself is not saved.';
+    } else $('psStatus').textContent = 'Reading screenshots isn\'t available here. Type the positions in below.';
+  }).catch(() => { $('psStatus').textContent = 'Type the positions in below.'; });
+  Promise.all([window.claude.use('db'), window.claude.use('user')]).then(async ([db, user]) => {
+    const uid = db && user ? await user.id() : null;
+    if (!uid) return;
+    STORE = { db, uid };
+    checks = [];
+    renderHistory();
+    const timer = setTimeout(() => { $('psHistSub').textContent = 'Saved checks can\'t be reached yet.'; }, 10000);
+    db.collection('data/users/' + uid).where('kind', '==', 'check').orderBy('at', 'desc').limit(60).onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      checks = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+      renderHistory();
+    }, () => { clearTimeout(timer); $('psHistSub').textContent = 'Saved checks are unavailable right now.'; });
+  }).catch(() => {});
+} else {
+  $('psStatus').textContent = 'Reading screenshots works when this page is open in Claude. Here, type the positions in below.';
+}
+
 
 $('trade').addEventListener('click', () => set({ trade: !S.trade }));
 $('lev').addEventListener('input', (e) => set({ lev: +e.target.value }));
@@ -1230,6 +1741,7 @@ $('rows').addEventListener('click', (e) => pick(e.target.closest('tr')));
 $('tabShares').addEventListener('click', () => setView('shares'));
 $('tabPf').addEventListener('click', () => setView('portfolio'));
 $('tabPlan').addEventListener('click', () => setView('plan'));
+$('tabPos').addEventListener('click', () => setView('positions'));
 $('plSym').addEventListener('change', (e) => setPlan({ sym: e.target.value, entry: null }));
 $('plLev').addEventListener('change', (e) => setPlan({ lev: +e.target.value }));
 [['plEntry', 'entry', 0, 1e12], ['plAcct', 'acct', 1, 1e12], ['plPos', 'pos', 1, 1e12], ['plTp', 'tp', 0, 500], ['plSl', 'sl', 0, 100], ['plTr', 'tr', 0, 100]].forEach(([id, key, lo, hi]) => {
@@ -1260,6 +1772,7 @@ function fromHash() {
   const h = location.hash.slice(1);
   if (h === 'portfolio') { S.view = 'portfolio'; return true; }
   if (h === 'plan') { S.view = 'plan'; return true; }
+  if (h === 'positions') { S.view = 'positions'; return true; }
   const hit = h && Object.keys(DATA.shares).find((s) => slug(s) === h);
   if (hit) {
     S.sel = hit;

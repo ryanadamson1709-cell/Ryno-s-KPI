@@ -689,6 +689,161 @@
     };
   }
 
+  /* ---------------- open positions (from a broker screenshot or typed in) ---------------- */
+
+  /* Exit price levels as price relative to now; a level already passed (or on the wrong side) is dropped. */
+  function exitLevels(pos) {
+    const dir = pos.direction < 0 ? -1 : 1;
+    const cur = pos.current;
+    let tp = pos.takeProfit > 0 ? pos.takeProfit / cur : null;
+    let sl = pos.stopLoss > 0 ? pos.stopLoss / cur : null;
+    if (tp !== null && dir * (tp - 1) <= 0) tp = null;
+    if (sl !== null && dir * (sl - 1) >= 0) sl = null;
+    return { dir, tp, sl };
+  }
+
+  /*
+   * One open position, simulated forward from today's price. Exit orders close it at their level.
+   * Results are the position's own profit or loss against its OPEN price (pnl), so "profit" means
+   * the trade as a whole ends up, not just from here.
+   * pos: { direction, open, current, takeProfit?, stopLoss? (prices), trailing? (fraction) }
+   */
+  function simulatePosition(rets, pos, H, opts) {
+    const o = Object.assign({ paths: 2000, block: 10, seed: 1 }, opts || {});
+    const lv = exitLevels(pos);
+    const dir = lv.dir;
+    const trail = pos.trailing > 0 ? pos.trailing : 0;
+    const n = rets.length;
+    const rand = mulberry32(o.seed);
+    const restart = 1 / (o.block >= 1 ? o.block : 10);
+    const g = Float64Array.from(rets, Math.exp);
+    const now = pos.current / pos.open;          // current price relative to the open price
+    const out = new Float64Array(o.paths);
+    const count = { profit: 0, loss: 0, trail: 0, time: 0 };
+    let better = 0;
+    for (let k = 0; k < o.paths; k++) {
+      let idx = (rand() * n) | 0;
+      let r = 1;
+      let best = 0;
+      let exitR = null;
+      let kind = 'time';
+      for (let t = 0; t < H; t++) {
+        if (t > 0) {
+          if (rand() < restart) idx = (rand() * n) | 0;
+          else if (++idx === n) idx = 0;
+        }
+        r *= g[idx];
+        if (lv.tp !== null && dir * (r - lv.tp) >= 0) { exitR = lv.tp; kind = 'profit'; break; }
+        if (lv.sl !== null && dir * (r - lv.sl) <= 0) { exitR = lv.sl; kind = 'loss'; break; }
+        const fav = dir * (r - 1);
+        if (trail > 0 && best - fav >= trail) { exitR = 1 + dir * (best - trail); kind = 'trail'; break; }
+        if (fav > best) best = fav;
+      }
+      if (exitR === null) exitR = r;
+      count[kind]++;
+      if (dir * (exitR - 1) > 0) better++;
+      out[k] = dir * (now * exitR - 1);           // pnl against the open price, as a fraction of the open value
+    }
+    const s = summarize(out, 0, null, { method: 'monte-carlo' });
+    const P = o.paths;
+    return Object.assign(s, {
+      pBetterThanNow: better / P,
+      exits: { profit: count.profit / P, loss: count.loss / P, trail: count.trail / P, time: count.time / P },
+      pnlNow: dir * (now - 1),
+      ignoredTakeProfit: pos.takeProfit > 0 && lv.tp === null,
+      ignoredStopLoss: pos.stopLoss > 0 && lv.sl === null,
+    });
+  }
+
+  /*
+   * The whole account: every simulated position moves on the same sampled days; exit orders close
+   * single positions; the broker closes everything once equity < closeOut x total margin.
+   * sims:  [{ rets (aligned, same length), direction, value (account currency, today), marginRate, takeProfit?, stopLoss?, current }]
+   * fixed: [{ value, marginRate }] positions that can't be simulated (held at today's value)
+   * Returns the change in equity as a fraction of today's equity.
+   */
+  function simulateAccount(sims, fixed, equity, params, H, opts) {
+    const o = Object.assign({ paths: 2000, block: 10, seed: 1 }, opts || {});
+    const q = Object.assign({ closeOut: 0.5, financeRate: 0.07 }, params || {});
+    const k = sims.length;
+    const n = k ? sims[0].rets.length : 0;
+    const rand = mulberry32(o.seed);
+    const restart = 1 / (o.block >= 1 ? o.block : 10);
+    const g = sims.map(function (x) { return Float64Array.from(x.rets, Math.exp); });
+    const lvls = sims.map(exitLevels);
+    const fixedMargin = (fixed || []).reduce(function (a, f) { return a + f.value * f.marginRate; }, 0);
+    const fixedValue = (fixed || []).reduce(function (a, f) { return a + f.value; }, 0);
+    const finDay = q.financeRate / TRADING_DAYS;
+    const out = new Float64Array(o.paths);
+    const lv = new Float64Array(k);
+    const open = new Uint8Array(k);
+    const locked = new Float64Array(k);
+    let closeOuts = 0;
+    for (let p = 0; p < o.paths; p++) {
+      lv.fill(1); open.fill(1); locked.fill(0);
+      let idx = k ? (rand() * n) | 0 : 0;
+      let eq = equity;
+      let fin = 0;
+      let closed = false;
+      for (let t = 0; t < H && k; t++) {
+        if (t > 0) {
+          if (rand() < restart) idx = (rand() * n) | 0;
+          else if (++idx === n) idx = 0;
+        }
+        let pnl = 0;
+        let margin = fixedMargin;
+        let openValue = fixedValue;
+        for (let a = 0; a < k; a++) {
+          if (!open[a]) { pnl += locked[a]; continue; }
+          lv[a] *= g[a][idx];
+          const x = sims[a];
+          const L = lvls[a];
+          let exit = null;
+          if (L.tp !== null && L.dir * (lv[a] - L.tp) >= 0) exit = L.tp;
+          else if (L.sl !== null && L.dir * (lv[a] - L.sl) <= 0) exit = L.sl;
+          if (exit !== null) { open[a] = 0; locked[a] = L.dir * x.value * (exit - 1); pnl += locked[a]; continue; }
+          pnl += L.dir * x.value * (lv[a] - 1);
+          margin += x.value * lv[a] * x.marginRate;
+          openValue += x.value * lv[a];
+        }
+        fin += finDay * openValue;
+        eq = equity + pnl - fin;
+        if (eq < q.closeOut * margin) { closed = true; break; }
+      }
+      if (closed) closeOuts++;
+      out[p] = (eq - equity) / equity;
+    }
+    return summarize(out, closeOuts, null, { method: 'monte-carlo' });
+  }
+
+  /*
+   * How far every position would have to move against you, all at once, before the broker closes
+   * the account (equity = closeOut x margin). Returns a fraction (0.12 = a 12% move), or null if
+   * even a 100% move wouldn't do it.
+   */
+  function accountCloseOutMove(positions, equity, closeOut) {
+    const co = closeOut === undefined ? 0.5 : closeOut;
+    const at = function (x) {
+      let eq = equity;
+      let margin = 0;
+      positions.forEach(function (p) {
+        const dir = p.direction < 0 ? -1 : 1;
+        eq -= p.value * x;
+        margin += p.value * (1 - dir * x) * p.marginRate;
+      });
+      return eq - co * margin;
+    };
+    if (at(0) <= 0) return 0;
+    if (at(1) > 0) return null;
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 50; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mid) > 0) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
   /* Ranks analysed shares: highest chance of profit first, then by average return. */
   function rank(results) {
     return results.slice().sort(function (a, b) {
@@ -744,5 +899,8 @@
     simulatePlan,
     backtestPlan,
     planLevels,
+    simulatePosition,
+    simulateAccount,
+    accountCloseOutMove,
   };
 });

@@ -85,6 +85,28 @@ Exits are checked on daily closing prices and assumed to fill at their level;
 real orders can fill worse after an overnight gap (a Guaranteed Stop avoids
 that, for a wider spread). Link to it with `index.html#plan`.
 
+## My positions (screenshot check inside Claude)
+
+The **My positions** tab checks the trades you already have open:
+
+1. **Add a screenshot** of your positions (Plus500 or any broker) when the page
+   is open in Claude: Claude reads each instrument, direction, units, open and
+   current price, P/L and any Close at Profit / Close at Loss levels. Outside
+   Claude, type the positions in. The image itself is not stored.
+2. **Check the numbers** on each card. Exchange rates are worked out from the
+   P/L the broker shows; positions with no price data are kept in the account
+   at today's value.
+3. **See the odds** over the "Hold for" period: the chance each position ends in
+   profit and which order fires first, the account's chance of a margin
+   close-out (every position moving on the same days, close-out at 50% of
+   margin), how big an all-round move triggers it, and suggestions with their
+   probabilities: a Close at Loss where there is none, a Trailing Stop to
+   protect a gain, or which position to cut to lower the close-out risk.
+4. **Save the check** to track it over time. Inside Claude, saved checks are
+   private to your account; elsewhere they stay in the browser.
+
+Link to it with `index.html#positions`.
+
 ## How it works
 
 1. **History**: 10 years of daily closes from Yahoo Finance, adjusted for dividends and splits.

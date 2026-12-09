@@ -238,3 +238,44 @@ test('plan simulation reports how each path ended', () => {
   const bt = E.backtestPlan(closes, { ...plan0, exposure: 2, takeProfit: 0.08, stopLoss: 0.04 }, 63);
   assert.equal(bt.n, closes.length - 63);
 });
+
+// ---------- open positions ----------
+test('a position up 10% that only rises keeps its profit; exit orders fire at their level', () => {
+  const up = Float64Array.from({ length: 200 }, () => 0.002);
+  const pos = { direction: 1, open: 100, current: 110, takeProfit: 0, stopLoss: 0 };
+  const r = E.simulatePosition(up, pos, 21, { paths: 200 });
+  assert.equal(r.pProfit, 1);
+  close(r.pnlNow, 0.1);
+  const withTp = E.simulatePosition(up, { ...pos, takeProfit: 112 }, 21, { paths: 200 });
+  assert.equal(withTp.exits.profit, 1);
+  close(withTp.median, 0.12);
+  // a stop above today's price for a long position is already passed: ignored, and flagged
+  const passed = E.simulatePosition(up, { ...pos, stopLoss: 115 }, 21, { paths: 50 });
+  assert.equal(passed.ignoredStopLoss, true);
+});
+
+test('a short position profits when the price falls', () => {
+  const down = Float64Array.from({ length: 200 }, () => -0.003);
+  const r = E.simulatePosition(down, { direction: -1, open: 100, current: 100, stopLoss: 105, takeProfit: 95 }, 63, { paths: 100 });
+  assert.equal(r.exits.profit, 1);
+  close(r.median, 0.05);
+});
+
+test('account close-out: distance and simulation agree with the margin rules', () => {
+  // $10,000 equity, one $50,000 long at 5:1 (margin $10,000): close-out when equity < $5,000
+  const pos = [{ direction: 1, value: 50000, marginRate: 0.2 }];
+  close(E.accountCloseOutMove(pos, 10000, 0.5), 0.5 / 4.5, 1e-6);
+  // with lots of spare cash it takes a much bigger move
+  assert.ok(E.accountCloseOutMove(pos, 40000, 0.5) > 0.7);
+  assert.equal(E.accountCloseOutMove([{ direction: 1, value: 1000, marginRate: 0.2 }], 100000, 0.5), null);
+  // a steady 1% daily fall closes the first account within a month, never the cash-rich one
+  const fall = Float64Array.from({ length: 300 }, () => Math.log(0.99));
+  const thin = E.simulateAccount([{ rets: fall, direction: 1, value: 50000, marginRate: 0.2, current: 1 }], [], 10000, { financeRate: 0 }, 21, { paths: 50 });
+  assert.equal(thin.pCall, 1);
+  const rich = E.simulateAccount([{ rets: fall, direction: 1, value: 50000, marginRate: 0.2, current: 1 }], [], 100000, { financeRate: 0 }, 21, { paths: 50 });
+  assert.equal(rich.pCall, 0);
+  // a stop on the position closes it before the account is closed out
+  const stopped = E.simulateAccount([{ rets: fall, direction: 1, value: 50000, marginRate: 0.2, current: 100, stopLoss: 95 }], [], 10000, { financeRate: 0 }, 21, { paths: 50 });
+  assert.equal(stopped.pCall, 0);
+  close(stopped.median, -50000 * 0.05 / 10000);
+});
