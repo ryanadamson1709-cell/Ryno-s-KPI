@@ -346,6 +346,17 @@ details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
 .pill{font:700 13px var(--text);border-radius:999px;padding:3px 10px;background:var(--lead-soft);color:var(--ink);white-space:nowrap}
 .pill.hot{background:color-mix(in srgb,var(--hot) 22%,var(--bg));color:var(--hot-ink)}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
+.addstock{margin-top:22px;padding-top:4px;border-top:1px solid var(--rule)}
+.as-form{display:flex;gap:8px;margin-top:10px;max-width:460px}
+.as-form input{flex:1;font:16px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:999px;padding:0 16px;min-height:48px;text-transform:uppercase}
+.as-form input::placeholder{text-transform:none}
+.as-form input:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+.as-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.as-chip{display:inline-flex;align-items:center;gap:4px;font:600 14px var(--text);border:1.5px solid var(--rule);border-radius:999px;padding:2px 4px 2px 12px;background:var(--bg)}
+.as-chip button{font:600 16px/1 var(--text);background:none;border:0;color:var(--muted);min-width:32px;min-height:32px;border-radius:50%;cursor:pointer}
+.as-chip button:hover{color:var(--ink);background:var(--panel)}
+.as-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.as-ask code{font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:6px 10px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
 .attach{border:2px dashed var(--rule);border-radius:16px;padding:16px;margin:14px 0 8px;background:var(--panel);position:relative}
 .attach.over{border-color:var(--lead);background:var(--sel)}
@@ -487,6 +498,16 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
         </table>
       </div>
       <p class="note" id="dataNote"></p>
+      <div class="addstock" id="addStock">
+        <h3 class="pf-h">Add any stock</h3>
+        <p class="sub" id="asSub">Type a ticker as Yahoo Finance writes it: PLTR for US shares, WOW.AX for the ASX, 7974.T for Tokyo, VOD.L for London.</p>
+        <form class="as-form" id="asForm" autocomplete="off">
+          <input id="asQ" placeholder="Ticker, e.g. WOW.AX" aria-label="Ticker to add" maxlength="16" autocapitalize="characters" spellcheck="false">
+          <button type="submit" class="primary">Add</button>
+        </form>
+        <p class="small" id="asMsg" aria-live="polite"></p>
+        <div class="as-list" id="asList"></div>
+      </div>
     </section>
 
     <aside class="detail" id="detail" aria-live="polite"></aside>
@@ -1999,7 +2020,11 @@ if (window.claude && typeof window.claude.use === 'function') {
     } else $('psStatus').textContent = 'Reading screenshots isn\'t available here. Type the positions in below.';
   }).catch(() => { $('psStatus').textContent = 'Type the positions in below.'; });
   window.claude.use('db').then((db) => {
-    if (db) db.doc('live/quotes').onSnapshot((snap) => { if (snap.exists) onLive(snap.data()); }, () => {});
+    if (!db) return;
+    db.doc('live/quotes').onSnapshot((snap) => { if (snap.exists) onLive(snap.data()); }, () => {});
+    STOCKS_DB = db;
+    db.collection('stocks').onSnapshot((snap) => setExtraStocks(snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))), () => {});
+    window.claude.use('user').then(async (u) => { IS_OWNER = Boolean(u && await u.isOwner()); renderAddStock(); }).catch(() => {});
   }).catch(() => {});
   Promise.all([window.claude.use('db'), window.claude.use('user')]).then(async ([db, user]) => {
     const uid = db && user ? await user.id() : null;
@@ -2176,6 +2201,88 @@ if (!(window.claude && typeof window.claude.use === 'function') && /^https?:$/.t
   poll();
   setInterval(poll, 60000);
 }
+
+/* ---------- stocks added at runtime (Claude writes them into the page's storage) ---------- */
+const EXTRA = new Set();
+let IS_OWNER = false;
+let STOCKS_DB = null;
+function decodeDates(start, gaps) {
+  let t = Date.parse(start + 'T00:00:00Z');
+  const out = [start];
+  for (const g of gaps) { t += g * 864e5; out.push(new Date(t).toISOString().slice(0, 10)); }
+  return out;
+}
+function setExtraStocks(docs) {
+  const seen = new Set();
+  let firstNew = null;
+  for (const d of docs) {
+    const sym = String(d.symbol || d.id || '').toUpperCase();
+    if (!/^[A-Z0-9][A-Z0-9.\-^=]{0,14}$/.test(sym) || !Array.isArray(d.close) || d.close.length < 30) continue;
+    if (DATA.shares[sym] && !EXTRA.has(sym)) continue;      // already part of the downloaded list
+    const dates = Array.isArray(d.dates) ? d.dates : (typeof d.start === 'string' && Array.isArray(d.gaps) ? decodeDates(d.start, d.gaps) : null);
+    if (!dates || dates.length !== d.close.length || !d.close.every((x) => x > 0)) continue;
+    seen.add(sym);
+    if (EXTRA.has(sym) && DATA.shares[sym].close.length === d.close.length) continue;
+    if (!EXTRA.has(sym)) firstNew = firstNew || sym;
+    DATA.shares[sym] = { name: String(d.name || sym).slice(0, 120), currency: String(d.currency || '').slice(0, 4), exchange: String(d.exchange || '').slice(0, 60), type: String(d.type || ''), dates, close: d.close.slice(), added: true };
+    BASE[sym] = { dates: dates.slice(), close: d.close.slice() };
+    const mk = E.marketOf(sym);
+    if (!MARKETS[mk]) MARKETS[mk] = { name: mk ? mk.slice(1) : 'US', index: null, indexName: null };
+    EXTRA.add(sym);
+  }
+  // stocks removed from storage leave the app
+  for (const sym of [...EXTRA]) {
+    if (seen.has(sym)) continue;
+    EXTRA.delete(sym);
+    delete DATA.shares[sym];
+    delete BASE[sym];
+    S.port = S.port.filter((x) => x !== sym);
+    if (S.sel === sym) S.sel = null;
+  }
+  // a stock that has just arrived is switched on with its market and opened
+  if (firstNew) {
+    const mk = E.marketOf(firstNew);
+    if (!S.markets.includes(mk)) S.markets = Object.keys(MARKETS).filter((k) => k === mk || S.markets.includes(k));
+    if (pendingAdd === firstNew) { S.sel = firstNew; pendingAdd = null; }
+  }
+  dataVer++;
+  hCache = { key: '', data: null };
+  lCache = { key: '', data: null };
+  save();
+  renderControls();
+  compute();
+  renderAll();
+  renderAddStock();
+}
+let pendingAdd = null;
+function renderAddStock() {
+  const list = [...EXTRA].sort();
+  $('asList').innerHTML = list.map((sym) => `<span class="as-chip">${esc(sym)}${IS_OWNER && STOCKS_DB ? `<button type="button" data-rm-stock="${esc(sym)}" aria-label="Remove ${esc(sym)}">×</button>` : ''}</span>`).join('');
+}
+$('asForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const sym = $('asQ').value.trim().toUpperCase().replace(/\s+/g, '');
+  const msg = $('asMsg');
+  if (!/^[A-Z0-9][A-Z0-9.\-^=]{0,14}$/.test(sym)) { msg.textContent = 'That doesn\'t look like a ticker. Try something like PLTR, WOW.AX or 7974.T.'; return; }
+  if (DATA.shares[sym]) {
+    msg.textContent = `${sym} is already here.`;
+    if (!marketOn(sym)) set({ markets: Object.keys(MARKETS).filter((k) => k === E.marketOf(sym) || S.markets.includes(k)) });
+    S.sel = sym; setView('shares'); renderDetail();
+    return;
+  }
+  // this page can't download prices itself; a market-data connector or Claude in the chat can
+  pendingAdd = sym;
+  const ask = `Add ${sym} to Share Odds`;
+  msg.innerHTML = `This page can't download prices by itself. Ask Claude in the chat, and it will appear here on its own:<span class="as-ask"><code>${esc(ask)}</code><button type="button" class="ghost" id="asCopy" style="min-height:40px">Copy</button></span>`;
+  $('asCopy').onclick = () => { try { navigator.clipboard.writeText(ask).then(() => { $('asCopy').textContent = 'Copied'; }, () => { $('asCopy').textContent = 'Copy failed'; }); } catch (err) { $('asCopy').textContent = 'Copy failed'; } };
+});
+$('asList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-rm-stock]');
+  if (!b || !STOCKS_DB) return;
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '?'; b.setAttribute('aria-label', 'Tap again to remove'); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 3000); return; }
+  try { await STOCKS_DB.collection('stocks').doc(b.dataset.rmStock).delete(); } catch (err) { $('asMsg').textContent = 'Couldn\'t remove it just now.'; }
+});
+renderAddStock();
 
 fromHash();
 renderControls();

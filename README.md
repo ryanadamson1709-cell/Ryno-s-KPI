@@ -44,6 +44,24 @@ update.
 
 Run `python3 scripts/live_quotes.py` to fetch them by hand.
 
+## Adding any stock
+
+The **Add any stock** card on the Shares tab takes any Yahoo Finance ticker
+(`PLTR`, `WOW.AX`, `7974.T`, `VOD.L`...). The page itself can't download
+prices, so:
+
+- **Inside Claude,** ask in the chat ("Add WOW.AX to Share Odds"). Claude runs
+  `python3 scripts/add_stocks.py WOW.AX`, which saves 10 years of prices to
+  `data/extra/`, and writes them into the page's own storage. The stock then
+  appears in every tab of the open page, with its market switched on. Live
+  price refreshes include it too.
+- **For the website,** run `python3 scripts/add_stocks.py WOW.AX --watchlist` and
+  commit `watchlist.json`; the next workflow run includes it.
+
+Once a market-data connector such as Twelve Data is connected in claude.ai,
+the page can be wired to fetch prices for any stock itself and refresh them
+while it is open.
+
 ## Markets
 
 Switch markets on and off with the **Markets** buttons on the page (US and

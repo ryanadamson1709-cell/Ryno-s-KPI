@@ -7,6 +7,7 @@ download. Writes data/live.json, which the app merges into its history.
 
     python scripts/live_quotes.py              # all shares in data/prices.js
     python scripts/live_quotes.py --print      # also print a summary
+    python scripts/live_quotes.py --also WOW.AX,PLTR   # plus stocks added at runtime
 """
 
 import argparse
@@ -90,9 +91,15 @@ def quote(ticker):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--print", action="store_true", help="print a summary")
+    parser.add_argument("--also", default="", help="extra tickers, comma separated (stocks added at runtime)")
     args = parser.parse_args()
 
     tickers = tickers_in_data()
+    extra_dir = os.path.join(ROOT, "data", "extra")
+    if os.path.isdir(extra_dir):
+        tickers += [f[:-5] for f in sorted(os.listdir(extra_dir)) if f.endswith(".json")]
+    tickers += [t.strip().upper() for t in args.also.split(",") if t.strip()]
+    tickers = list(dict.fromkeys(tickers))
     started = time.time()
     quotes, errors = {}, {}
 
