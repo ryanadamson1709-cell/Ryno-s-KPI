@@ -58,9 +58,11 @@ prices, so:
 - **For the website,** run `python3 scripts/add_stocks.py WOW.AX --watchlist` and
   commit `watchlist.json`; the next workflow run includes it.
 
-Once a market-data connector such as Twelve Data is connected in claude.ai,
-the page can be wired to fetch prices for any stock itself and refresh them
-while it is open.
+With a market-data connector connected in claude.ai (Twelve Data is
+supported), the card searches the connector and adds the stock itself, live
+prices refresh on their own, and each share gets a "Company and fundamentals"
+section. See [CONNECTORS.md](CONNECTORS.md), which also explains how to add
+another provider.
 
 ## Markets
 
@@ -227,6 +229,7 @@ figures with `npm run study`.
 
 - `index.html`: the app
 - `engine.js`: simulation and trade model (shared by the app, CLI and tests)
+- `connectors.js`: market-data connectors (Twelve Data), see CONNECTORS.md
 - `cli.js`: terminal ranking
 - `scripts/fetch_prices.py`: price downloader (Python standard library only)
 - `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)

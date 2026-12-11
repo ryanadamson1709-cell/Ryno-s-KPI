@@ -347,6 +347,28 @@ details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
 .pill.hot{background:color-mix(in srgb,var(--hot) 22%,var(--bg));color:var(--hot-ink)}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
 .addstock{margin-top:22px;padding-top:4px;border-top:1px solid var(--rule)}
+.ds-row{margin-top:18px}
+.ds{display:grid;gap:8px}
+.ds-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:color-mix(in srgb,var(--field) 45%,transparent);border:1.5px solid color-mix(in srgb,var(--band-ink) 30%,transparent);border-radius:12px;padding:10px 12px}
+.ds-item b{font:600 15px var(--disp)}
+.ds-item .ds-t{font-size:13.5px;color:var(--band-muted);line-height:1.4}
+.ds-item .ds-t a{color:var(--band-ink);font-weight:600}
+.ds-item .seg button{min-height:36px;min-width:0;padding:0 10px;font-size:13.5px}
+.ds-state{font:700 12px var(--text);border-radius:999px;padding:2px 9px;background:color-mix(in srgb,var(--band-ink) 14%,transparent);white-space:nowrap}
+.ds-state.on{background:var(--band-ink);color:var(--band)}
+.as-res{display:grid;gap:6px;margin-top:8px;max-width:560px}
+.as-res button{display:flex;justify-content:space-between;gap:10px;text-align:left;font:15px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:10px;padding:8px 12px;min-height:48px;cursor:pointer}
+.as-res button:hover{border-color:var(--lead)}
+.as-res small{color:var(--muted);font-size:13px;white-space:nowrap}
+.co-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.co-grid .kpi-n{font-size:17px}
+.co-p{font-size:14.5px;margin:4px 0 8px;color:var(--muted)}
+.co-p a{color:var(--lead)}
+.an-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0;background:var(--rule)}
+.an-bar i{display:block;height:100%}
+.news{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.news li{padding:6px 0;border-top:1px solid var(--rule)}
+.news small{display:block;color:var(--muted);font-size:12.5px}
 .as-form{display:flex;gap:8px;margin-top:10px;max-width:460px}
 .as-form input{flex:1;font:16px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:999px;padding:0 16px;min-height:48px;text-transform:uppercase}
 .as-form input::placeholder{text-transform:none}
@@ -434,6 +456,8 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     </div>
 
     <div class="ctl mk-row"><span class="lab" id="mkL">Markets</span><div class="seg" id="mk" role="group" aria-labelledby="mkL"></div></div>
+
+    <div class="ctl ds-row"><span class="lab">Data sources</span><div class="ds" id="dsList"></div></div>
 
     <div class="trade-row" id="tradeRow" hidden>
       <div class="ctl">
@@ -626,6 +650,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 </section>
 
 <script src="engine.js"></script>
+<script src="connectors.js"></script>
 <script src="data/prices.js"></script>
 <script>
 {
@@ -933,6 +958,52 @@ function drawPrice(el, r) {
 }
 
 /* ---------- detail panel ---------- */
+function bigNum(x) { if (!Number.isFinite(x)) return '–'; const a = Math.abs(x); return a >= 1e12 ? (x / 1e12).toFixed(2) + 'T' : a >= 1e9 ? (x / 1e9).toFixed(1) + 'B' : a >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : Math.round(x).toLocaleString('en-US'); }
+function companyHTML(sym, r) {
+  const d = DETAILS[sym];
+  if (!d) return `<p class="co-p">Opening this loads ${esc(sym)}'s profile, key statistics, earnings, analyst ratings and press releases from ${esc(CX.provider.server)} (5 requests).</p>`;
+  if (d.loading) return '<p class="co-p">Loading…</p>';
+  if (d.error) return `<p class="co-p">${esc(cxMessage(d.error))}</p>`;
+  const x = d.data;
+  const part = (k) => (x[k] && !x[k].error ? x[k] : null);
+  const failed = Object.entries(x).filter(([, v]) => v && v.error).map(([k, v]) => `${k}: ${cxMessage(v.error)}`);
+  const pr = part('profile'), st = part('stats'), ea = part('earnings'), an = part('analyst'), nw = part('news');
+  const pct = (v, d = 1) => (Number.isFinite(v) ? (v * 100).toFixed(d) + '%' : '–');
+  const n2 = (v) => (Number.isFinite(v) ? v.toFixed(v >= 100 ? 0 : 1) : '–');
+  let h = '';
+  if (pr) {
+    h += `<p class="co-p">${esc([pr.sector, pr.industry, pr.country].filter(Boolean).join(' · '))}${pr.employees ? ` · ${pr.employees.toLocaleString('en-US')} staff` : ''}${pr.ceo ? ` · CEO ${esc(pr.ceo)}` : ''}${/^https:\/\//.test(pr.website || '') ? ` · <a href="${esc(pr.website)}">website</a>` : ''}</p>`;
+    if (pr.description) h += `<details class="why" data-k="co-about"><summary><span class="sum-t" style="font-size:14.5px">About the company</span>${CHEV}</summary><div class="why-b"><p>${esc(pr.description.slice(0, 900))}${pr.description.length > 900 ? '…' : ''}</p></div></details>`;
+  }
+  if (st) {
+    const price = r.last;
+    const vs200 = st.ma200 ? price / st.ma200 - 1 : null;
+    h += `<div class="co-grid">
+      ${kpi(bigNum(st.marketCap), 'market value')}
+      ${kpi(n2(st.pe), `P/E · ${n2(st.forwardPe)} forward`)}
+      ${kpi(pct(st.profitMargin, 0), 'profit margin')}
+      ${kpi(pct(st.revenueGrowth, 0), 'revenue growth, year on year', st.revenueGrowth < 0 ? 'neg' : '')}
+      ${kpi(Number.isFinite(st.beta) ? st.beta.toFixed(2) : '–', 'beta (1 = moves with the market)')}
+      ${kpi(pct(st.divYield), 'dividend yield')}
+    </div>`;
+    if (vs200 !== null) h += `<p class="co-p">Price is ${sp(vs200, 0)} ${vs200 >= 0 ? 'above' : 'below'} its 200-day average${st.ma50 ? ` and ${sp(price / st.ma50 - 1, 0)} against its 50-day average` : ''}${st.low52 && st.high52 ? `; 52-week range ${n2(st.low52)}–${n2(st.high52)}` : ''}.</p>`;
+  }
+  if (ea) {
+    h += `<h4 class="sec-h">Earnings</h4>`;
+    if (ea.next) h += `<p class="co-p">Next results ${ea.estimated ? 'expected around' : 'on'} <b>${esc(new Date(ea.next.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }))}</b>${ea.estimated ? ' (estimated from the usual gap between reports)' : ''}.</p>`;
+    if (ea.past.length) h += `<div class="scroll"><table class="ptbl"><thead><tr><th>Reported</th><th>Expected EPS</th><th>Actual</th><th>Surprise</th></tr></thead><tbody>${ea.past.map((e) => `<tr><td>${esc(e.date)}</td><td>${n2(e.estimate)}</td><td>${n2(e.actual)}</td><td class="${e.surprise < 0 ? 'neg' : ''}">${Number.isFinite(e.surprise) ? sp(e.surprise / 100) : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  if (an && an.firms) {
+    const tot = an.buy + an.hold + an.sell || 1;
+    h += `<h4 class="sec-h">Analysts, last 6 months</h4><p class="co-p">${an.firms} firm${an.firms === 1 ? '' : 's'}: <b>${an.buy}</b> buy · <b>${an.hold}</b> hold · <b>${an.sell}</b> sell</p>
+      <div class="an-bar" aria-hidden="true"><i style="width:${an.buy / tot * 100}%;background:var(--lead)"></i><i style="width:${an.hold / tot * 100}%;background:var(--muted)"></i><i style="width:${an.sell / tot * 100}%;background:var(--hot)"></i></div>
+      <p class="co-p">${an.recent.map((a) => `${esc(a.firm)}: ${esc(a.rating)}${a.change ? ` (${esc(a.change.toLowerCase())})` : ''}`).join(' · ')}</p>`;
+  }
+  if (nw && nw.length) h += `<h4 class="sec-h">Press releases mentioning ${esc(sym)}</h4><ul class="news">${nw.map((n) => `<li>${n.url ? `<a href="${esc(n.url)}">${esc(n.title)}</a>` : esc(n.title)}<small>${esc([n.source, n.date].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul>`;
+  if (failed.length) h += `<p class="small">${esc(failed.join(' '))}</p>`;
+  h += `<p class="small">From ${esc(CX.provider.server)} through your connector. The odds above come from prices only; these figures are context.</p>`;
+  return h;
+}
 let hCache = { key: '', data: null };
 let lCache = { key: '', data: null };
 function renderDetail() {
@@ -984,12 +1055,19 @@ function renderDetail() {
   const horSeries = [profit].concat(m.pBeat !== null ? [beat] : [], trading ? [call] : []);
   const tile = (n, l, cls = '') => `<div><div class="t-n ${cls}">${n}</div><div class="t-l">${l}</div></div>`;
   const separate = Math.floor(r.closes.length / H);
+  const srcNote = DATA.shares[r.symbol] && DATA.shares[r.symbol].src === 'twelvedata' ? '<li>Prices for this stock come from Twelve Data and are not adjusted for dividends.</li>' : '';
+  const det = DETAILS[r.symbol];
+  const ern = det && det.data && det.data.earnings && !det.data.earnings.error && det.data.earnings.next;
+  const ernDays = ern ? (Date.parse(ern.date) - Date.now()) / 864e5 : null;
+  const ernWarn = ern && ernDays >= 0 && ernDays <= H * 7 / 5
+    ? `<div class="alertbox">Results ${det.data.earnings.estimated ? 'expected around' : 'due'} <b>${esc(new Date(ern.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }))}</b>, inside this ${HOR[S.hor][2]} hold. Prices often jump on results, which the odds above don't single out.</div>` : '';
   const why1 = `<p>${opener} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
     <ul class="bul">
       <li>Learned from ${esc(r.symbol)}'s daily closing prices since ${since}, adjusted for dividends and splits.</li>
       <li>Each simulated path is stitched from 10-day blocks of real daily moves, so crashes and calm spells keep their shape.</li>
       <li>Includes ${S.cost}% trading cost each way${trading ? `, ${S.fin}% a year interest on the borrowed part and a broker close-out at ${S.close}% of margin` : ''}.</li>
       ${separate < 5 ? `<li class="neg">The history holds only ${separate || 'no'} separate ${HOR[S.hor][2]} period${separate === 1 ? '' : 's'}, so treat these odds as thin evidence.</li>` : ''}
+      ${srcNote}
       <li>These are frequencies from past prices, not a forecast.</li>
     </ul>`;
   const allNums = `<div class="tiles">
@@ -1012,6 +1090,7 @@ function renderDetail() {
       ${kpi(sp(m.p5, 0), `bad case, 1 in 20 · ${money(k * (1 + m.p5))}`, m.p5 < 0 ? 'neg' : '')}
       ${trading ? kpi(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), 'chance of ending 20%+ down', m.pDown20 >= 0.1 ? 'risk' : '')}
     </div>
+    ${ernWarn}
     <div class="actions">${addButton(r.symbol)}<button type="button" class="addbtn planbtn" data-plan="${esc(r.symbol)}">Plan a trade</button></div>
     <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${money(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
     <div class="chart" id="cHist"></div>
@@ -1019,6 +1098,7 @@ function renderDetail() {
     ${why('sh-why', 'Why these odds', why1, { note: r.bt ? `past win ${prob(r.bt.pProfit)}` : '' })}
     ${why('sh-hor', 'Holding longer', `<p class="h4-sub">${esc(r.symbol)}${trading ? ' at ' + levTxt(L) : ''}; dots mark ${HOR[S.hor][1]}</p>${keyRow(horSeries)}<div class="chart" id="cHor"></div><p class="insight">${hInsight}</p>`, { note: `${prob(first.pProfit)} → ${prob(last.pProfit)}` })}
     ${lcurve ? why('sh-lev', 'Leverage', `<p class="h4-sub">${esc(r.symbol)}, ${S.dir > 0 ? 'long' : 'short'} for ${HOR[S.hor][1]}; dots mark ${levTxt(L)}</p>${keyRow([profit, call])}<div class="chart" id="cLev"></div><p class="insight">${lInsight}</p>`, { note: `at ${levTxt(L)}` }) : ''}
+    ${cxUsable() ? why('sh-co', 'Company and fundamentals', companyHTML(r.symbol, r), { note: det && det.data && det.data.profile && det.data.profile.sector ? esc(det.data.profile.sector) : `from ${esc(CX.provider.server)}` }) : ''}
     ${why('sh-all', 'All the numbers', allNums)}
     ${why('sh-price', `Price, last ${st.years.toFixed(st.years < 2 ? 1 : 0)} years`, `<div class="chart short" id="cPrice"></div>
       <div class="stats"><span>Growth <b>${sp(st.growth)}</b> a year</span><span>Volatility <b>${Math.round(st.vol * 100)}%</b> a year</span><span>Worst fall <b>${sp(st.maxDrawdown, 0)}</b></span>${r.shortHistory ? '<span>Shorter history than chosen</span>' : ''}</div>`, { note: `${sp(st.growth)} a year` })}
@@ -2023,7 +2103,7 @@ if (window.claude && typeof window.claude.use === 'function') {
     if (!db) return;
     db.doc('live/quotes').onSnapshot((snap) => { if (snap.exists) onLive(snap.data()); }, () => {});
     STOCKS_DB = db;
-    db.collection('stocks').onSnapshot((snap) => setExtraStocks(snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))), () => {});
+    db.collection('stocks').onSnapshot((snap) => { DB_STOCKS = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())); refreshExtra(); }, () => {});
     window.claude.use('user').then(async (u) => { IS_OWNER = Boolean(u && await u.isOwner()); renderAddStock(); }).catch(() => {});
   }).catch(() => {});
   Promise.all([window.claude.use('db'), window.claude.use('user')]).then(async ([db, user]) => {
@@ -2067,6 +2147,7 @@ function pick(tr) {
   try { history.replaceState(null, '', '#' + slug(S.sel)); } catch (e) {}
   document.querySelectorAll('#rows tr').forEach((row) => row.setAttribute('aria-selected', String(row.dataset.s === S.sel)));
   renderDetail();
+  if (typeof cxSoonRefresh === 'function' && cxUsable()) cxSoonRefresh();
   if (window.innerWidth <= 1180) $('detail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 $('rows').addEventListener('click', (e) => pick(e.target.closest('tr')));
@@ -2128,6 +2209,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sett
 // the downloaded history, kept so every live update merges into the same base
 const BASE = {};
 Object.entries(DATA.shares).forEach(([sym, sh]) => { BASE[sym] = { dates: sh.dates.slice(), close: sh.close.slice() }; });
+const LIVEBARS = {};   // ticker -> date -> close, from every live source
 function applyLive(doc) {
   if (!doc || typeof doc.quotes !== 'object' || !doc.updated || (LIVE && LIVE.updated === doc.updated)) return false;
   let changed = 0;
@@ -2135,7 +2217,10 @@ function applyLive(doc) {
     const sh = DATA.shares[sym], base = BASE[sym];
     if (!sh || !base || !q || !(q.p > 0)) continue;
     let dates = base.dates.slice(), close = base.close.slice();
-    const bars = (Array.isArray(q.bars) ? q.bars : []).filter((b) => Array.isArray(b) && typeof b[0] === 'string' && b[1] > 0);
+    const fresh = (Array.isArray(q.bars) ? q.bars : []).filter((b) => Array.isArray(b) && typeof b[0] === 'string' && b[1] > 0);
+    const acc = LIVEBARS[sym] || (LIVEBARS[sym] = new Map());
+    fresh.forEach(([d, c]) => acc.set(d, c));
+    const bars = [...acc.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
     const idx = new Map(dates.map((d, i) => [d, i]));
     const overlap = bars.filter(([d]) => idx.has(d));
     const end = dates[dates.length - 1];
@@ -2161,6 +2246,7 @@ function applyLive(doc) {
   }
   if (!changed) return false;
   LIVE = { updated: doc.updated, source: doc.source || 'Yahoo Finance' };
+  if (typeof renderSources === 'function') renderSources();
   dataVer++;
   return true;
 }
@@ -2212,6 +2298,18 @@ function decodeDates(start, gaps) {
   for (const g of gaps) { t += g * 864e5; out.push(new Date(t).toISOString().slice(0, 10)); }
   return out;
 }
+let DB_STOCKS = [];
+let LOCAL_STOCKS = (() => { try { return JSON.parse(localStorage.getItem('shareOdds.added') || '[]'); } catch (e) { return []; } })();
+function refreshExtra() {
+  const seen = new Set(DB_STOCKS.map((d) => String(d.symbol || d.id).toUpperCase()));
+  setExtraStocks(DB_STOCKS.concat(LOCAL_STOCKS.filter((d) => !seen.has(String(d.symbol).toUpperCase()))));
+}
+function saveLocalStocks() { try { localStorage.setItem('shareOdds.added', JSON.stringify(LOCAL_STOCKS.slice(-15))); } catch (e) {} }
+function encodeDates(dates) {
+  const gaps = [];
+  for (let i = 1; i < dates.length; i++) gaps.push(Math.round((Date.parse(dates[i]) - Date.parse(dates[i - 1])) / 864e5));
+  return { start: dates[0], gaps };
+}
 function setExtraStocks(docs) {
   const seen = new Set();
   let firstNew = null;
@@ -2224,7 +2322,7 @@ function setExtraStocks(docs) {
     seen.add(sym);
     if (EXTRA.has(sym) && DATA.shares[sym].close.length === d.close.length) continue;
     if (!EXTRA.has(sym)) firstNew = firstNew || sym;
-    DATA.shares[sym] = { name: String(d.name || sym).slice(0, 120), currency: String(d.currency || '').slice(0, 4), exchange: String(d.exchange || '').slice(0, 60), type: String(d.type || ''), dates, close: d.close.slice(), added: true };
+    DATA.shares[sym] = { name: String(d.name || sym).slice(0, 120), currency: String(d.currency || '').slice(0, 4), exchange: String(d.exchange || '').slice(0, 60), type: String(d.type || ''), dates, close: d.close.slice(), added: true, src: d.source === 'twelvedata' ? 'twelvedata' : 'yahoo', local: !DB_STOCKS.some((x) => String(x.symbol || x.id).toUpperCase() === sym) };
     BASE[sym] = { dates: dates.slice(), close: d.close.slice() };
     const mk = E.marketOf(sym);
     if (!MARKETS[mk]) MARKETS[mk] = { name: mk ? mk.slice(1) : 'US', index: null, indexName: null };
@@ -2257,31 +2355,201 @@ function setExtraStocks(docs) {
 let pendingAdd = null;
 function renderAddStock() {
   const list = [...EXTRA].sort();
-  $('asList').innerHTML = list.map((sym) => `<span class="as-chip">${esc(sym)}${IS_OWNER && STOCKS_DB ? `<button type="button" data-rm-stock="${esc(sym)}" aria-label="Remove ${esc(sym)}">×</button>` : ''}</span>`).join('');
+  $('asList').innerHTML = list.map((sym) => {
+    const sh = DATA.shares[sym];
+    const canRemove = sh && (sh.local || (IS_OWNER && STOCKS_DB));
+    return `<span class="as-chip" title="${esc(sh ? sh.name : sym)}">${esc(sym)}${canRemove ? `<button type="button" data-rm-stock="${esc(sym)}" aria-label="Remove ${esc(sym)}">×</button>` : ''}</span>`;
+  }).join('');
+  const cx = cxUsable();
+  $('asSub').textContent = cx
+    ? 'Search by company name or ticker. Twelve Data supplies the prices (US shares on its free plan).'
+    : 'Type a ticker as Yahoo Finance writes it: PLTR for US shares, WOW.AX for the ASX, 7974.T for Tokyo, VOD.L for London.';
+  $('asQ').placeholder = cx ? 'Company or ticker, e.g. Palantir' : 'Ticker, e.g. WOW.AX';
 }
-$('asForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const sym = $('asQ').value.trim().toUpperCase().replace(/\s+/g, '');
-  const msg = $('asMsg');
-  if (!/^[A-Z0-9][A-Z0-9.\-^=]{0,14}$/.test(sym)) { msg.textContent = 'That doesn\'t look like a ticker. Try something like PLTR, WOW.AX or 7974.T.'; return; }
-  if (DATA.shares[sym]) {
-    msg.textContent = `${sym} is already here.`;
-    if (!marketOn(sym)) set({ markets: Object.keys(MARKETS).filter((k) => k === E.marketOf(sym) || S.markets.includes(k)) });
-    S.sel = sym; setView('shares'); renderDetail();
-    return;
-  }
-  // this page can't download prices itself; a market-data connector or Claude in the chat can
+function askClaude(sym) {
   pendingAdd = sym;
   const ask = `Add ${sym} to Share Odds`;
-  msg.innerHTML = `This page can't download prices by itself. Ask Claude in the chat, and it will appear here on its own:<span class="as-ask"><code>${esc(ask)}</code><button type="button" class="ghost" id="asCopy" style="min-height:40px">Copy</button></span>`;
+  $('asMsg').innerHTML = `This page can't download prices by itself${CX ? ' without the connector' : ''}. Ask Claude in the chat, and it will appear here on its own:<span class="as-ask"><code>${esc(ask)}</code><button type="button" class="ghost" id="asCopy" style="min-height:40px">Copy</button></span>`;
   $('asCopy').onclick = () => { try { navigator.clipboard.writeText(ask).then(() => { $('asCopy').textContent = 'Copied'; }, () => { $('asCopy').textContent = 'Copy failed'; }); } catch (err) { $('asCopy').textContent = 'Copy failed'; } };
+}
+function openShare(sym) {
+  if (!marketOn(sym)) set({ markets: Object.keys(MARKETS).filter((k) => k === E.marketOf(sym) || S.markets.includes(k)) });
+  S.sel = sym; setView('shares'); renderDetail();
+}
+/* a progress line that also says when a request is queued behind the plan's per-minute limit */
+function cxProgress(text) {
+  const ms = CX ? CX.waitingMs : 0;
+  $('asMsg').textContent = ms > 0 ? `${text} waiting about ${Math.ceil(ms / 1000)} s for ${CX.provider.server}'s per-minute limit.` : text;
+}
+const cxMessage = (e) => ({
+  plan: 'That needs a paid Twelve Data plan (the free plan covers US shares).',
+  rate: 'Twelve Data\'s per-minute limit was reached. Try again in a minute.',
+  not_found: 'Twelve Data has no prices for that.',
+  not_connected: 'The Twelve Data connector isn\'t connected. Add it at claude.ai/customize/connectors.',
+  reauth: 'Reconnect Twelve Data in claude.ai → Settings → Connectors.',
+  denied: 'Twelve Data isn\'t allowed for this page. Allow it under Data sources in Adjust.',
+}[e && e.code] || 'Twelve Data didn\'t answer just now. Try again.');
+$('asForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const raw = $('asQ').value.trim();
+  const sym = raw.toUpperCase().replace(/\s+/g, '');
+  const msg = $('asMsg');
+  if (!raw) return;
+  if (DATA.shares[sym]) { msg.textContent = `${sym} is already here.`; openShare(sym); return; }
+  if (cxUsable()) {
+    cxProgress('Searching Twelve Data…');
+    try {
+      const found = (await CX.search(raw)).filter((r) => /stock|etf|fund|common/i.test(r.type || 'stock')).slice(0, 8);
+      if (!found.length) { msg.textContent = `Nothing found for "${raw}". Try the company's name or its ticker.`; return; }
+      msg.innerHTML = `<span>Pick one to add:</span><div class="as-res">${found.map((r) => `<button type="button" data-add-ticker="${esc(r.ticker)}" data-name="${esc(r.name)}" data-cur="${esc(r.currency)}" data-ex="${esc(r.exchange)}"><span><b>${esc(r.ticker)}</b> ${esc(r.name)}</span><small>${esc([r.exchange, r.country].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`;
+    } catch (err) { msg.textContent = cxMessage(err); }
+    return;
+  }
+  if (!/^[A-Z0-9][A-Z0-9.\-^=]{0,14}$/.test(sym)) { msg.textContent = 'That doesn\'t look like a ticker. Try something like PLTR, WOW.AX or 7974.T.'; return; }
+  askClaude(sym);
+});
+$('asMsg').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-add-ticker]');
+  if (!b || !CX) return;
+  const t = b.dataset.addTicker;
+  if (DATA.shares[t]) { openShare(t); return; }
+  const msg = $('asMsg');
+  cxProgress(`Downloading ${t}'s price history from Twelve Data…`);
+  try {
+    const h = await CX.history(t, 2520);
+    if (h.dates.length < 120) { msg.textContent = `Twelve Data has only ${h.dates.length} days of prices for ${t}, not enough to work out odds.`; return; }
+    const enc = encodeDates(h.dates);
+    const doc = { symbol: t, name: b.dataset.name || t, currency: b.dataset.cur || '', exchange: b.dataset.ex || '', type: 'stock', source: 'twelvedata', start: enc.start, gaps: enc.gaps, close: h.close.map((x) => +x.toPrecision(6)) };
+    pendingAdd = t;
+    if (IS_OWNER && STOCKS_DB) {
+      await STOCKS_DB.collection('stocks').doc(t).set(doc);      // shared and kept; the page picks it up from storage
+    } else {
+      LOCAL_STOCKS = LOCAL_STOCKS.filter((d) => d.symbol !== t).concat(doc);
+      saveLocalStocks();
+      refreshExtra();
+    }
+    msg.textContent = `Added ${t}: ${h.dates.length.toLocaleString('en-US')} days of prices from ${h.dates[0].slice(0, 4)}.`;
+    $('asQ').value = '';
+  } catch (err) { msg.textContent = cxMessage(err); }
 });
 $('asList').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-rm-stock]');
-  if (!b || !STOCKS_DB) return;
+  if (!b) return;
   if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '?'; b.setAttribute('aria-label', 'Tap again to remove'); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '×'; } }, 3000); return; }
-  try { await STOCKS_DB.collection('stocks').doc(b.dataset.rmStock).delete(); } catch (err) { $('asMsg').textContent = 'Couldn\'t remove it just now.'; }
+  const t = b.dataset.rmStock;
+  if (DATA.shares[t] && DATA.shares[t].local) { LOCAL_STOCKS = LOCAL_STOCKS.filter((d) => d.symbol !== t); saveLocalStocks(); refreshExtra(); return; }
+  try { await STOCKS_DB.collection('stocks').doc(t).delete(); } catch (err) { $('asMsg').textContent = 'Couldn\'t remove it just now.'; }
 });
+
+/* ---------- connectors: market data from the viewer's claude.ai connectors ---------- */
+let CX = null;
+let CXS = { state: window.claude && typeof window.claude.use === 'function' ? 'checking' : 'outside' };
+const DETAILS = {};
+const NEEDS_PLAN = new Set();
+if (!('cxEvery' in S)) S.cxEvery = 5;
+const cxUsable = () => Boolean(CX) && (CXS.state === 'ready' || CXS.state === 'ask');
+function renderSources() {
+  const el = $('dsList');
+  if (!el) return;
+  const n = Object.keys(DATA.shares).length;
+  const last = Object.values(BASE).reduce((a, b) => (b.dates[b.dates.length - 1] > a ? b.dates[b.dates.length - 1] : a), '');
+  const lastTxt = last ? new Date(last + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '–';
+  const liveTxt = LIVE ? `Last update ${esc(new Date(LIVE.updated).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))} from ${esc(LIVE.source.split(';')[0])}.` : '';
+  const inClaude = CXS.state !== 'outside';
+  const rows = [
+    `<div class="ds-item"><div><b>Built-in prices</b><div class="ds-t">${n} shares, daily closes to ${esc(lastTxt)}.</div></div><span class="ds-state on">On</span></div>`,
+    inClaude
+      ? `<div class="ds-item"><div><b>Updates from Claude</b><div class="ds-t">${liveTxt || 'None yet.'} Say "refresh prices" or "add WOW.AX" in the chat.</div></div><span class="ds-state ${LIVE ? 'on' : ''}">${LIVE ? 'On' : 'Waiting'}</span></div>`
+      : `<div class="ds-item"><div><b>Live price file</b><div class="ds-t">${liveTxt || 'Checked every minute on the website.'}</div></div><span class="ds-state ${LIVE ? 'on' : ''}">${LIVE ? 'On' : 'Off'}</span></div>`,
+  ];
+  const name = (CX && CX.provider && CX.provider.server) || 'Twelve Data';
+  const st = CXS.state;
+  let txt = '', badge = '', ctl = '';
+  if (st === 'outside') { txt = 'Connectors work when this page is open in Claude.'; badge = 'Off'; }
+  else if (st === 'checking') { txt = 'Checking…'; badge = '…'; }
+  else if (st === 'not_connected') { txt = `Not connected. Add ${esc(name)} at <a href="https://claude.ai/customize/connectors">claude.ai/customize/connectors</a>, then reopen this page. It adds live prices, any stock and company details.`; badge = 'Not connected'; }
+  else if (st === 'reauth') { txt = `Reconnect ${esc(name)} in claude.ai → Settings → Connectors.`; badge = 'Reconnect'; }
+  else if (st === 'denied') { txt = `Not allowed for this page yet.`; badge = 'Off'; ctl = '<button type="button" class="reset" id="cxAllow" style="min-height:36px">Allow</button>'; }
+  else if (st === 'blocked' || st === 'unavailable') { txt = 'Connectors aren\'t available in this view.'; badge = 'Off'; }
+  else {
+    const every = [[0, 'Off'], [1, '1 min'], [5, '5 min'], [15, '15 min']];
+    txt = `${st === 'ask' ? 'Connected. The first update asks your permission. ' : 'Connected. '}Live prices for the shares you're looking at, every:`
+      + `<div class="seg" id="cxEvery" role="group" aria-label="Live price refresh" style="margin-top:6px">${every.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${S.cxEvery === v}">${l}</button>`).join('')}</div>`
+      + `<div style="margin-top:6px">${esc(CX.provider.notes)}${NEEDS_PLAN.size ? ` Needs a paid plan here: ${esc([...NEEDS_PLAN].slice(0, 6).join(', '))}${NEEDS_PLAN.size > 6 ? '…' : ''}.` : ''} Used this minute: ${CX.creditsThisMinute} of ${CX.provider.creditsPerMinute}.</div>`;
+    badge = st === 'ask' ? 'Ready' : 'On';
+  }
+  rows.push(`<div class="ds-item"><div><b>${esc(name)} connector</b><div class="ds-t">${txt}</div></div>${ctl || `<span class="ds-state ${badge === 'On' ? 'on' : ''}">${esc(badge)}</span>`}</div>`);
+  el.innerHTML = rows.join('');
+}
+$('dsList').addEventListener('click', (e) => {
+  const b = e.target.closest('#cxEvery button');
+  if (b) { S.cxEvery = +b.dataset.v; save(); scheduleCx(); renderSources(); if (S.cxEvery) cxRefresh(true); return; }
+  if (e.target.closest('#cxAllow')) { CXS = { state: 'ask' }; cxRefresh(true); }
+});
+function watchedTickers() {
+  const set = new Set();
+  if (S.view === 'shares' && S.sel) set.add(S.sel);
+  if (S.view === 'plan' && S.plan && S.plan.sym) set.add(S.plan.sym);
+  if (S.view === 'positions') (S.pos.items || []).forEach((it) => it.sym && set.add(it.sym));
+  return [...set].filter((t) => DATA.shares[t] && !NEEDS_PLAN.has(t)).slice(0, 12);
+}
+let cxBusy = false;
+async function cxRefresh(force) {
+  if (!cxUsable() || cxBusy || (!S.cxEvery && !force)) return;
+  const tickers = watchedTickers();
+  if (!tickers.length) return;
+  cxBusy = true;
+  try {
+    const q = await CX.quotes(tickers);
+    const quotes = {};
+    for (const [t, v] of Object.entries(q)) {
+      if (!v) continue;
+      if (v.error) { if (v.error.code === 'plan') NEEDS_PLAN.add(t); continue; }
+      quotes[t] = { p: v.p, pc: v.pc, t: v.t, d: v.d, bars: v.d ? [[v.d, v.p]] : [] };
+    }
+    if (Object.keys(quotes).length) onLive({ updated: new Date().toISOString(), source: CX.provider.server, quotes });
+  } catch (e) { /* the connector's state is shown under Data sources */ }
+  cxBusy = false;
+  renderSources();
+}
+let cxTimer = null;
+function scheduleCx() {
+  clearInterval(cxTimer);
+  if (S.cxEvery > 0) cxTimer = setInterval(() => { if (!document.hidden) cxRefresh(); }, S.cxEvery * 60000);
+}
+let cxSoon = null;
+function cxSoonRefresh() { clearTimeout(cxSoon); cxSoon = setTimeout(() => cxRefresh(), 1500); }
+async function loadDetails(sym) {
+  if (!cxUsable() || (DETAILS[sym] && (DETAILS[sym].loading || Date.now() - DETAILS[sym].at < 6 * 3600000))) return;
+  DETAILS[sym] = { loading: true, at: Date.now() };
+  renderDetail();
+  try { DETAILS[sym] = { data: await CX.details(sym), at: Date.now() }; } catch (e) { DETAILS[sym] = { error: e, at: Date.now() }; }
+  renderDetail();
+  renderSources();
+}
+document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.matches && d.matches('details[data-k="sh-co"]') && d.open && S.sel) loadDetails(S.sel); }, true);
+if (CXS.state === 'checking') {
+  window.claude.use('mcp').then(async (mcp) => {
+    if (!mcp || !window.ShareOddsConnectors) { CXS = { state: 'unavailable' }; renderSources(); return; }
+    CX = window.ShareOddsConnectors.create(mcp, {
+      onStatus: (st) => { CXS = st; renderSources(); renderAddStock(); },
+      // a request is waiting for the plan's per-minute limit: say so wherever the page shows progress
+      onWait: (ms) => {
+        const m = $('asMsg');
+        if (ms > 0 && m && /^(Searching|Downloading)/.test(m.textContent)) m.textContent = m.textContent.replace(/(…).*$/, `$1 waiting about ${Math.ceil(ms / 1000)} s for ${CX.provider.server}'s per-minute limit.`);
+        const co = document.querySelector('#detail details[data-k="sh-co"] .co-p');
+        if (ms > 0 && co && co.textContent === 'Loading…') co.textContent = `Loading… waiting about ${Math.ceil(ms / 1000)} s for ${CX.provider.server}'s per-minute limit.`;
+      },
+    });
+    await CX.detect();
+    scheduleCx();
+    renderAddStock();
+    if (S.cxEvery) cxSoonRefresh();
+  }).catch(() => { CXS = { state: 'unavailable' }; renderSources(); });
+}
+renderSources();
+if (LOCAL_STOCKS.length) refreshExtra();
+
 renderAddStock();
 
 fromHash();

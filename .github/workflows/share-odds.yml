@@ -40,7 +40,7 @@ jobs:
 
       - name: Test the engine
         if: env.FULL == 'true'
-        run: node --test test/engine.test.js
+        run: npm test
 
       - name: Download 10 years of prices
         if: env.FULL == 'true'
@@ -64,7 +64,7 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site/data
-          cp index.html engine.js _site/
+          cp index.html engine.js connectors.js _site/
           cp data/prices.js _site/data/
           if [ -f data/live.json ]; then cp data/live.json _site/data/; fi
 
