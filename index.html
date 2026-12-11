@@ -49,6 +49,11 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x
 .logo circle{fill:var(--band)}
 .fresh{font-size:13px;font-weight:600;border:1.5px solid color-mix(in srgb,var(--band-ink) 40%,transparent);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .fresh.old{background:var(--band-ink);color:var(--band);border-color:var(--band-ink)}
+.fresh{display:inline-flex;align-items:center;gap:6px}
+.fresh .dot{width:8px;height:8px;border-radius:50%;background:var(--band-ink);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.fresh .dot{animation:none}}
+.d-px .up{color:var(--lead)}
 .top{background:var(--band);color:var(--band-ink);padding-top:clamp(14px,2vw,22px);padding-bottom:clamp(14px,2vw,22px)}
 .head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 40px;align-items:end}
 .finding{font:500 clamp(19px,2.1vw,23px)/1.35 var(--disp);margin:0;max-width:40ch}
@@ -570,6 +575,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
         <label for="psLev">Usual broker leverage<select id="psLev"><option value="2">2:1</option><option value="5">5:1</option><option value="10">10:1</option><option value="20">20:1</option><option value="30">30:1</option></select></label>
       </div>
       <p class="small" id="psExample" hidden></p>
+      <p class="small" id="psLive" hidden><button type="button" class="ghost" id="psUseLive" style="min-height:40px">Use live prices</button> <span id="psLiveTxt"></span></p>
       <div id="psList"></div>
       <button type="button" class="addbtn" id="psAdd">+ Add a position</button>
       <h3 class="pf-h">History</h3>
@@ -693,10 +699,12 @@ function benchObj(sym) {
 }
 let results = [];
 let byRank = [];
+let dataVer = 0;       // bumps whenever live prices change the history
+let LIVE = null;       // the latest live-price update { updated, source, quotes }
 /* results are kept per share for the current settings, so switching a market on only adds its shares */
 let shareCache = { key: '', map: new Map() };
 const recentCaches = new Map();
-const settingsKey = () => [S.trade, S.lev, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+const settingsKey = () => [dataVer, S.trade, S.lev, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
 function compute() {
   const key = settingsKey();
   if (shareCache.key !== key) {
@@ -714,7 +722,7 @@ function compute() {
     if (!r) {
       const sh = DATA.shares[sym];
       r = Object.assign(E.analyzeShare(sym, sh, p, { paths: S.paths, lookbackYears: S.lb, benchmark: benchObj(sym) }),
-        { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1], market: E.marketOf(sym) });
+        { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1], market: E.marketOf(sym), live: sh.live || null });
       shareCache.map.set(sym, r);
     }
     r.rank = null;
@@ -913,7 +921,7 @@ function renderDetail() {
   let r = ok.find((x) => x.symbol === S.sel);
   if (!r) { r = ok[0]; S.sel = r.symbol; }
   const p = params();
-  const base = [r.symbol, S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+  const base = [dataVer, r.symbol, S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
   if (hCache.key !== base) {
     hCache = { key: base, data: E.horizonCurve(r.symbol, S.lb, r.rets, r.benchRets, p, HKEYS.map((h) => HOR[h][0]), { paths: S.paths, block: 10 }) };
   }
@@ -921,7 +929,7 @@ function renderDetail() {
   const trading = tradingOn();
   let lcurve = null;
   if (trading) {
-    const lkey = [r.symbol, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+    const lkey = [dataVer, r.symbol, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
     if (lCache.key !== lkey) lCache = { key: lkey, data: E.leverageCurve(r.rets, p, CURVE, { paths: S.paths, seed: r.seed, block: 10 }) };
     // the table's own simulation uses the same seeded paths, so it is the curve's point at the current leverage
     const here = { leverage: S.lev, pProfit: r.mc.pProfit, pCall: r.mc.pCall, median: r.mc.median };
@@ -974,7 +982,7 @@ function renderDetail() {
       ${r.bt ? tile(prob(r.bt.pProfit), `made money in real ${HOR[S.hor][2]} periods`) : ''}
     </div>`;
   el.innerHTML = `
-    <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
+    <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}${r.live && r.live.pc ? ` <span class="${r.live.p < r.live.pc ? 'neg' : 'up'}">${sp(r.live.p / r.live.pc - 1)}</span>` : ''}</span>
       <p class="d-name">${esc(r.name)} · ${esc(marketName(r.market))}${r.exchange ? ', ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
     <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
       <div class="v-t"><b>chance of making money</b>${trading ? `${levTxt(L)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}.${m.pBeat !== null ? ` Beat ${esc(bench)} in ${prob(m.pBeat)}.` : ''}</div></div>
@@ -1173,7 +1181,7 @@ function renderPortfolio() {
     return;
   }
   const p = params();
-  const settings = [S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+  const settings = [dataVer, S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
   const wkey = S.weighting === 'custom' ? S.port.map((sym) => num(+S.custom[sym], 0)).join(',') : '';
   const base = [S.port.join(','), S.weighting, wkey, settings].join('|');
   const holdings = S.port.map((sym) => ({ symbol: sym, weight: num(+S.custom[sym], 0), share: DATA.shares[sym], bench: benchObj(sym) }));
@@ -1482,6 +1490,8 @@ function inferFx(it) {
 
 function renderPositions() {
   const P = S.pos;
+  $('psLive').hidden = !LIVE;
+  if (LIVE) $('psLiveTxt').textContent = 'Sets each matched position\'s current price to the latest live price.';
   const setVal = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ''; };
   setVal('psCur', P.currency); setVal('psEq', P.equity); $('psLev').value = String(P.lev);
   $('psExample').hidden = !P.example;
@@ -1879,6 +1889,17 @@ async function readShots() {
 $('psCur').addEventListener('change', (e) => changePos({ currency: e.target.value.trim().toUpperCase().slice(0, 4) }, true));
 $('psEq').addEventListener('change', (e) => changePos({ equity: posNum(e.target.value) }));
 $('psLev').addEventListener('change', (e) => changePos({ lev: +e.target.value }));
+$('psUseLive').addEventListener('click', () => {
+  let n = 0;
+  const items = S.pos.items.map((it) => {
+    const sh = it.sym && DATA.shares[it.sym];
+    if (!sh || !sh.live) return it;
+    n++;
+    return Object.assign({}, it, { current: sh.live.p });
+  });
+  changePos({ items, example: S.pos.example }, true);
+  $('psLiveTxt').textContent = n ? `Updated ${n} current price${n === 1 ? '' : 's'}.` : 'None of these positions has a live price.';
+});
 $('psAdd').addEventListener('click', () => changePos({ items: S.pos.items.concat({ name: '', sym: '', dir: 1, units: null, open: null, current: null, pnl: null, fx: 1, tp: null, sl: null, tr: 0, lev: S.pos.lev }), example: false }, true));
 $('psExample').addEventListener('click', (e) => { if (e.target.closest('#psClear')) changePos({ items: [], example: false }, true); });
 $('psList').addEventListener('click', (e) => {
@@ -1977,6 +1998,9 @@ if (window.claude && typeof window.claude.use === 'function') {
       $('psStatus').textContent = 'Claude reads the screenshots; you check the numbers. The images themselves are not saved.';
     } else $('psStatus').textContent = 'Reading screenshots isn\'t available here. Type the positions in below.';
   }).catch(() => { $('psStatus').textContent = 'Type the positions in below.'; });
+  window.claude.use('db').then((db) => {
+    if (db) db.doc('live/quotes').onSnapshot((snap) => { if (snap.exists) onLive(snap.data()); }, () => {});
+  }).catch(() => {});
   Promise.all([window.claude.use('db'), window.claude.use('user')]).then(async ([db, user]) => {
     const uid = db && user ? await user.id() : null;
     if (!uid) return;
@@ -2075,14 +2099,82 @@ $('adjust').addEventListener('click', () => openSettings($('settings').hidden));
 $('settingsDone').addEventListener('click', () => { openSettings(false); $('adjust').focus(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('settings').hidden) { openSettings(false); $('adjust').focus(); } });
 
-/* how fresh the prices are */
-{
-  const last = Object.values(DATA.shares).reduce((a, s) => (s.dates[s.dates.length - 1] > a ? s.dates[s.dates.length - 1] : a), '');
-  const age = last ? Math.floor((Date.now() - Date.parse(last)) / 864e5) : null;
+/* ---------- live prices ---------- */
+// the downloaded history, kept so every live update merges into the same base
+const BASE = {};
+Object.entries(DATA.shares).forEach(([sym, sh]) => { BASE[sym] = { dates: sh.dates.slice(), close: sh.close.slice() }; });
+function applyLive(doc) {
+  if (!doc || typeof doc.quotes !== 'object' || !doc.updated || (LIVE && LIVE.updated === doc.updated)) return false;
+  let changed = 0;
+  for (const [sym, q] of Object.entries(doc.quotes)) {
+    const sh = DATA.shares[sym], base = BASE[sym];
+    if (!sh || !base || !q || !(q.p > 0)) continue;
+    let dates = base.dates.slice(), close = base.close.slice();
+    const bars = (Array.isArray(q.bars) ? q.bars : []).filter((b) => Array.isArray(b) && typeof b[0] === 'string' && b[1] > 0);
+    const idx = new Map(dates.map((d, i) => [d, i]));
+    const overlap = bars.filter(([d]) => idx.has(d));
+    const end = dates[dates.length - 1];
+    const gapDays = bars.length ? (Date.parse(bars[0][0]) - Date.parse(end)) / 864e5 : Infinity;
+    if (overlap.length || gapDays <= 7) {
+      // a split or dividend since the full download shows as a different price on a shared day: rescale history
+      if (overlap.length) {
+        const [d, c] = overlap[overlap.length - 1];
+        const k = c / close[idx.get(d)];
+        if (k > 0.1 && k < 10 && Math.abs(k - 1) > 0.002) close = close.map((x) => x * k);
+      }
+      for (const [d, c] of bars) {
+        const i = idx.get(d);
+        if (i !== undefined) close[i] = c;
+        else if (d > dates[dates.length - 1]) { dates.push(d); close.push(c); }
+      }
+      sh.liveGap = false;
+    } else sh.liveGap = true;   // too far behind to join up: show the live price only
+    sh.dates = dates;
+    sh.close = close;
+    sh.live = { p: q.p, pc: q.pc || null, t: q.t || null, d: q.d || null };
+    changed++;
+  }
+  if (!changed) return false;
+  LIVE = { updated: doc.updated, source: doc.source || 'Yahoo Finance' };
+  dataVer++;
+  return true;
+}
+function renderFresh() {
   const f = $('fresh');
+  if (LIVE) {
+    const at = new Date(LIVE.updated);
+    const mins = (Date.now() - at) / 6e4;
+    const time = at.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+    const day = at.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+    f.innerHTML = mins < 45 ? `<span class="dot"></span>Live · ${esc(time)}` : `Updated ${esc(mins < 1440 ? time : day)}`;
+    f.title = `Latest prices from ${LIVE.source}, fetched ${at.toLocaleString('en-AU')}`;
+    f.classList.toggle('old', mins > 3 * 1440);
+    f.classList.toggle('live', mins < 45);
+    return;
+  }
+  const last = Object.values(DATA.shares).reduce((a, sh) => (sh.dates[sh.dates.length - 1] > a ? sh.dates[sh.dates.length - 1] : a), '');
+  const age = last ? Math.floor((Date.now() - Date.parse(last)) / 864e5) : null;
   f.textContent = last ? `Prices to ${new Date(last + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : 'No prices';
   f.title = age !== null && age > 3 ? `The latest price in the data is ${age} days old` : 'Daily closing prices';
   f.classList.toggle('old', age !== null && age > 3);
+}
+function onLive(doc) {
+  if (!applyLive(doc)) { renderFresh(); return; }
+  renderFresh();
+  hCache = { key: '', data: null };
+  lCache = { key: '', data: null };
+  compute();
+  renderAll();
+  if (S.view === 'positions') $('psLive').hidden = false;
+}
+// the chip's minutes count up between updates
+setInterval(() => { if (LIVE) renderFresh(); }, 60000);
+renderFresh();
+// outside Claude on a website: poll data/live.json next to the page (a copy opened from disk can't fetch files)
+if (!(window.claude && typeof window.claude.use === 'function') && /^https?:$/.test(location.protocol)) {
+  const poll = () => fetch('data/live.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then(onLive).catch(() => {});
+  poll();
+  setInterval(poll, 60000);
 }
 
 fromHash();

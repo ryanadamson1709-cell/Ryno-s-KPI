@@ -2,14 +2,18 @@ name: Share Odds - refresh prices and publish
 
 on:
   schedule:
-    # Weekdays at 22:17 UTC: after the US close, using the latest ASX close too.
+    # Full refresh of 10 years of prices, weekdays at 22:17 UTC (after the US close).
     - cron: '17 22 * * 1-5'
+    # Live prices every 15 minutes while markets are open somewhere (Mon-Fri UTC,
+    # plus Sunday evening UTC, when Monday trading starts in New Zealand and Australia).
+    - cron: '*/15 * * * 1-5'
+    - cron: '*/15 21-23 * * 0'
   push:
     branches: [main]
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -20,10 +24,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      FULL: ${{ github.event_name != 'schedule' || github.event.schedule == '17 22 * * 1-5' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
+        if: env.FULL == 'true'
         with:
           node-version: '22'
 
@@ -32,18 +39,34 @@ jobs:
           python-version: '3.12'
 
       - name: Test the engine
+        if: env.FULL == 'true'
         run: node --test test/engine.test.js
 
-      - name: Download latest prices
+      - name: Download 10 years of prices
+        if: env.FULL == 'true'
         # If Yahoo is unreachable the committed data/prices.js is published instead.
         continue-on-error: true
         run: python scripts/fetch_prices.py
+
+      - name: Save the refreshed prices
+        if: env.FULL == 'true' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          git config user.name "share-odds-bot"
+          git config user.email "share-odds-bot@users.noreply.github.com"
+          git add data/prices.js
+          git diff --cached --quiet || (git commit -m "Daily price refresh $(date -u +%Y-%m-%d)" && git push)
+
+      - name: Download live prices
+        continue-on-error: true
+        run: python scripts/live_quotes.py
 
       - name: Assemble site
         run: |
           mkdir -p _site/data
           cp index.html engine.js _site/
           cp data/prices.js _site/data/
+          if [ -f data/live.json ]; then cp data/live.json _site/data/; fi
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -23,6 +23,27 @@ Click a share to see its outcome spread, a chart of how its odds change with
 holding time, and dollar figures for the amount invested. With leverage on, a
 second chart shows how its odds change with leverage.
 
+## Live prices
+
+The odds are learned from daily closing prices, and on top of that the app
+takes the **latest traded price** for every share (Yahoo Finance; some
+exchanges are delayed 15–20 minutes). Each update fills in any days since the
+last full download, re-runs every simulation and shows today's move next to
+each price. The chip in the top bar reads **Live** with the time of the last
+update.
+
+- **On the website (GitHub Pages):** the workflow downloads live prices every
+  15 minutes while markets are open (`scripts/live_quotes.py` writes
+  `data/live.json`) and the open page checks for it every minute. Once a day it
+  also saves the full 10-year history to the repo.
+- **Inside Claude:** the page watches a shared record in its own storage and
+  updates the moment new prices are written there. Claude writes them when
+  asked, or on a schedule if you set one up.
+- **On the My positions tab,** "Use live prices" sets each position's current
+  price to the latest one.
+
+Run `python3 scripts/live_quotes.py` to fetch them by hand.
+
 ## Markets
 
 Switch markets on and off with the **Markets** buttons on the page (US and
