@@ -279,3 +279,30 @@ test('account close-out: distance and simulation agree with the margin rules', (
   assert.equal(stopped.pCall, 0);
   close(stopped.median, -50000 * 0.05 / 10000);
 });
+
+test('co-movement counts how often the second series rose when the first did', () => {
+  const a = [1, 2, 1, 2, 3];
+  const b = [1, 1, 2, 1, 2];
+  const c = E.coMovement(a, b, 1);
+  assert.equal(c.windows, 4);
+  assert.equal(c.aUp, 3);
+  close(c.pUp, 0.5);
+  close(c.pUpIfUp, 1 / 3);
+  close(c.avgIfUp, (0 - 0.5 + 1) / 3);
+  const same = E.coMovement(a, a, 2);
+  close(same.pUpIfUp, 1);
+  close(same.corr, 1);
+  const mirror = E.coMovement(a, a.map((x) => 1 / x), 1);
+  close(mirror.pUpIfUp, 0);
+  close(mirror.corr, -1);
+});
+
+test('packed universe prices rebuild from the last close backwards', () => {
+  // +100 and -50 basis points as little-endian int16: 64 00 ce ff
+  const r = Buffer.from([0x64, 0x00, 0xce, 0xff]).toString('base64');
+  const c = E.unpackCloses(r, 10);
+  assert.equal(c.length, 3);
+  close(c[2], 10);
+  close(c[1], 10 / Math.exp(-0.005));
+  close(c[0], c[1] / Math.exp(0.01));
+});

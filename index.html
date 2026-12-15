@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Share Odds</title>
+<meta name="claude:search" content="Share Odds ranks shares by their chance of making money over a chosen holding period, learned from each share's own price history, and compares each with its market's index fund. Tabs cover a watchlist, a scan of every S&amp;P 500 share with sector odds and the sectors that rise with a share, a portfolio builder, a trade plan, and a check of positions read from screenshots. Laid out like a finance app with ranked odds bars, headline cards and expandable reasoning; also called a stock screener or probability calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
@@ -131,7 +132,7 @@ td{padding:9px 5px;border-bottom:1px solid var(--rule);text-align:right;white-sp
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--panel)}
 tbody tr[aria-selected=true]{background:var(--sel)}
-#tbl:not(.trade) .c-call{display:none}
+.rt:not(.trade) .c-call{display:none}
 .rk{color:var(--muted);width:2em}
 .sym{font-weight:700}
 .tag{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
@@ -288,18 +289,18 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .hist .opt{display:none}
 .pl-form{grid-template-columns:minmax(0,1fr)}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
-#tbl thead{display:none}
-#tbl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
-#tbl.trade tbody tr{grid-template-columns:repeat(5,minmax(0,1fr))}
-#tbl td{border:0;padding:0}
-#tbl .rk{display:none}
-#tbl .rk-m{display:inline;color:var(--muted);font-weight:400;margin-right:6px}
-#tbl .c-share{grid-row:1;grid-column:1/-2;text-align:left}
-#tbl .c-p{grid-row:1;grid-column:-2/-1;align-self:center;width:auto}
-#tbl .c-bar{grid-row:2;grid-column:1/-1;width:auto}
-#tbl td[data-l]{text-align:left;font-size:14px}
-#tbl td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
-#tbl tr.err{display:block}
+.rt thead{display:none}
+.rt tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
+.rt.trade tbody tr{grid-template-columns:repeat(5,minmax(0,1fr))}
+.rt td{border:0;padding:0}
+.rt .rk{display:none}
+.rt .rk-m{display:inline;color:var(--muted);font-weight:400;margin-right:6px}
+.rt .c-share{grid-row:1;grid-column:1/-2;text-align:left}
+.rt .c-p{grid-row:1;grid-column:-2/-1;align-self:center;width:auto}
+.rt .c-bar{grid-row:2;grid-column:1/-1;width:auto}
+.rt td[data-l]{text-align:left;font-size:14px}
+.rt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
+.rt tr.err{display:block}
 #pfTbl thead{display:none}
 #pfTbl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
 #pfTbl td{border:0;padding:0}
@@ -406,7 +407,7 @@ details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
 .reading .tray{opacity:.55}
 @media(max-width:760px){
 body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
 .tabs button{flex-direction:column;gap:2px;font:600 11.5px var(--text);padding:6px 2px;margin:0;border-bottom:0;border-top:3px solid transparent;min-height:56px;position:relative;white-space:normal;line-height:1.15}
 .tabs button[aria-selected=true]{border-bottom:0;border-top-color:var(--lead);color:var(--lead)}
 .tabs svg{width:22px;height:22px}
@@ -423,6 +424,39 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
 .verdict .v-n{font-size:38px}
 }
+
+/* US scan */
+.sc-status{font-size:15px;margin:2px 0 14px;max-width:75ch}
+.sc-status p{margin:0}
+.sc-status b{font-weight:700}
+.pbar{height:6px;background:var(--lead-soft);border-radius:3px;overflow:hidden;margin-top:8px;max-width:420px}
+.pbar i{display:block;height:100%;background:var(--lead);transition:width .2s}
+.sc-ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin:0 0 6px}
+.sc-ctl .lab{font-size:13px;margin-bottom:6px;color:var(--muted)}
+.sc-ctl .search{max-width:240px;min-height:44px}
+.scanning #scRows,.scanning #scSectors,.scanning #scDetail{opacity:.45;transition:opacity .12s}
+#scTbl:not(.trade) .c-call{display:none}
+.srow{display:grid;grid-template-columns:minmax(9em,auto) minmax(0,1fr) 3em minmax(5.5em,auto);gap:10px;align-items:center;width:100%;background:none;border:0;border-radius:6px;padding:6px 4px;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.srow:hover{background:var(--panel)}
+.srow[aria-pressed=true]{background:var(--sel)}
+.srow:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+.srow.head{cursor:default;font-size:12.5px;color:var(--muted);font-weight:600;padding-block:0 4px}
+.srow.head:hover{background:none}
+.srow.head .s-c{white-space:normal;line-height:1.2;font-size:12px}
+.s-n{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-n small{font-weight:400;color:var(--muted);margin-left:5px}
+.s-v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.s-c{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .pb b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink)}
+.mvs .srow{grid-template-columns:minmax(8em,auto) minmax(0,1fr) 3em}
+.mvs .s-c{grid-column:2/-1;text-align:left;margin-top:-4px;white-space:normal}
+.tag.warn{color:var(--hot-ink);border-color:var(--hot)}
+.own{font-size:11.5px;font-weight:600;color:var(--lead);border:1px solid var(--lead);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.mms .srow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3em 4.2em}
+.mms .s-n{white-space:normal}
+.mms .s-n small{display:block;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more{margin-top:8px}
+@media(max-width:640px){.srow{grid-template-columns:minmax(6.5em,auto) minmax(0,1fr) 2.8em 2.4em;gap:8px}.mvs .srow{grid-template-columns:minmax(6.5em,auto) minmax(0,1fr) 2.8em}.mms .srow{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) 2.8em 3em}.sc-ctl .search{max-width:none}}
 </style>
 </head>
 <body>
@@ -490,6 +524,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
   <div class="wrap">
     <div class="tabs" role="tablist" aria-label="View">
       <button type="button" role="tab" id="tabShares" aria-controls="viewShares"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h16M4 18h7"/></svg><span class="tl">Shares</span></button>
+      <button type="button" role="tab" id="tabScan" aria-controls="viewScan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 12.5v-1.5M10.5 12.5V8.5M13 12.5v-2.5"/></svg><span class="tl">US scan</span></button>
       <button type="button" role="tab" id="tabPf" aria-controls="viewPf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span class="tl">Portfolio</span><span class="count" id="pfCount"></span></button>
       <button type="button" role="tab" id="tabPlan" aria-controls="viewPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="tl">Trade plan</span></button>
       <button type="button" role="tab" id="tabPos" aria-controls="viewPos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span class="tl">My positions</span></button>
@@ -506,7 +541,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
         <input type="search" class="search" id="q" placeholder="Filter shares" aria-label="Filter shares">
       </div>
       <div class="scroll">
-        <table id="tbl">
+        <table id="tbl" class="rt">
           <thead><tr>
             <th class="rk">#</th>
             <th class="l"><button data-k="sym">Share</button></th>
@@ -535,6 +570,43 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     </section>
 
     <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <div class="wrap main-grid" id="viewScan" role="tabpanel" aria-labelledby="tabScan" hidden>
+    <section class="board" aria-labelledby="scTitle">
+      <div class="board-head">
+        <div>
+          <h2 id="scTitle">US market scan</h2>
+          <p class="sub" id="scSub">Every share in the S&amp;P 500, ranked by chance of making money with your settings.</p>
+        </div>
+      </div>
+      <div class="sc-status" id="scStatus" aria-live="polite"></div>
+      <div class="sc-ctl" id="scCtl" hidden>
+        <div><span class="lab" id="scTopL">Show</span><div class="seg alt" id="scTop" role="group" aria-labelledby="scTopL"></div></div>
+        <label><span class="lab">Sector</span><select class="search" id="scSector"></select></label>
+        <label><span class="lab">Find a share</span><input type="search" class="search" id="scQ" placeholder="Ticker or name" aria-label="Find a scanned share"></label>
+      </div>
+      <div id="scSectors"></div>
+      <div class="scroll">
+        <table id="scTbl" class="rt">
+          <thead><tr>
+            <th class="rk">#</th>
+            <th class="l"><button data-k="sym">Share</button></th>
+            <th class="l c-bar"><button data-k="p">Chance of profit</button></th>
+            <th></th>
+            <th><button data-k="beat">Beat S&amp;P 500</button></th>
+            <th><button data-k="med">Typical</button></th>
+            <th><button data-k="p5">Bad case</button></th>
+            <th class="c-call"><button data-k="call">Margin call</button></th>
+            <th><button data-k="bt">Past win</button></th>
+          </tr></thead>
+          <tbody id="scRows"></tbody>
+        </table>
+      </div>
+      <p class="note" id="scNote"></p>
+    </section>
+
+    <aside class="detail" id="scDetail" aria-live="polite"></aside>
   </div>
 
   <div class="wrap main-grid" id="viewPf" role="tabpanel" aria-labelledby="tabPf" hidden>
@@ -719,6 +791,8 @@ function examplePositions() {
   return [mk('BHP.AX', 1, 150, 0.93, 1), mk('NVDA', 1, 20, 1.05, 1.52), mk('9984.T', 1, 200, 0.92, 0.0101)].filter(Boolean);
 }
 if (!WEIGHTINGS.some(([w]) => w === S.weighting)) S.weighting = 'equal';
+S.sc = Object.assign({ top: 25, sector: -1, sel: null, sort: 'p', desc: true, focus: null, allMembers: false }, S.sc && typeof S.sc === 'object' ? S.sc : {});
+if (![25, 50, 100, 0].includes(S.sc.top)) S.sc.top = 25;
 if (!S.custom || typeof S.custom !== 'object') S.custom = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -785,6 +859,7 @@ const SORTS = {
 };
 
 function renderTop() {
+  if (S.view === 'scan') { renderScanTop(); return; }
   const ok = byRank.filter((r) => !r.error);
   if (!ok.length) {
     $('finding').textContent = 'No price data yet. Run python scripts/fetch_prices.py to download it.';
@@ -1192,6 +1267,7 @@ function renderAll() {
   renderTop();
   renderTabs();
   if (S.view === 'portfolio') renderPortfolio();
+  else if (S.view === 'scan') renderScan();
   else if (S.view === 'plan') renderPlan();
   else if (S.view === 'positions') renderPositions();
   else { renderTable(); renderDetail(); }
@@ -1204,7 +1280,7 @@ function addButton(sym) {
   return `<button type="button" class="addbtn" data-add="${esc(sym)}" aria-pressed="${inPf}" ${full ? 'disabled' : ''}>${inPf ? '✓ In your portfolio' : full ? 'Portfolio is full (12)' : '+ Add to portfolio'}</button>`;
 }
 function renderTabs() {
-  [['shares', 'tabShares', 'viewShares'], ['portfolio', 'tabPf', 'viewPf'], ['plan', 'tabPlan', 'viewPlan'], ['positions', 'tabPos', 'viewPos']].forEach(([v, tab, view]) => {
+  [['shares', 'tabShares', 'viewShares'], ['scan', 'tabScan', 'viewScan'], ['portfolio', 'tabPf', 'viewPf'], ['plan', 'tabPlan', 'viewPlan'], ['positions', 'tabPos', 'viewPos']].forEach(([v, tab, view]) => {
     $(tab).setAttribute('aria-selected', String(S.view === v));
     $(view).hidden = S.view !== v;
   });
@@ -1213,7 +1289,7 @@ function renderTabs() {
 function setView(v) {
   S.view = v;
   save();
-  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : v === 'plan' ? '#plan' : v === 'positions' ? '#positions' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
+  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : v === 'scan' ? '#scan' : v === 'plan' ? '#plan' : v === 'positions' ? '#positions' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
   renderControls();
   renderAll();
 }
@@ -2153,6 +2229,7 @@ function pick(tr) {
 $('rows').addEventListener('click', (e) => pick(e.target.closest('tr')));
 $('tabShares').addEventListener('click', () => setView('shares'));
 $('tabPf').addEventListener('click', () => setView('portfolio'));
+$('tabScan').addEventListener('click', () => setView('scan'));
 $('tabPlan').addEventListener('click', () => setView('plan'));
 $('tabPos').addEventListener('click', () => setView('positions'));
 $('plSym').addEventListener('change', (e) => setPlan({ sym: e.target.value, entry: null }));
@@ -2184,6 +2261,7 @@ $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key ==
 function fromHash() {
   const h = location.hash.slice(1);
   if (h === 'portfolio') { S.view = 'portfolio'; return true; }
+  if (h === 'scan') { S.view = 'scan'; return true; }
   if (h === 'plan') { S.view = 'plan'; return true; }
   if (h === 'positions') { S.view = 'positions'; return true; }
   const hit = h && Object.keys(DATA.shares).find((s) => slug(s) === h);
@@ -2376,6 +2454,373 @@ function openShare(sym) {
   if (!marketOn(sym)) set({ markets: Object.keys(MARKETS).filter((k) => k === E.marketOf(sym) || S.markets.includes(k)) });
   S.sel = sym; setView('shares'); renderDetail();
 }
+
+/* ---------- US scan: every share in the S&P 500 ----------
+   data/universe.json (scripts/fetch_universe.py) holds 10 years of daily prices for
+   the S&P 500, its 11 sector funds and SPY, all on SPY's trading calendar. It is
+   only fetched when this tab opens. The scan runs the same engine as the Shares tab
+   in small slices so the page stays responsive. */
+const SC_TOPS = [[25, 'Top 25'], [50, 'Top 50'], [100, 'Top 100'], [0, 'All']];
+let UNI = null;
+let uniLoading = null;
+let uniError = '';
+let uniGot = 0;
+let scan = { key: '', list: [], funds: {}, done: 0, running: false, token: 0 };
+const scanKey = () => [UNI ? UNI.updated : '', S.trade, S.lev, S.dir, S.hor, S.lb, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+const secName = (i) => (UNI && UNI.sectors[i] ? UNI.sectors[i].name : '');
+const scProgress = (text, frac) => `<p>${text}</p>${frac === null ? '' : `<div class="pbar"><i style="width:${(Math.min(1, Math.max(0, frac)) * 100).toFixed(1)}%"></i></div>`}`;
+
+function decodeUniverse(d) {
+  const cal = decodeDates(String(d.calendar.start), d.calendar.gaps);
+  const mk = (sym, e) => {
+    if (typeof e.r !== 'string' || !(e.l > 0) || !Number.isInteger(e.o)) return null;
+    const close = Array.from(E.unpackCloses(e.r, e.l));
+    if (e.o + close.length !== cal.length) return null;
+    return { symbol: sym, name: String(e.n || sym).slice(0, 80), close, dates: cal.slice(e.o) };
+  };
+  const sectors = (Array.isArray(d.sectors) ? d.sectors : []).map((s, i) => ({ i, name: String(s.name), gics: String(s.gics || s.name), fund: String(s.fund) }));
+  const funds = {};
+  for (const [sym, e] of Object.entries(d.funds || {})) { const f = mk(sym, e); if (f) funds[sym] = f; }
+  const shares = [];
+  for (const [sym, e] of Object.entries(d.shares || {})) {
+    if (!/^[A-Z0-9][A-Z0-9.\-]{0,9}$/.test(sym) || !sectors[e.s]) continue;
+    const s = mk(sym, e);
+    if (s) shares.push(Object.assign(s, { sector: e.s, industry: String(e.i || '').slice(0, 80) }));
+  }
+  const market = funds[String(d.market)] || funds.SPY;
+  if (!market || !shares.length) throw new Error('the file has no usable prices');
+  return { updated: String(d.updated || ''), source: String(d.source || ''), cal, market, sectors, funds, shares, bySym: new Map(shares.map((s) => [s.symbol, s])), errors: Object.keys(d.errors || {}) };
+}
+
+function loadUniverse() {
+  if (UNI || uniLoading) return;
+  uniError = '';
+  uniGot = 0;
+  uniLoading = (async () => {
+    const res = await fetch('data/universe.json');
+    if (!res.ok) throw new Error(res.status === 404 ? 'missing' : 'HTTP ' + res.status);
+    let text;
+    if (res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      const parts = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        uniGot += value.length;
+        if (S.view === 'scan') $('scStatus').innerHTML = scProgress(`Loading 10 years of prices for the S&amp;P 500… ${(uniGot / 1e6).toFixed(1)} MB`, null);
+      }
+      const all = new Uint8Array(uniGot);
+      let at = 0;
+      for (const p of parts) { all.set(p, at); at += p.length; }
+      text = new TextDecoder().decode(all);
+    } else text = await res.text();
+    UNI = decodeUniverse(JSON.parse(text));
+  })().catch((e) => { uniError = String((e && e.message) || e); }).finally(() => { uniLoading = null; if (S.view === 'scan') renderScan(); });
+}
+
+function runScan() {
+  const key = scanKey();
+  const token = scan.token + 1;
+  scan = { key, list: [], funds: {}, done: 0, running: true, token };
+  const p = params();
+  const bench = UNI.market;
+  const jobs = Object.values(UNI.funds).map((f) => ['f', f]).concat(UNI.shares.map((s) => ['s', s]));
+  let i = 0;
+  const step = () => {
+    if (scan.token !== token) return;          // settings changed: a newer scan took over
+    const t0 = performance.now();
+    while (i < jobs.length && performance.now() - t0 < 40) {
+      const [kind, s] = jobs[i++];
+      const full = E.analyzeShare(s.symbol, s, p, { paths: S.paths, lookbackYears: S.lb, benchmark: s.symbol === bench.symbol ? null : bench });
+      const r = full.error ? full : { symbol: s.symbol, mc: Object.assign({}, full.mc, { outcomes: null }), bt: full.bt, stats: full.stats, benchSymbol: full.benchSymbol, shortHistory: full.shortHistory };
+      r.name = s.name;
+      r.last = s.close[s.close.length - 1];
+      if (kind === 'f') scan.funds[s.symbol] = r;
+      else { r.sector = s.sector; r.industry = s.industry; scan.list.push(r); scan.done++; }
+    }
+    if (i < jobs.length) {
+      if (S.view === 'scan') $('scStatus').innerHTML = scProgress(`Working out the odds for every S&amp;P 500 share… ${scan.done} of ${UNI.shares.length}`, scan.done / UNI.shares.length);
+      setTimeout(step, 0);
+      return;
+    }
+    scan.list = E.rank(scan.list);
+    scan.list.forEach((r, k) => { r.rank = r.error ? null : k + 1; });
+    scan.running = false;
+    if (S.view === 'scan') renderScan();
+  };
+  setTimeout(step, 0);
+}
+
+function renderScan() {
+  const st = $('scStatus');
+  if (!UNI) {
+    $('scCtl').hidden = true;
+    $('scRows').innerHTML = '';
+    $('scSectors').innerHTML = '';
+    $('scNote').textContent = '';
+    $('scDetail').hidden = true;
+    if (uniError) {
+      st.innerHTML = uniError === 'missing'
+        ? 'The S&amp;P 500 prices aren\'t here yet. Ask Claude in the chat to <b>refresh the US scan</b>, or run <code>python scripts/fetch_universe.py</code>.'
+        : location.protocol === 'file:'
+          ? 'The scan loads its prices from a data file, which browsers block on pages opened straight from disk. Open the page through a web server, GitHub Pages or Claude.'
+          : `Couldn't load the S&amp;P 500 prices (${esc(uniError)}). <button type="button" class="ghost" id="scRetry" style="min-height:40px;margin-left:6px">Try again</button>`;
+      return;
+    }
+    st.innerHTML = scProgress('Loading 10 years of prices for the S&amp;P 500…', null);
+    loadUniverse();
+    return;
+  }
+  $('scCtl').hidden = false;
+  $('scDetail').hidden = false;
+  if (scan.key !== scanKey()) runScan();
+  const busy = scan.running;
+  $('viewScan').classList.toggle('scanning', busy);
+  if (busy) {
+    renderScanTop();
+    st.innerHTML = scProgress(`Working out the odds for every S&amp;P 500 share… ${scan.done} of ${UNI.shares.length}`, scan.done / UNI.shares.length);
+    return;
+  }
+  renderScanBoard();
+  renderScanDetail();
+}
+
+function renderScanTop() {
+  const done = UNI && !scan.running && scan.key === scanKey();
+  const all = done ? scan.list.filter((r) => !r.error) : [];
+  if (!all.length) { $('finding').textContent = 'Scanning every share in the S&P 500 with your settings…'; $('figs').innerHTML = ''; return; }
+  const best = all[0];
+  const lead = S.trade ? `At ${modeTxt().replace('held for', 'over')}` : `Held for ${HOR[S.hor][1]}`;
+  $('finding').textContent = `${lead}, ${best.symbol} has the best odds in the S&P 500: it made money in ${prob(best.mc.pProfit)} of simulated paths and beat the index in ${prob(best.mc.pBeat)}.`;
+  $('figs').innerHTML = [
+    [`${all.filter((r) => r.mc.pProfit > 0.5).length} of ${all.length}`, 'more likely to make money than not'],
+    [`${all.filter((r) => r.mc.pBeat > 0.5).length} of ${all.length}`, 'more likely than not to beat the S&P 500'],
+    [prob(all.reduce((a, r) => a + r.mc.pProfit, 0) / all.length), 'average chance of profit'],
+  ].map(([v, l]) => `<div><div class="fig-n">${esc(v)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
+}
+
+function renderScanBoard() {
+  renderScanTop();
+  const all = scan.list.filter((r) => !r.error);
+  const n = all.length;
+  const topN = S.sc.top || n;
+  const trading = tradingOn();
+  // the finding: how many make money, and which sectors the best ones come from
+  const winners = all.filter((r) => r.mc.pProfit > 0.5).length;
+  const counts = UNI.sectors.map(() => 0);
+  all.slice(0, topN).forEach((r) => { counts[r.sector]++; });
+  const lead = counts.map((c, i) => [c, i]).filter(([c]) => c > 0).sort((a, b) => b[0] - a[0]).slice(0, 2);
+  const leadTxt = topN < n && lead.length ? ` The top ${topN} come mostly from ${lead.map(([c, i]) => `${esc(secName(i).toLowerCase())} (${c})`).join(' and ')}.` : '';
+  $('scStatus').innerHTML = `<p><b>${winners} of ${n}</b> S&amp;P 500 shares made money in most simulated paths, ${esc(modeTxt().charAt(0).toLowerCase() + modeTxt().slice(1))}.${leadTxt}</p>`;
+  $('scSub').textContent = `Every share in the S&P 500, ranked by chance of making money. ${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns after trading costs; Beat S&P 500 compares each share with buying the SPY fund instead.`;
+  seg($('scTop'), SC_TOPS, S.sc.top, (v) => { S.sc.top = +v; save(); renderScanBoard(); });
+  const sel = $('scSector');
+  sel.innerHTML = `<option value="-1">All sectors (${n})</option>` + UNI.sectors.map((s) => `<option value="${s.i}">${esc(s.name)} (${all.filter((r) => r.sector === s.i).length})</option>`).join('');
+  sel.value = String(S.sc.sector);
+
+  // sector odds, from each sector's own fund, held the same way
+  const secRows = UNI.sectors.map((s) => ({ s, r: scan.funds[s.fund] })).filter((x) => x.r && !x.r.error).sort((a, b) => b.r.mc.pProfit - a.r.mc.pProfit);
+  const mkt = scan.funds[UNI.market.symbol];
+  const best = secRows[0];
+  const secBody = `<p class="h4-sub">Each sector's chance of making money comes from its SPDR sector fund (XLK for technology, XLE for energy…), with the same settings. The last column counts its shares in your list. Pick a sector to list its shares.</p>
+    <div class="srow head" aria-hidden="true"><span>Sector</span><span>Chance of profit</span><span></span><span class="s-c">${topN < n ? `Top ${topN}` : 'All'}</span></div>
+    ${secRows.map(({ s, r }) => `<button type="button" class="srow" data-sec="${s.i}" aria-pressed="${S.sc.sector === s.i}"><span class="s-n">${esc(s.name)}<small>${esc(s.fund)}</small></span><span class="pb"><i style="width:${(r.mc.pProfit * 100).toFixed(1)}%"></i><b style="left:50%"></b></span><span class="s-v">${prob(r.mc.pProfit)}</span><span class="s-c">${counts[s.i]}</span></button>`).join('')}
+    ${mkt && !mkt.error ? `<p class="small">The whole S&amp;P 500 (SPY): ${prob(mkt.mc.pProfit)} chance of profit, typical result ${sp(mkt.mc.median)}.</p>` : ''}`;
+  $('scSectors').innerHTML = why('sc-sec', 'Sector odds', secBody, { open: true, note: best ? `best: ${esc(best.s.name.toLowerCase())} ${prob(best.r.mc.pProfit)}` : '' });
+
+  // the ranked table
+  const q = ($('scQ').value || '').trim().toLowerCase();
+  const key = SORTS[S.sc.sort] && (S.sc.sort !== 'call' || trading) ? S.sc.sort : 'p';
+  const dir = S.sc.desc ? -1 : 1;
+  let rows = all.filter((r) => (S.sc.sector < 0 || r.sector === S.sc.sector) && (!q || r.symbol.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+  rows.sort((a, b) => { const x = SORTS[key](a), y = SORTS[key](b); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.rank - b.rank; });
+  const matched = rows.length;
+  if (S.sc.top && !q) rows = rows.slice(0, S.sc.top);
+  $('scTbl').classList.toggle('trade', trading);
+  document.querySelectorAll('#scTbl th').forEach((th) => {
+    const b = th.querySelector('button');
+    if (b && b.dataset.k === key) th.setAttribute('aria-sort', S.sc.desc ? 'descending' : 'ascending');
+    else th.removeAttribute('aria-sort');
+  });
+  $('scRows').innerHTML = rows.map((r) => {
+    const m = r.mc;
+    return `<tr data-s="${esc(r.symbol)}" aria-selected="${r.symbol === S.sc.sel}" tabindex="0">
+      <td class="rk">${r.rank}</td>
+      <td class="l c-share"><span class="rk-m">${r.rank}</span><span class="sym">${esc(r.symbol)}</span><span class="tag">${esc(secName(r.sector))}</span>${shortYrs(r) ? `<span class="tag warn" title="Only ${shortYrs(r)} years of prices">${shortYrs(r)} yrs</span>` : ''}<span class="nm">${esc(r.name)}</span></td>
+      <td class="c-bar" aria-hidden="true"><div class="bar"><i style="width:${(m.pProfit * 100).toFixed(1)}%"></i><b></b></div></td>
+      <td class="c-p">${prob(m.pProfit)}</td>
+      <td class="c-beat" data-l="Beat S&amp;P 500">${prob(m.pBeat)}</td>
+      <td class="c-med${m.median < 0 ? ' neg' : ''}" data-l="Typical">${sp(m.median)}</td>
+      <td class="c-p5${m.p5 < 0 ? ' neg' : ''}" data-l="Bad case">${sp(m.p5, 0)}</td>
+      <td class="c-call${m.pCall >= 0.1 ? ' risk' : ''}" data-l="Margin call">${prob(m.pCall)}</td>
+      <td class="c-bt" data-l="Past win">${r.bt ? prob(r.bt.pProfit) : '–'}</td></tr>`;
+  }).join('') || `<tr class="err"><td colspan="9">No S&amp;P 500 share matches "${esc(q)}".</td></tr>`;
+  const where = S.sc.sector >= 0 ? ` in ${secName(S.sc.sector).toLowerCase()}` : '';
+  $('scNote').textContent = `Showing ${rows.length} of ${matched} shares${where}, # is the rank among all ${n}. Prices: Yahoo Finance daily closes to ${UNI.cal[UNI.cal.length - 1]}, members and sectors from the open S&P 500 list on GitHub.`
+    + (UNI.errors.length ? ` Left out (under a year of prices): ${UNI.errors.join(', ')}.` : '') + ' These are frequencies from past prices, not forecasts.';
+}
+
+/* last `keep` closes of a series; every series ends on the same last day, so tails line up */
+const tailOf = (close, keep) => close.slice(Math.max(0, close.length - keep));
+const pairTails = (a, b, keep) => { const n = Math.min(a.length, b.length, keep); return [a.slice(a.length - n), b.slice(b.length - n)]; };
+let coCache = { key: '', moves: null };
+/* years of prices behind a result, when that is under 3 and shorter than "Learn from" */
+const shortYrs = (r) => (r.stats && r.stats.years < Math.min(3, S.lb * 0.95) ? r.stats.years.toFixed(1) : '');
+
+function renderScanDetail() {
+  const el = $('scDetail');
+  const ok = scan.list.filter((r) => !r.error);
+  if (!ok.length) { el.innerHTML = '<div class="empty">No shares to show.</div>'; return; }
+  let r = ok.find((x) => x.symbol === S.sc.sel);
+  if (!r) { r = ok[0]; S.sc.sel = r.symbol; S.sc.focus = null; }
+  const s = UNI.bySym.get(r.symbol);
+  const m = r.mc;
+  const H = HOR[S.hor][0];
+  const keep = Math.round(S.lb * 252) + 1;
+  const trading = tradingOn();
+  const sym = esc(r.symbol);
+
+  // how each sector fund did over the windows in which this share rose
+  const ckey = [UNI.updated, r.symbol, H, S.lb].join('|');
+  if (coCache.key !== ckey) {
+    const a = tailOf(s.close, keep);
+    const moves = UNI.sectors.map((sec) => {
+      const f = UNI.funds[sec.fund];
+      if (!f) return null;
+      const [x, y] = pairTails(a, f.close, keep);
+      return Object.assign({ sec }, E.coMovement(x, y, H));
+    }).filter((c) => c && c.aUp > 0);
+    moves.sort((p, q) => q.pUpIfUp - p.pUpIfUp || q.avgIfUp - p.avgIfUp);
+    const [x, y] = pairTails(a, UNI.market.close, keep);
+    coCache = { key: ckey, moves, market: E.coMovement(x, y, H) };
+  }
+  const moves = coCache.moves;
+  const since = s.dates[Math.max(0, s.dates.length - keep)].slice(0, 4);
+  const top = moves[0], low = moves[moves.length - 1];
+  const upShare = top ? top.aUp / top.windows : NaN;
+  const per = HOR[S.hor][2];
+  const histDays = Math.min(keep, s.close.length);
+  const sepPeriods = Math.floor((histDays - 1) / H);
+  const histYrs = (histDays / 252).toFixed(histDays < 756 ? 1 : 0);
+  const mvRows = moves.map((c) => `<button type="button" class="srow" data-focus="${c.sec.i}" aria-pressed="${(S.sc.focus ?? s.sector) === c.sec.i}">
+      <span class="s-n">${esc(c.sec.name)}${c.sec.i === s.sector ? '<span class="own">its sector</span>' : ''}</span>
+      <span class="pb"><i style="width:${(c.pUpIfUp * 100).toFixed(1)}%"></i><b style="left:${(c.pUp * 100).toFixed(1)}%"></b></span>
+      <span class="s-v">${prob(c.pUpIfUp)}</span>
+      <span class="s-c">usually ${prob(c.pUp)} · ${sp(c.avgIfUp)} on average</span></button>`).join('');
+  const mvInsight = top ? `In the ${per} periods since ${since} when ${sym} rose (${prob(upShare)} of them), ${esc(top.sec.name.toLowerCase())} rose too ${prob(top.pUpIfUp)} of the time, against ${prob(top.pUp)} in all periods.`
+    + (low && low !== top ? ` ${esc(low.sec.name)} followed it least: ${prob(low.pUpIfUp)}, against ${prob(low.pUp)} usually.` : '') : '';
+  const mvBody = `<p class="h4-sub">Bar: how often each sector fund rose in the ${per} periods when ${sym} rose. Line and "usually": how often it rose in all periods. Then its average change when ${sym} rose.</p>
+    <div class="mvs">${mvRows}</div>
+    <p class="insight">${mvInsight}</p>
+    <p class="small">Rising together isn't cause and effect: a share and its sector mostly rise together because the same news moves both. ${top && sepPeriods < 5 ? `${sym}'s ${histYrs} years of prices hold only ${sepPeriods || 'no'} ${per} period${sepPeriods === 1 ? '' : 's'} that don't overlap, so treat these as thin evidence.` : ''}</p>`;
+
+  // the shares in the focused sector, with their own odds and how they moved with this share
+  const focus = S.sc.focus ?? s.sector;
+  const fsec = UNI.sectors[focus];
+  const members = ok.filter((x) => x.sector === focus && x.symbol !== r.symbol);
+  const a = tailOf(s.close, keep);
+  const mem = members.map((x) => {
+    const [p, q] = pairTails(a, UNI.bySym.get(x.symbol).close, keep);
+    return { r: x, c: E.coMovement(p, q, H) };
+  });
+  const shownMem = S.sc.allMembers ? mem : mem.slice(0, 12);
+  const memRows = shownMem.map(({ r: x, c }) => `<button type="button" class="srow" data-pick="${esc(x.symbol)}">
+      <span class="s-n">${esc(x.symbol)}<small>${esc(x.name)}</small></span>
+      <span class="pb"><i style="width:${(x.mc.pProfit * 100).toFixed(1)}%"></i><b style="left:50%"></b></span>
+      <span class="s-v">${prob(x.mc.pProfit)}</span>
+      <span class="s-c">${prob(c.pUpIfUp)}</span></button>`).join('');
+  const memBody = `<p class="h4-sub">Ranked by their own chance of making money. The last column is how often each one rose in the ${per} periods when ${sym} rose.</p>
+    <div class="mms"><div class="srow head" aria-hidden="true"><span>Share</span><span>Chance of profit</span><span></span><span class="s-c">Rose with ${sym}</span></div>${memRows}</div>
+    ${mem.length > 12 ? `<button type="button" class="ghost more" data-allmem="1" style="min-height:40px">${S.sc.allMembers ? 'Show the top 12' : `Show all ${mem.length}`}</button>` : ''}`;
+
+  const real = r.bt ? ` and in ${prob(r.bt.pProfit)} of real ${per} periods since ${since}` : '';
+  const why1 = `<p>${trading ? `At ${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} for ${HOR[S.hor][1]}, ${sym} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}. It beat simply buying the S&amp;P 500 fund in ${prob(m.pBeat)}.</p>
+    <ul class="bul">
+      <li>The same engine as the Shares tab, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''} of daily closes, adjusted for dividends and splits.</li>
+      <li>Sector membership is the official GICS sector from the S&amp;P 500 list; sector odds come from the matching SPDR sector fund.</li>
+      <li>Prices are rounded to 0.01% a day to keep the file small, which moves results by well under a percentage point.</li>
+      <li>These are frequencies from past prices, not a forecast.</li>
+    </ul>`;
+  el.innerHTML = `
+    <div class="d-top"><h3>${sym}</h3><span class="d-px">USD ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
+      <p class="d-name">${esc(r.name)} · ${esc(secName(r.sector))}${r.industry ? ', ' + esc(r.industry) : ''} · rank ${r.rank} of ${ok.length}</p></div>
+    <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
+      <div class="v-t"><b>chance of making money</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}. Beat the S&amp;P 500 in ${prob(m.pBeat)}.</div></div>
+    <div class="kpis">
+      ${kpi(sp(m.median), 'typical result', m.median < 0 ? 'neg' : '')}
+      ${kpi(sp(m.p5, 0), 'bad case, 1 in 20', m.p5 < 0 ? 'neg' : '')}
+      ${trading ? kpi(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : kpi(r.bt ? prob(r.bt.pProfit) : '–', `made money in real ${per} periods`)}
+    </div>
+    ${shortYrs(r) ? `<div class="alertbox">Only <b>${shortYrs(r)} years</b> of prices: ${sym} listed recently, so these odds lean on one short stretch of its history.</div>` : ''}
+    <div class="actions"><button type="button" class="addbtn" data-scopen="${sym}">Full analysis, charts and trade plan</button></div>
+    <div class="whys">
+    ${why('sc-move', `When ${sym} rises, these sectors rise too`, mvBody, { open: true, note: top ? `${esc(top.sec.name.toLowerCase())} ${prob(top.pUpIfUp)}` : '' })}
+    ${fsec ? why('sc-mem', `Shares in ${esc(fsec.name.toLowerCase())}`, memBody, { open: true, note: `${members.length + (focus === s.sector ? 1 : 0)} in the S&amp;P 500` }) : ''}
+    ${cxUsable() ? why('sc-co', 'Company and fundamentals', companyHTML(r.symbol, r), { note: `from ${esc(CX.provider.server)}` }) : ''}
+    ${why('sc-why', 'Why these odds', why1, { note: r.bt ? `past win ${prob(r.bt.pProfit)}` : '' })}
+    </div>`;
+}
+
+function scPick(sym, keepFocus) {
+  if (!sym || !UNI || !UNI.bySym.has(sym)) return;
+  S.sc.sel = sym;
+  if (!keepFocus) S.sc.focus = null;
+  save();
+  document.querySelectorAll('#scRows tr').forEach((row) => row.setAttribute('aria-selected', String(row.dataset.s === sym)));
+  renderScanDetail();
+  if (window.innerWidth <= 1180) $('scDetail').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+/* opens a scanned share in the Shares tab, where it joins your added stocks (kept in this browser) */
+function openScanShare(sym) {
+  const s = UNI && UNI.bySym.get(sym);
+  if (!s) return;
+  const ysym = sym.replace(/\./g, '-');      // BRK.B is BRK-B at Yahoo and everywhere else in the app
+  if (!DATA.shares[ysym]) {
+    const enc = encodeDates(s.dates);
+    const doc = { symbol: ysym, name: s.name, currency: 'USD', exchange: 'S&P 500', type: 'stock', source: 'yahoo', start: enc.start, gaps: enc.gaps, close: s.close.map((x) => +x.toPrecision(6)) };
+    pendingAdd = ysym;
+    LOCAL_STOCKS = LOCAL_STOCKS.filter((d) => d.symbol !== ysym).concat(doc);
+    saveLocalStocks();
+    refreshExtra();
+  }
+  openShare(ysym);
+  window.scrollTo({ top: 0 });
+}
+
+$('scRows').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (tr && tr.dataset.s) scPick(tr.dataset.s); });
+$('scRows').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const tr = e.target.closest('tr'); if (tr && tr.dataset.s) { e.preventDefault(); scPick(tr.dataset.s); } } });
+document.querySelector('#scTbl thead').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-k]');
+  if (!b) return;
+  const k = b.dataset.k;
+  if (k === S.sc.sort) S.sc.desc = !S.sc.desc;
+  else { S.sc.sort = k; S.sc.desc = k !== 'sym' && k !== 'call'; }
+  save();
+  renderScanBoard();
+});
+$('scSector').addEventListener('change', (e) => { S.sc.sector = +e.target.value; save(); renderScanBoard(); });
+$('scQ').addEventListener('input', () => { if (!scan.running && UNI) renderScanBoard(); });
+$('scSectors').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sec]');
+  if (!b) return;
+  const i = +b.dataset.sec;
+  S.sc.sector = S.sc.sector === i ? -1 : i;
+  save();
+  renderScanBoard();
+});
+$('scStatus').addEventListener('click', (e) => { if (e.target.closest('#scRetry')) { uniError = ''; renderScan(); } });
+$('scDetail').addEventListener('click', (e) => {
+  const f = e.target.closest('[data-focus]');
+  if (f) { S.sc.focus = +f.dataset.focus; S.sc.allMembers = false; save(); renderScanDetail(); return; }
+  const p = e.target.closest('[data-pick]');
+  if (p) { scPick(p.dataset.pick, true); return; }
+  if (e.target.closest('[data-allmem]')) { S.sc.allMembers = !S.sc.allMembers; save(); renderScanDetail(); return; }
+  const o = e.target.closest('[data-scopen]');
+  if (o) openScanShare(o.dataset.scopen);
+});
+
 /* a progress line that also says when a request is queued behind the plan's per-minute limit */
 function cxProgress(text) {
   const ms = CX ? CX.waitingMs : 0;
@@ -2522,12 +2967,18 @@ function cxSoonRefresh() { clearTimeout(cxSoon); cxSoon = setTimeout(() => cxRef
 async function loadDetails(sym) {
   if (!cxUsable() || (DETAILS[sym] && (DETAILS[sym].loading || Date.now() - DETAILS[sym].at < 6 * 3600000))) return;
   DETAILS[sym] = { loading: true, at: Date.now() };
-  renderDetail();
+  const redraw = () => { if (S.view === 'scan') renderScanDetail(); else renderDetail(); };
+  redraw();
   try { DETAILS[sym] = { data: await CX.details(sym), at: Date.now() }; } catch (e) { DETAILS[sym] = { error: e, at: Date.now() }; }
-  renderDetail();
+  redraw();
   renderSources();
 }
-document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.matches && d.matches('details[data-k="sh-co"]') && d.open && S.sel) loadDetails(S.sel); }, true);
+document.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!d || !d.matches || !d.open) return;
+  if (d.matches('details[data-k="sh-co"]') && S.sel) loadDetails(S.sel);
+  if (d.matches('details[data-k="sc-co"]') && S.sc.sel) loadDetails(S.sc.sel);
+}, true);
 if (CXS.state === 'checking') {
   window.claude.use('mcp').then(async (mcp) => {
     if (!mcp || !window.ShareOddsConnectors) { CXS = { state: 'unavailable' }; renderSources(); return; }
@@ -2537,7 +2988,7 @@ if (CXS.state === 'checking') {
       onWait: (ms) => {
         const m = $('asMsg');
         if (ms > 0 && m && /^(Searching|Downloading)/.test(m.textContent)) m.textContent = m.textContent.replace(/(…).*$/, `$1 waiting about ${Math.ceil(ms / 1000)} s for ${CX.provider.server}'s per-minute limit.`);
-        const co = document.querySelector('#detail details[data-k="sh-co"] .co-p');
+        const co = document.querySelector('#detail details[data-k="sh-co"] .co-p, #scDetail details[data-k="sc-co"] .co-p');
         if (ms > 0 && co && co.textContent === 'Loading…') co.textContent = `Loading… waiting about ${Math.ceil(ms / 1000)} s for ${CX.provider.server}'s per-minute limit.`;
       },
     });

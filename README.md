@@ -64,6 +64,43 @@ prices refresh on their own, and each share gets a "Company and fundamentals"
 section. See [CONNECTORS.md](CONNECTORS.md), which also explains how to add
 another provider.
 
+## US scan (the whole S&P 500)
+
+The **US scan** tab runs the same odds for every share in the S&P 500 (about
+500) and ranks them. Show the top 25, 50, 100 or all of them, filter by
+sector, and sort by any column. It uses your settings: hold period, years to
+learn from, and leverage if it's on. A full scan takes a few seconds in the
+browser.
+
+- **Sector odds**: each of the 11 sectors' own chance of making money, from
+  its SPDR sector fund (XLK technology, XLF financials, XLE energy...), and how
+  many of its shares made your list. Pick one to list only its shares.
+- **When a share rises, these sectors rise too**: open a share to see, for
+  every sector fund, how often it rose in the holding periods when that share
+  rose, against how often it rose in general, and its average change in those
+  periods. This is moving together, not cause and effect.
+- **Shares in that sector**: the share's own sector (or any sector you pick
+  above), ranked by chance of profit, with how often each rose when the chosen
+  share did.
+- **Full analysis** opens the share in the Shares tab, with charts, portfolio
+  and trade plan. With Twelve Data connected, the scan also shows each
+  share's company facts.
+
+Prices come from `scripts/fetch_universe.py`: 10 years of Yahoo Finance daily
+closes for every member, its sector fund and SPY, with members and GICS
+sectors from the open [datasets/s-and-p-500-companies](https://github.com/datasets/s-and-p-500-companies)
+list. The file, `data/universe.json` (about 3.4 MB), stores daily returns
+rounded to 0.01%, and is only loaded when the tab opens. It isn't committed:
+the workflow rebuilds it each weekday for the website, and inside Claude you
+ask "refresh the US scan". Shares listed for under a year are left out; those
+with under 3 years of prices are marked, since their odds lean on one short
+stretch.
+
+Why not Twelve Data for the scan? Its free plan allows 800 requests a day,
+8 a minute, so a 500-share download would take over an hour and most of a
+day's allowance. Yahoo has no such limit; Twelve Data stays for live prices and
+company facts on the shares you open.
+
 ## Markets
 
 Switch markets on and off with the **Markets** buttons on the page (US and
@@ -183,11 +220,13 @@ account, of a margin close-out) and three key numbers. The reasoning, full
 tables and extra charts sit in sections you can expand ("Why these odds",
 "Holding longer", "All the numbers" and so on), and stay open while you change
 settings. "Hold for" is always at the top; everything else is behind
-**Adjust**. On a phone the four views sit in a tab bar at the bottom.
+**Adjust**. On a phone the five views sit in a tab bar at the bottom.
 
 ## Use it
 
-**In a browser**: open `index.html`. It works straight from disk, no server needed.
+**In a browser**: open `index.html`. It works straight from disk, no server needed,
+except the US scan, which loads a data file: for that, run
+`python3 -m http.server` in the folder and open http://localhost:8000.
 
 **As a website that updates itself**: in the repo's
 **Settings → Pages**, set **Source** to **GitHub Actions**. Once this code is on
@@ -232,6 +271,7 @@ figures with `npm run study`.
 - `connectors.js`: market-data connectors (Twelve Data), see CONNECTORS.md
 - `cli.js`: terminal ranking
 - `scripts/fetch_prices.py`: price downloader (Python standard library only)
+- `scripts/fetch_universe.py`: S&P 500 downloader for the US scan (writes `data/universe.json`)
 - `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)
-- `test/engine.test.js`: tests, run with `npm test`
+- `test/engine.test.js`, `test/connectors.test.js`: tests, run with `npm test`
 - `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures)

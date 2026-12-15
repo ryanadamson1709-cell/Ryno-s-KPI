@@ -57,6 +57,29 @@ jobs:
           git add data/prices.js
           git diff --cached --quiet || (git commit -m "Daily price refresh $(date -u +%Y-%m-%d)" && git push)
 
+      - name: Download the S&P 500 for the US scan
+        if: env.FULL == 'true'
+        continue-on-error: true
+        run: python scripts/fetch_universe.py
+
+      # The 3 MB scan file isn't committed; the 15-minute runs reuse the day's copy.
+      - name: Keep the S&P 500 file for later runs
+        if: env.FULL == 'true' && hashFiles('data/universe.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: data/universe.json
+          key: universe-${{ github.run_id }}
+
+      - name: Reuse the latest S&P 500 file
+        if: env.FULL != 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: data/universe.json
+          key: universe-latest
+          restore-keys: universe-
+
       - name: Download live prices
         continue-on-error: true
         run: python scripts/live_quotes.py
@@ -67,6 +90,7 @@ jobs:
           cp index.html engine.js connectors.js _site/
           cp data/prices.js _site/data/
           if [ -f data/live.json ]; then cp data/live.json _site/data/; fi
+          if [ -f data/universe.json ]; then cp data/universe.json _site/data/; fi
 
       - uses: actions/upload-pages-artifact@v3
         with:

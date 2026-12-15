@@ -389,6 +389,67 @@
     });
   }
 
+  /* Correlation of two equal-length series of returns (0 when either is flat). */
+  function correlation(a, b) {
+    const n = Math.min(a.length, b.length);
+    if (n < 3) return 0;
+    let ma = 0, mb = 0;
+    for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    let sab = 0, saa = 0, sbb = 0;
+    for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; }
+    return saa && sbb ? sab / Math.sqrt(saa * sbb) : 0;
+  }
+
+  /*
+   * Rebuilds closing prices from the packed form scripts/fetch_universe.py writes:
+   * `r` is base64 of little-endian 16-bit daily log returns in basis points,
+   * `last` the final close. Returns closes from the first day to the last.
+   */
+  function unpackCloses(r, last) {
+    const bin = atob(r);
+    const n = bin.length >> 1;
+    const closes = new Float64Array(n + 1);
+    closes[n] = last;
+    for (let i = n - 1; i >= 0; i--) {
+      let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+      if (v >= 0x8000) v -= 0x10000;
+      closes[i] = closes[i + 1] / Math.exp(v / 10000);
+    }
+    return closes;
+  }
+
+  /*
+   * How `b` (a sector fund, another share) behaved when `a` (a share) rose.
+   * `a` and `b` are closes on the same days. Every H-day window in the history
+   * is one observation (windows overlap, as in the backtest).
+   *   pUp      share of windows in which b rose
+   *   pUpIfUp  share of the windows where a rose in which b rose too
+   *   avgIfUp  b's average change over the windows where a rose
+   *   corr     correlation of daily log returns
+   * This measures moving together, not cause: both usually respond to the same news.
+   */
+  function coMovement(a, b, H) {
+    const n = Math.min(a.length, b.length);
+    const out = { windows: 0, aUp: 0, pUp: NaN, pUpIfUp: NaN, avgIfUp: NaN, corr: 0, independent: Math.floor((n - 1) / H) };
+    if (n - H < 1) return out;
+    let up = 0, aUp = 0, both = 0, sumIfUp = 0;
+    for (let s = 0; s + H < n; s++) {
+      const ra = a[s + H] / a[s] - 1;
+      const rb = b[s + H] / b[s] - 1;
+      if (rb > 0) up++;
+      if (ra > 0) { aUp++; sumIfUp += rb; if (rb > 0) both++; }
+    }
+    const w = n - H;
+    out.windows = w;
+    out.aUp = aUp;
+    out.pUp = up / w;
+    out.pUpIfUp = aUp ? both / aUp : NaN;
+    out.avgIfUp = aUp ? sumIfUp / aUp : NaN;
+    out.corr = correlation(logReturns(a.slice(0, n)), logReturns(b.slice(0, n)));
+    return out;
+  }
+
   /*
    * Monte Carlo for a buy-and-hold mix: every holding uses the same sampled days,
    * so they rise and fall together as they really did. `weights` sum to 1.
@@ -889,6 +950,9 @@
     quantile,
     alignMany,
     correlationMatrix,
+    correlation,
+    coMovement,
+    unpackCloses,
     simulatePortfolio,
     backtestPortfolio,
     analyzePortfolio,

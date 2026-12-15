@@ -7,6 +7,7 @@
     "test": "node --test test/engine.test.js test/connectors.test.js",
     "rank": "node cli.js",
     "fetch": "python3 scripts/fetch_prices.py",
+    "fetch:scan": "python3 scripts/fetch_universe.py",
     "study": "node research/leverage_study.js"
   }
 }
