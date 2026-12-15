@@ -4,10 +4,13 @@
   "description": "Ranks shares by their chance of making money, with adjustable leverage.",
   "private": true,
   "scripts": {
-    "test": "node --test test/engine.test.js test/connectors.test.js",
+    "test": "node --test test/engine.test.js test/connectors.test.js test/bot.test.js",
     "rank": "node cli.js",
     "fetch": "python3 scripts/fetch_prices.py",
     "fetch:scan": "python3 scripts/fetch_universe.py",
-    "study": "node research/leverage_study.js"
+    "study": "node research/leverage_study.js",
+    "bot": "node bot/run.js",
+    "bot:loop": "node bot/run.js loop",
+    "bot:kill": "node bot/run.js kill"
   }
 }

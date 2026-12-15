@@ -101,6 +101,24 @@ Why not Twelve Data for the scan? Its free plan allows 800 requests a day,
 day's allowance. Yahoo has no such limit; Twelve Data stays for live prices and
 company facts on the shares you open.
 
+## Trading bot (Alpaca, runs on your computer)
+
+`bot/` holds a trading bot for US shares at Alpaca. It uses the same engine and S&P 500
+data as the US scan:
+- Once a day, near the close, it re-checks what it holds and ranks the S&P 500.
+- It picks a balanced set and puts each trade through a risk gate built from your limits
+  (`bot/limits.json`).
+- It asks you, then buys with the stop loss and take profit attached at Alpaca.
+- Every 15 minutes while the market is open, it watches the open trades.
+
+It starts on a paper account. It has a kill switch (`npm run bot:kill`) and a weekly
+report of how its odds held up. Set-up and every setting: [bot/README.md](bot/README.md).
+
+```
+npm run bot -- scan        # today's picks, places nothing (no keys needed)
+npm run bot:loop           # run it
+```
+
 ## Markets
 
 Switch markets on and off with the **Markets** buttons on the page (US and
@@ -273,5 +291,6 @@ figures with `npm run study`.
 - `scripts/fetch_prices.py`: price downloader (Python standard library only)
 - `scripts/fetch_universe.py`: S&P 500 downloader for the US scan (writes `data/universe.json`)
 - `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)
-- `test/engine.test.js`, `test/connectors.test.js`: tests, run with `npm test`
+- `bot/`: the Alpaca trading bot (see `bot/README.md`)
+- `test/engine.test.js`, `test/connectors.test.js`, `test/bot.test.js`: tests, run with `npm test`
 - `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures)

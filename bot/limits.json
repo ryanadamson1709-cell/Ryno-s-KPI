@@ -1,0 +1,41 @@
+{
+  "_about": "Your limits. The bot reads this file and never changes it. Percentages are written as percent: 5 means 5%. Every setting is explained in bot/README.md.",
+
+  "account": "paper",
+  "approval": "ask",
+
+  "hold": "3m",
+  "learnFromYears": 10,
+  "minChancePct": 60,
+  "minBeatPct": 50,
+  "minYearsOfPrices": 3,
+  "minPrice": 5,
+  "exclude": [],
+
+  "maxPositions": 8,
+  "maxNewPerDay": 3,
+  "maxPerSector": 2,
+  "maxCorrelation": 0.8,
+  "maxPerTradePct": 5,
+  "maxInvestedPct": 60,
+  "leverage": 1,
+  "maxMarginCallPct": 5,
+
+  "stopLossPct": 15,
+  "takeProfitPct": 25,
+  "trailingPct": 0,
+  "exitIfChanceBelowPct": 45,
+
+  "maxDailyLossPct": 3,
+  "haltIfDownPct": 15,
+
+  "decideMinutesBeforeClose": 30,
+  "watchEveryMinutes": 15,
+  "entrySlippagePct": 0.3,
+  "entryTimeoutMinutes": 30,
+  "maxPriceMovePct": 2,
+  "costPerSidePct": 0.05,
+  "financeRatePct": 7,
+  "paths": 2000,
+  "dataFeed": "iex"
+}
