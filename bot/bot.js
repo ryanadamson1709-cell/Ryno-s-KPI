@@ -12,6 +12,7 @@
 const O = require('./orders');
 const R = require('./risk');
 const S = require('./strategy');
+const P = require('./portfolio');
 const { etDay } = require('./config');
 
 const pct = (x) => (x * 100).toFixed(0) + '%';
@@ -252,21 +253,48 @@ async function watch(ctx) {
   return { state, snap, stopped };
 }
 
-function describeDecision(ctx, d) {
-  const L = ctx.limits;
-  ctx.say(`Looked at ${d.analysed} S&P 500 shares: ${d.qualifying} have at least a ${L.minChancePct}% chance of profit over ${holdText(L)} and pass your filters.`);
-  if (!d.slots) ctx.say(`No room for new trades: the bot holds ${L.maxPositions} positions, your limit.`);
-  for (const p of d.picks) {
-    ctx.say(`  ✓ ${p.symbol.padEnd(6)} ${p.sectorName.padEnd(23)} ${pct(p.pProfit)} chance held, ${pct(p.plan.pProfit)} with your exits, beats the S&P 500 in ${pct(p.pBeat)}`);
+/* The bot's holdings and waiting buys, with what each is worth now. */
+function botHoldings(state, snap) {
+  const posBy = new Map(snap.positions.map((p) => [p.symbol, p]));
+  return state.records.filter((r) => ACTIVE(r) && !r.closing).map((r) => {
+    const p = posBy.get(r.symbol);
+    const pending = r.status === 'pending';
+    const value = pending ? r.qty * r.limitPrice : p ? Math.abs(p.value) : r.qty * (r.price || r.entryPrice || 0);
+    return { symbol: r.symbol, sector: r.sector, pending, value };
+  });
+}
+
+/* Today's portfolio: the candidates, live prices for the best of them, then the build. */
+async function planPortfolio(limits, uni, held, account, positions, getPrices) {
+  const c = S.candidates(uni, limits, held);
+  const look = c.eligible.slice(0, Math.max(40, limits.portfolioSize * 6));
+  const prices = look.length ? await getPrices(look.map((r) => r.symbol)) : {};
+  const plan = P.build({ uni, limits, cands: look, held, account, positions, prices });
+  return { c, plan, prices };
+}
+
+function describePortfolio(say, L, c, plan, held) {
+  say(`Looked at ${c.analysed} S&P 500 shares: ${c.qualifying} have at least a ${L.minChancePct}% chance of profit over ${holdText(L)} and pass your filters.`);
+  say(`Portfolio target ${money(plan.target)} (${L.investPct}% of the account${plan.others > 0 ? `, less ${money(plan.others)} of shares that aren't the bot's` : ''}): ${L.portfolioSize} holdings of about ${money(plan.perHolding)}, ${L.weighting === 'volatility' ? 'more in steadier shares' : 'equal amounts'}.`);
+  say(`The bot holds ${held.length} (${money(plan.invested)}). Cash free to invest now: ${money(plan.budget)}.`);
+  if (!plan.slots) say(`The portfolio is full: ${held.length} of ${L.portfolioSize} holdings. New buys come when a holding is sold.`);
+  else if (plan.budget < 1) say('No cash free to invest today.');
+  for (const p of plan.picks) {
+    say(`  ✓ ${p.symbol.padEnd(6)} ${p.sectorName.padEnd(23)} ${String(p.qty).padStart(5)} × ${usd(p.limitPrice).padStart(9)} = ${money(p.cost).padStart(8)}  ${pct(p.plan.pProfit)} chance with your exits, beats the S&P 500 in ${pct(p.pBeat)}`);
   }
-  for (const s of d.skipped.slice(0, 6)) ctx.say(`  · ${s.symbol.padEnd(6)} skipped: ${s.why}`);
+  for (const s of plan.skipped.slice(0, 6)) say(`  · ${s.symbol.padEnd(6)} skipped: ${s.why}`);
+  if (plan.picks.length) say(`Cash left over after these buys: ${money(plan.leftover)}.`);
+  const pf = plan.portfolio;
+  if (pf) {
+    say(`The whole portfolio (${pf.holdings} holdings in ${pf.sectors} sector${pf.sectors === 1 ? '' : 's'}, ${money(pf.value)}), held for ${holdText(L)} before stops and targets: ${pct(pf.pProfit)} chance of profit, beats the S&P 500 in ${pct(pf.pBeat)} of paths; middle outcome ${(pf.median * 100).toFixed(1)}%, 1-in-20 worst ${(pf.p5 * 100).toFixed(1)}%.`);
+  }
 }
 
 /* Sizes, checks and (with your approval) places today's picks. */
-async function gateAndPlace(ctx, state, snap, uni, picks, opts) {
+async function gateAndPlace(ctx, state, snap, uni, picks, opts, knownPrices) {
   const L = ctx.limits;
   const b = ctx.broker;
-  const prices = await b.prices(picks.map((p) => p.symbol));
+  const prices = knownPrices || await b.prices(picks.map((p) => p.symbol));
   const g = R.gate({ picks, account: snap.account, positions: snap.positions, records: state.records, limits: L, prices, state });
   if (g.halt) {
     ctx.store.setStop(g.halt);
@@ -291,19 +319,30 @@ async function gateAndPlace(ctx, state, snap, uni, picks, opts) {
   if (!g.orders.length) { ctx.say('Nothing to buy today.'); return { gate: g, placed: [] }; }
 
   let approved = g.orders;
+  const line = (o) => `Buy ${o.qty} ${o.symbol} at up to ${usd(o.limitPrice)} (${money(o.cost)}), stop ${usd(o.stopPrice)}, target ${usd(o.takeProfitPrice)}, ${pct(o.chance)} chance`;
+  const total = g.orders.reduce((a, o) => a + o.cost, 0);
   if (!(L.approval === 'auto' || opts.approved)) {
+    const n = g.orders.length;
     if (!ctx.ask) {
       ctx.store.savePending({ createdAt: snap.clock.now, day: snap.clock.day, picks: picks.filter((p) => g.orders.some((o) => o.symbol === p.symbol)) });
-      ctx.say(`${g.orders.length} trade${g.orders.length > 1 ? 's' : ''} waiting for your approval:`);
-      g.orders.forEach((o) => ctx.say(`  Buy ${o.qty} ${o.symbol} at up to ${usd(o.limitPrice)} (${money(o.cost)}), stop ${usd(o.stopPrice)}, target ${usd(o.takeProfitPrice)}, ${pct(o.chance)} chance`));
+      ctx.say(`${n} order${n > 1 ? 's' : ''} (${money(total)}) waiting for your approval:`);
+      g.orders.forEach((o) => ctx.say('  ' + line(o)));
       ctx.say('Approve with:  npm run bot -- approve      (or approve some: npm run bot -- approve AAPL MSFT)');
       return { gate: g, placed: [], waiting: true };
     }
-    approved = [];
-    for (const o of g.orders) {
-      const yes = await ctx.ask(`Buy ${o.qty} ${o.symbol} at up to ${usd(o.limitPrice)} (${money(o.cost)}), stop ${usd(o.stopPrice)}, target ${usd(o.takeProfitPrice)}, ${pct(o.chance)} chance? [y/N] `);
-      if (yes) approved.push(o);
-      else event(ctx, 'declined', { symbol: o.symbol });
+    g.orders.forEach((o) => ctx.say('  ' + line(o)));
+    const yes = (a) => /^y(es)?$/i.test(String(a || '').trim());
+    const answer = String(await ctx.ask(`Place ${n === 1 ? 'this order' : `all ${n} orders`} (${money(total)})? [y = yes, n = no, o = one at a time] `) || '').trim().toLowerCase();
+    if (yes(answer)) approved = g.orders;
+    else if (answer === 'o') {
+      approved = [];
+      for (const o of g.orders) {
+        if (yes(await ctx.ask(line(o) + '? [y/N] '))) approved.push(o);
+        else event(ctx, 'declined', { symbol: o.symbol });
+      }
+    } else {
+      approved = [];
+      event(ctx, 'declined', { symbols: g.orders.map((o) => o.symbol) }, 'Nothing placed.');
     }
   }
   const placed = [];
@@ -357,15 +396,19 @@ async function trade(ctx, opts) {
   await sync(ctx, state, snap);
   state.peakEquity = Math.max(state.peakEquity || 0, snap.account.equity);
 
-  const held = state.records.filter((r) => ACTIVE(r) && !r.closing).map((r) => ({ symbol: r.symbol, sector: r.sector }));
-  const d = S.decide(uni, L, held);
-  event(ctx, 'decision', { analysed: d.analysed, qualifying: d.qualifying, picks: d.picks.map((p) => ({ symbol: p.symbol, chance: p.pProfit, withExits: p.plan.pProfit, beat: p.pBeat })), skipped: d.skipped.slice(0, 20) });
-  describeDecision(ctx, d);
+  const held = botHoldings(state, snap);
+  const { c, plan, prices } = await planPortfolio(L, uni, held, snap.account, snap.positions, (syms) => ctx.broker.prices(syms));
+  event(ctx, 'portfolio', {
+    analysed: c.analysed, qualifying: c.qualifying, target: plan.target, invested: plan.invested, budget: plan.budget,
+    picks: plan.picks.map((p) => ({ symbol: p.symbol, qty: p.qty, cost: p.cost, chance: p.pProfit, withExits: p.plan.pProfit, beat: p.pBeat })),
+    skipped: plan.skipped.slice(0, 20), portfolio: plan.portfolio,
+  });
+  describePortfolio(ctx.say, L, c, plan, held);
   let res = { gate: null, placed: [] };
-  if (d.picks.length) res = await gateAndPlace(ctx, state, snap, uni, d.picks, o);
+  if (plan.picks.length) res = await gateAndPlace(ctx, state, snap, uni, plan.picks, o, prices);
   state.lastTradeDay = snap.clock.day;
   ctx.store.saveState(state);
-  return Object.assign({ decision: d, state }, res);
+  return Object.assign({ candidates: c, plan, state }, res);
 }
 
 async function approve(ctx, symbols) {
@@ -433,6 +476,13 @@ async function status(ctx) {
   const a = snap.account;
   const day = a.lastEquity > 0 ? a.equity / a.lastEquity - 1 : 0;
   ctx.say(`${ctx.broker.name === 'sim' ? 'Simulated' : ctx.broker.live ? 'LIVE' : 'Paper'} account ${a.number || ''}: equity ${money(a.equity)} (${day >= 0 ? '+' : ''}${(day * 100).toFixed(2)}% today), cash ${money(a.cash)}, buying power ${money(a.buyingPower)}`);
+  const held = botHoldings(state, snap);
+  const L = ctx.limits;
+  const mineSyms = new Set(held.map((h) => h.symbol));
+  const othersValue = snap.positions.filter((p) => !mineSyms.has(p.symbol)).reduce((x, p) => x + Math.abs(p.value), 0);
+  const target = Math.max(0, a.equity * (L.investPct / 100) * L.leverage - othersValue);
+  const invested = held.reduce((x, h) => x + h.value, 0);
+  ctx.say(`Portfolio: ${held.length} of ${L.portfolioSize} holdings, ${money(invested)} of a ${money(target)} target (${target > 0 ? Math.round((invested / target) * 100) : 0}% built).`);
   ctx.say(`Market ${snap.clock.isOpen ? 'open' : 'closed'}. Kill switch ${ctx.store.stopped() ? 'ON (' + ctx.store.stopped() + ')' : 'off'}. Last daily check: ${state.lastTradeDay || 'never'}.`);
   const mine = new Set(state.records.filter(ACTIVE).map((r) => r.symbol));
   for (const rec of state.records.filter((r) => r.status === 'open')) {
@@ -517,4 +567,4 @@ async function loop(ctx, opts) {
   }
 }
 
-module.exports = { snapshot, sync, manage, watch, trade, approve, kill, status, report, loop, closeRecord, placeEntry };
+module.exports = { snapshot, sync, manage, watch, trade, approve, kill, status, report, loop, closeRecord, placeEntry, botHoldings, planPortfolio, describePortfolio };

@@ -106,8 +106,10 @@ company facts on the shares you open.
 `bot/` holds a trading bot for US shares at Alpaca. It uses the same engine and S&P 500
 data as the US scan:
 - Once a day, near the close, it re-checks what it holds and ranks the S&P 500.
-- It picks a balanced set and puts each trade through a risk gate built from your limits
-  (`bot/limits.json`).
+- It builds a whole portfolio from the money available in your account: 10 holdings by
+  default, at most 2 per sector, sized for your hold period, with the portfolio's own
+  odds worked out the same way as in the Portfolio builder.
+- Every order goes through a risk gate built from your limits (`bot/limits.json`).
 - It asks you, then buys with the stop loss and take profit attached at Alpaca.
 - Every 15 minutes while the market is open, it watches the open trades.
 
@@ -115,7 +117,7 @@ It starts on a paper account. It has a kill switch (`npm run bot:kill`) and a we
 report of how its odds held up. Set-up and every setting: [bot/README.md](bot/README.md).
 
 ```
-npm run bot -- scan        # today's picks, places nothing (no keys needed)
+npm run bot -- scan        # the portfolio it would build, places nothing (no keys needed)
 npm run bot:loop           # run it
 ```
 

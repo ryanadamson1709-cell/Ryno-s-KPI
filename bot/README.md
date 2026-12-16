@@ -1,9 +1,10 @@
 # Share Odds trading bot (US shares, Alpaca)
 
 A program that runs on your own computer and trades US shares at Alpaca. It uses the
-Share Odds engine and the same S&P 500 data as the site's US scan. It starts on a
-**paper account** (pretend money) and **asks you before every trade**. Both can be
-changed in `bot/limits.json`.
+Share Odds engine and the same S&P 500 data as the site's US scan. **It builds a whole
+portfolio from the money available in your account**, sized for your hold period, then
+keeps it topped up as holdings are sold. It starts on a **paper account** (pretend money)
+and **asks you before it buys**. Both can be changed in `bot/limits.json`.
 
 This is a tool, not advice. The odds come from past prices. The project's own research
 found that the top-ranked shares did *worse* than average the following month. Run it
@@ -25,16 +26,64 @@ Once a day, 30 minutes before the US close, it does a daily check:
    - at least 3 years of prices;
    - not already held.
 
-   From those it picks a balanced set: at most 2 per sector, and no two shares that
-   move together. Each pick is then tested again with your stop loss and take profit.
-4. **Risk gate.** It sizes each trade and refuses anything outside your limits: money
-   per trade, money invested in total, number of positions, buying power, the daily
-   loss limit and the drawdown halt.
-5. **You approve.** In a terminal it asks yes or no for each trade. When it runs in
-   the background, trades wait for `npm run bot -- approve`.
-6. **Act.** It sends a limit buy a little above the price, with the stop loss and take
+4. **Build the portfolio from the money available.** See the next section.
+5. **Risk gate.** It checks every order against your limits and refuses anything
+   outside them: holdings, sector cap, money per holding, money invested in total,
+   cash, the daily loss limit and the drawdown halt.
+6. **You approve.** In a terminal it shows the whole portfolio and asks once: yes to
+   all, no, or one at a time. When it runs in the background, the orders wait for
+   `npm run bot -- approve`.
+7. **Act.** It sends a limit buy a little above the price, with the stop loss and take
    profit attached (a "bracket", good until cancelled). The exits sit at Alpaca, so they
    still work when your computer is off.
+
+## How it builds the portfolio
+
+The portfolio builder (`bot/portfolio.js`) uses the same maths as the site's Portfolio
+builder:
+
+1. **How much to invest.** Your account's equity × `investPct` (90%), less any shares in
+   the account that the bot didn't buy. On a $100,000 account that's $90,000, and
+   $10,000 stays as cash.
+2. **How many holdings.** That money is split into `portfolioSize` holdings (10), so about
+   $9,000 each.
+3. **What's free now.** The cash in the account, less buys still waiting, and never more
+   than the part of the target not yet invested. Without leverage it spends only cash.
+   A margin account's extra buying power would be borrowing, so it's never used.
+4. **Which shares.** It works down the ranked list and takes a share only if it passes
+   every check:
+   - fewer than `maxPerSector` (2) already in its sector;
+   - doesn't move too closely with a share already chosen or held (`maxCorrelation`);
+   - still at or above 60% with your stop loss and take profit;
+   - one whole share costs no more than a holding's share of the money (expensive
+     shares are skipped on small accounts, and the next one is used).
+5. **How much in each.** Either equal amounts (`"weighting": "equal"`), or more in
+   steadier shares (`"volatility"`), as in the app. No holding goes over
+   `maxPerHoldingPct` (20%) of the account. When cash is short, every holding shrinks to
+   fit. Whole shares leave cash over, which buys extra shares where they fit.
+6. **The whole portfolio's odds.** It reports the chance the portfolio makes money over
+   your hold period, and the chance it beats the S&P 500. All the holdings are
+   simulated on the same days, so they rise and fall together as they really have.
+
+On a pretend $100,000 account, the build on 11 December 2026 prices had:
+- 10 holdings in 6 sectors, about $9,000 each, with $28 left over;
+- an 84% chance the whole portfolio is up after 3 months, before stops and targets;
+- a 75% chance it beats the S&P 500.
+
+After that it keeps the portfolio full. When a holding is sold (stop loss, take profit,
+odds turned, or hold period over), the next daily check replaces it with the money that
+freed up. Money you deposit is used the same way: it fills holdings as they become
+free, or all at once if you raise `portfolioSize`. It never sells a holding just to
+rebalance.
+
+Try different account sizes without keys:
+
+```
+npm run bot -- scan --funds 5000
+npm run bot -- scan --funds 100000
+```
+
+## Watching open trades
 
 Every 15 minutes while the market is open, it watches open trades:
 
@@ -66,7 +115,8 @@ trades called at 70% really won about 70% of the time.
    `bot/.env` is ignored by git, so the keys stay on your computer.
 4. `npm run fetch:scan` downloads the S&P 500 prices. It takes about a minute.
 5. `npm run bot -- check` tests the keys, the account and live prices.
-6. `npm run bot -- scan` shows what it would buy today. It places nothing.
+6. `npm run bot -- scan` shows the portfolio it would build with your account's
+   money today. It places nothing.
 
 You can try steps 4 to 6 without an account: `npm run bot -- scan` works without keys,
 and adding `--sim` to any command uses a pretend broker.
@@ -108,7 +158,7 @@ launchd or Task Scheduler): `npm run bot -- trade` near the close, and
 | Command | What it does |
 |---|---|
 | `npm run bot -- check` | Tests the keys, account, live prices and data file |
-| `npm run bot -- scan` | Shows today's picks and orders; places nothing |
+| `npm run bot -- scan` | Shows the portfolio it would build today; places nothing. Add `--funds 25000` to try an amount |
 | `npm run bot -- trade` | Runs one daily pass: re-checks holdings, picks, risk gate, asks, buys |
 | `npm run bot -- watch` | Runs one check of open trades |
 | `npm run bot -- approve [SYM…]` | Places the trades waiting for you |
@@ -141,12 +191,13 @@ The bot reads this file and never changes it. Percentages are written as percent
 | `minYearsOfPrices` | 3 | Skips newer listings with too little history |
 | `minPrice` | 5 | Skips shares under $5 |
 | `exclude` | `[]` | Symbols never to buy, e.g. `["TSLA"]` |
-| `maxPositions` | 8 | Most trades open at once |
-| `maxNewPerDay` | 3 | Most new trades a day |
-| `maxPerSector` | 2 | Most trades in one sector |
+| `portfolioSize` | 10 | Holdings in the portfolio |
+| `investPct` | 90 | Share of the account to keep invested. The rest stays as cash |
+| `weighting` | `equal` | `equal` amounts, or `volatility`: more in steadier shares |
+| `maxPerHoldingPct` | 20 | Most money in any one holding, % of the account |
+| `maxPerSector` | 2 | Most holdings in one sector |
 | `maxCorrelation` | 0.8 | Skips a share that moves this closely with one already held |
-| `maxPerTradePct` | 5 | Money per trade, % of equity |
-| `maxInvestedPct` | 60 | Money invested in total, % of equity |
+| `maxNewPerDay` | 10 | Most new buys a day. Lower it to build the portfolio over several days |
 | `leverage` | 1 | 1 = no borrowing. Up to 2 on an Alpaca margin account |
 | `maxMarginCallPct` | 5 | With leverage: the highest chance of a margin call it accepts |
 | `stopLossPct` | 15 | Stop loss below the entry. 0 = none, but required with leverage |
@@ -190,8 +241,8 @@ The bot reads this file and never changes it. Percentages are written as percent
 1. Run on paper for at least 3 months, with `npm run bot -- report` each week.
 2. Move on only if the report shows wins close to the odds the bot gave, and the losses
    stayed inside your limits.
-3. Start small: set `maxPerTradePct` to 1 or 2, keep `approval` on `ask`, and keep
-   `leverage` at 1.
+3. Start small: set `investPct` to 20 so only a fifth of the account is used, keep
+   `approval` on `ask`, and keep `leverage` at 1.
 4. Change `"account"` to `"live"`, put **live** keys (they start with `AK`) in
    `bot/.env`, then add `--live` to every command.
 5. Test the kill switch on paper first. Know how to stop the bot from your phone too:
@@ -208,7 +259,9 @@ The bot reads this file and never changes it. Percentages are written as percent
   feed.
 - **No earnings dates.** It doesn't check for results due during the hold.
 - **Whole shares only.** Alpaca won't attach exits to fractional shares. A share
-  costing more than your per-trade limit is skipped, with a message saying so.
+  costing more than a holding's share of the money is skipped for the next one, with a
+  message saying so. On a small account that leaves out dear shares; fewer holdings
+  (`portfolioSize`) gives each one more money.
 - **Trailing stops.** A trailing stop is moved up by replacing the stop order at
   Alpaca. If Alpaca refuses, the bot logs it and sells at its next check once the price
   falls below the trailing level.
@@ -221,7 +274,8 @@ The bot reads this file and never changes it. Percentages are written as percent
 
 - `run.js`: the commands
 - `bot.js`: the passes (trade, watch, approve, kill, loop, status, report)
-- `strategy.js`: the odds (same engine as the site), the balanced picks and re-checks
+- `strategy.js`: the odds (same engine as the site), the candidate list and re-checks
+- `portfolio.js`: builds the portfolio from the money available
 - `risk.js`: the risk gate
 - `orders.js`: Alpaca order bodies (bracket, OTO, OCO) and price ticks
 - `broker/alpaca.js`: Alpaca Trading and Market Data API

@@ -3,7 +3,7 @@
  * Share Odds trading bot for US shares on Alpaca. Run it on your own computer.
  *
  *   npm run bot -- check          test the keys, the account and the price data
- *   npm run bot -- scan           what it would buy today (places nothing; works without keys)
+ *   npm run bot -- scan           the portfolio it would build today (places nothing; works without keys)
  *   npm run bot -- trade          one daily pass: re-check holdings, pick, check limits, ask, buy
  *   npm run bot -- watch          one check of open trades (fills, exits, trailing stops)
  *   npm run bot -- approve [SYM]  place trades that are waiting for you
@@ -29,7 +29,9 @@ const { createSim } = require('./broker/sim');
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
-const words = args.filter((a) => !a.startsWith('--'));
+const VALUED = ['--funds'];
+const words = args.filter((a, i) => !a.startsWith('--') && !VALUED.includes(args[i - 1]));
+const optValue = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const cmd = (words[0] || 'help').toLowerCase();
 const say = (t) => console.log(t);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,7 +39,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HELP = `Share Odds trading bot (US shares, Alpaca)
 
   npm run bot -- check           test your keys, account and price data
-  npm run bot -- scan            what it would buy today (places nothing)
+  npm run bot -- scan            the portfolio it would build today (places nothing)
   npm run bot -- trade           one daily pass (asks before buying unless "approval" is "auto")
   npm run bot -- watch           one check of open trades
   npm run bot -- approve [SYM]   place trades waiting for your approval
@@ -50,6 +52,7 @@ const HELP = `Share Odds trading bot (US shares, Alpaca)
   --sim      practise with a pretend broker (no keys)
   --live     needed when bot/limits.json says "account": "live"
   --anyway   trade while the market is closed (orders wait for the open)
+  --funds N  scan: build for a pretend account with N dollars
 
 Set up: bot/README.md`;
 
@@ -99,12 +102,12 @@ function makeAsk() {
   if (!process.stdin.isTTY || flags.has('--no-ask')) return null;
   return (question) => new Promise((resolve) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    rl.question(question, (a) => { rl.close(); resolve(/^y(es)?$/i.test(a.trim())); });
+    rl.question(question, (a) => { rl.close(); resolve(a); });
   });
 }
 
 async function check(limits) {
-  say(`Limits OK: ${limits.account} account, approval "${limits.approval}", hold ${limits.hold}, up to ${limits.maxPositions} positions, ${limits.maxPerTradePct}% of equity a trade, leverage ${limits.leverage}x, stop ${limits.stopLossPct || 'none'}%, target ${limits.takeProfitPct || 'none'}%.`);
+  say(`Limits OK: ${limits.account} account, approval "${limits.approval}", hold ${limits.hold}, a portfolio of ${limits.portfolioSize} holdings with ${limits.investPct}% of the account (${limits.weighting} weighting, at most ${limits.maxPerHoldingPct}% in one), leverage ${limits.leverage}x, stop ${limits.stopLossPct || 'none'}%, target ${limits.takeProfitPct || 'none'}%.`);
   try {
     const uni = U.load();
     say(`S&P 500 prices: ${uni.shares.length} shares, up to ${uni.lastDay}, downloaded ${U.ageHours().toFixed(0)} hours ago.`);
@@ -133,39 +136,34 @@ async function check(limits) {
 
 async function scan(limits) {
   const uni = await getUniverse();
-  let account = { equity: 10000, lastEquity: 10000, buyingPower: 10000 };
+  const funds = Number(optValue('--funds')) || 10000;
+  let account = { equity: funds, lastEquity: funds, cash: funds, buyingPower: funds };
   let positions = [];
-  let prices = {};
   let records = [];
+  let getPrices = async (syms) => Object.fromEntries(syms.map((sym) => [sym, uni.bySym.get(sym).close[uni.bySym.get(sym).close.length - 1]]));
   let pretend = true;
   const keys = C.loadKeys();
-  if (flags.has('--sim') || (keys.keyId && keys.secret)) {
+  if (!flags.has('--funds') && (flags.has('--sim') || (keys.keyId && keys.secret))) {
     const b = makeBroker(limits);
     [account, positions] = await Promise.all([b.account(), b.positions()]);
     records = createStore(stateDir(limits)).loadState().records;
+    getPrices = (syms) => b.prices(syms);
     pretend = false;
-    const d0 = S.decide(uni, limits, records.filter((r) => r.status === 'pending' || r.status === 'open'));
-    prices = await b.prices(d0.picks.map((p) => p.symbol));
-    return show(d0);
   }
-  return show(S.decide(uni, limits, []));
-
-  function show(d) {
-    say(`Prices up to ${uni.lastDay}. ${d.analysed} shares analysed, ${d.qualifying} pass your filters (chance ≥ ${limits.minChancePct}%, beat the S&P 500 ≥ ${limits.minBeatPct}%).`);
-    say('\nTop 10 by chance of profit:');
-    d.top.slice(0, 10).forEach((r, i) => say(`  ${String(i + 1).padStart(2)}. ${r.symbol.padEnd(6)} ${r.sectorName.padEnd(23)} ${S.pct(r.pProfit).padStart(4)} profit  ${S.pct(r.pBeat).padStart(4)} beat  median ${(r.median * 100).toFixed(1)}%`));
-    say(`\nToday's picks (room for ${d.slots}):`);
-    d.picks.forEach((p) => say(`  ✓ ${p.symbol.padEnd(6)} ${p.sectorName.padEnd(23)} ${S.pct(p.plan.pProfit)} chance with your exits`));
-    d.skipped.slice(0, 8).forEach((s) => say(`  · ${s.symbol.padEnd(6)} ${s.why}`));
-    if (pretend) d.picks.forEach((p) => { prices[p.symbol] = p.last; });
-    const g = R.gate({ picks: d.picks, account, positions, records, limits, prices, state: {} });
-    say(`\nOrders it would place${pretend ? ' on a pretend $10,000 account (add keys for yours)' : ''}:`);
-    if (g.blocked) say(`  none: ${g.blocked}`);
-    g.orders.forEach((o) => say(`  Buy ${o.qty} ${o.symbol} at up to $${o.limitPrice.toFixed(2)} ($${Math.round(o.cost).toLocaleString('en-US')}), stop $${o.stopPrice ? o.stopPrice.toFixed(2) : '-'}, target $${o.takeProfitPrice ? o.takeProfitPrice.toFixed(2) : '-'}`));
-    g.dropped.forEach((x) => say(`  ✗ ${x.symbol}: ${x.why}`));
-    if (!g.orders.length && !g.dropped.length && !g.blocked) say('  none');
-    say('\nNothing was sent. "npm run bot -- trade" places them (after asking you).');
-  }
+  const held = B.botHoldings({ records }, { positions });
+  say(`Prices up to ${uni.lastDay}.${pretend ? ` A pretend account with ${R.money(funds)} in cash${flags.has('--funds') ? '' : ' (add your keys to use yours, or --funds 25000 to try another amount)'}.` : ''}`);
+  const { c, plan, prices } = await B.planPortfolio(limits, uni, held, account, positions, getPrices);
+  say('\nTop 10 by chance of profit:');
+  c.top.slice(0, 10).forEach((r, i) => say(`  ${String(i + 1).padStart(2)}. ${r.symbol.padEnd(6)} ${r.sectorName.padEnd(23)} ${S.pct(r.pProfit).padStart(4)} profit  ${S.pct(r.pBeat).padStart(4)} beat  median ${(r.median * 100).toFixed(1)}%`));
+  say('');
+  B.describePortfolio(say, limits, c, plan, held);
+  const g = R.gate({ picks: plan.picks, account, positions, records, limits, prices, state: {} });
+  say('\nOrders it would place:');
+  if (g.blocked) say(`  none: ${g.blocked}`);
+  g.orders.forEach((o) => say(`  Buy ${o.qty} ${o.symbol} at up to $${o.limitPrice.toFixed(2)} ($${Math.round(o.cost).toLocaleString('en-US')}), stop $${o.stopPrice ? o.stopPrice.toFixed(2) : '-'}, target $${o.takeProfitPrice ? o.takeProfitPrice.toFixed(2) : '-'}`));
+  g.dropped.forEach((x) => say(`  ✗ ${x.symbol}: ${x.why}`));
+  if (!g.orders.length && !g.dropped.length && !g.blocked) say('  none');
+  say('\nNothing was sent. "npm run bot -- trade" places them (after asking you).');
 }
 
 function stateDir(limits) {

@@ -12,12 +12,13 @@
   "minPrice": 5,
   "exclude": [],
 
-  "maxPositions": 8,
-  "maxNewPerDay": 3,
+  "portfolioSize": 10,
+  "investPct": 90,
+  "weighting": "equal",
+  "maxPerHoldingPct": 20,
   "maxPerSector": 2,
   "maxCorrelation": 0.8,
-  "maxPerTradePct": 5,
-  "maxInvestedPct": 60,
+  "maxNewPerDay": 10,
   "leverage": 1,
   "maxMarginCallPct": 5,
 

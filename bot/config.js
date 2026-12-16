@@ -18,11 +18,12 @@ const SPEC = {
   learnFromYears:          { def: 10, min: 2, max: 10 },
   minChancePct:            { def: 60, min: 50, max: 99 },
   minBeatPct:              { def: 50, min: 0, max: 99 },
-  maxPositions:            { def: 8, min: 1, max: 30, int: true },
+  portfolioSize:           { def: 10, min: 1, max: 30, int: true },
+  investPct:               { def: 90, min: 1, max: 100 },
+  weighting:               { def: 'equal', one: ['equal', 'volatility'] },
+  maxPerHoldingPct:        { def: 20, min: 1, max: 100 },
   maxPerSector:            { def: 2, min: 1, max: 10, int: true },
-  maxNewPerDay:            { def: 3, min: 1, max: 10, int: true },
-  maxPerTradePct:          { def: 5, min: 0.5, max: 25 },
-  maxInvestedPct:          { def: 60, min: 1, max: 100 },
+  maxNewPerDay:            { def: 10, min: 1, max: 30, int: true },
   leverage:                { def: 1, min: 1, max: 2 },
   maxMarginCallPct:        { def: 5, min: 0, max: 50 },
   stopLossPct:             { def: 15, min: 0, max: 50 },
@@ -45,6 +46,9 @@ const SPEC = {
   dataFeed:                { def: 'iex', one: ['iex', 'sip'] },
   exclude:                 { def: [] },
 };
+
+// Settings from the first version, before the bot built whole portfolios.
+const RENAMED = { maxPositions: 'portfolioSize', maxPerTradePct: 'maxPerHoldingPct', maxInvestedPct: 'investPct' };
 
 function holdDays(hold) {
   if (HOLDS[hold]) return HOLDS[hold];
@@ -73,7 +77,10 @@ function checkLimits(raw) {
   if (out.leverage > 1 && !(out.stopLossPct > 0)) problems.push('with "leverage" above 1, "stopLossPct" must be set');
   if (out.takeProfitPct > 0 && out.takeProfitPct < out.entrySlippagePct + 1) problems.push('"takeProfitPct" must be at least 1 point above "entrySlippagePct", or 0 for none');
   if (out.stopLossPct > 0 && out.stopLossPct < 1) problems.push('"stopLossPct" must be at least 1, or 0 for none');
-  for (const k of Object.keys(raw || {})) if (!SPEC[k] && !k.startsWith('_')) problems.push(`unknown limit "${k}" (check the spelling)`);
+  for (const k of Object.keys(raw || {})) {
+    if (RENAMED[k]) problems.push(`"${k}" is now "${RENAMED[k]}" (the bot builds a whole portfolio now; see bot/README.md)`);
+    else if (!SPEC[k] && !k.startsWith('_')) problems.push(`unknown limit "${k}" (check the spelling)`);
+  }
   if (problems.length) {
     const e = new Error('bot/limits.json has problems:\n  - ' + problems.join('\n  - '));
     e.problems = problems;

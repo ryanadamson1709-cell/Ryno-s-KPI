@@ -88,23 +88,17 @@ function corrOf(a, b) {
 }
 
 /*
- * Picks today's new trades.
- *   held: [{ symbol, sector }] what the bot already holds or is buying
- * Returns { picks, skipped, qualifying, analysed, slots, top }.
+ * Shares the bot may buy, best first: the site's ranking with your filters applied.
+ *   held: [{ symbol }] what the bot already holds or is buying
+ * Returns { eligible (with rets, for the portfolio builder), skipped, analysed, top }.
  */
-function decide(uni, limits, held, opts) {
+function candidates(uni, limits, held, opts) {
   const ranked = (opts && opts.ranked) || analyzeAll(uni, limits);
-  const slots = Math.max(0, Math.min(limits.maxNewPerDay, limits.maxPositions - held.length));
   const heldSyms = new Set(held.map((h) => h.symbol));
-  const sectorCount = {};
-  held.forEach((h) => { if (h.sector !== undefined && h.sector !== null) sectorCount[h.sector] = (sectorCount[h.sector] || 0) + 1; });
   const minChance = limits.minChancePct / 100;
   const minBeat = limits.minBeatPct / 100;
-  const plan = planFor(limits);
-  const chosen = held.map((h) => ({ symbol: h.symbol, rets: recentRets(uni, h.symbol) })).filter((x) => x.rets);
-  const picks = [];
+  const eligible = [];
   const skipped = [];
-  let qualifying = 0;
   for (const r of ranked) {
     if (r.error) continue;
     if (r.pProfit < minChance) break;              // ranked by chance: the rest are lower
@@ -114,32 +108,14 @@ function decide(uni, limits, held, opts) {
     else if (r.years < limits.minYearsOfPrices) why = `only ${r.years.toFixed(1)} years of prices`;
     else if (r.pBeat !== null && r.pBeat < minBeat) why = `beats the S&P 500 in only ${pct(r.pBeat)} of paths`;
     else if (r.last < limits.minPrice) why = `price under $${limits.minPrice}`;
-    if (why) { skipped.push({ symbol: r.symbol, why }); continue; }
-    qualifying++;
-    if (picks.length >= slots) continue;
-    if ((sectorCount[r.sector] || 0) >= limits.maxPerSector) {
-      skipped.push({ symbol: r.symbol, why: `already ${limits.maxPerSector} in ${r.sectorName}` });
-      continue;
-    }
-    const rr = recentRets(uni, r.symbol);
-    let twin = null;
-    for (const c of chosen) {
-      const k = corrOf(c.rets, rr);
-      if (k > limits.maxCorrelation) { twin = { symbol: c.symbol, k }; break; }
-    }
-    if (twin) { skipped.push({ symbol: r.symbol, why: `moves with ${twin.symbol} (correlation ${twin.k.toFixed(2)})` }); continue; }
-    const pl = E.simulatePlan(r.rets, plan, limits.holdDays, { paths: limits.paths, seed: r.seed });
-    if (pl.pProfit < minChance) { skipped.push({ symbol: r.symbol, why: `with your stop and target the chance falls to ${pct(pl.pProfit)}` }); continue; }
-    picks.push(Object.assign(slim(r), { plan: { pProfit: pl.pProfit, median: pl.median, p5: pl.p5, exits: pl.exits } }));
-    chosen.push({ symbol: r.symbol, rets: rr });
-    sectorCount[r.sector] = (sectorCount[r.sector] || 0) + 1;
+    if (why) skipped.push({ symbol: r.symbol, why });
+    else eligible.push(r);
   }
   return {
-    picks,
+    eligible,
     skipped,
-    qualifying,
+    qualifying: eligible.length,
     analysed: ranked.filter((r) => !r.error).length,
-    slots,
     top: ranked.filter((r) => !r.error).slice(0, 25).map(slim),
   };
 }
@@ -186,4 +162,4 @@ function accountCallChance(uni, holdings, equity, limits) {
   return r.pCall;
 }
 
-module.exports = { MAINTENANCE, engineParams, planFor, analyzeAll, decide, recheck, accountCallChance, pct };
+module.exports = { MAINTENANCE, engineParams, planFor, analyzeAll, candidates, recheck, accountCallChance, recentRets, corrOf, slim, pct };

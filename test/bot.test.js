@@ -63,7 +63,7 @@ const UNI = makeUniverse();
 const lastPrices = () => Object.fromEntries(UNI.shares.map((s) => [s.symbol, s.close[s.close.length - 1]]));
 
 function makeCtx(over) {
-  const limits = C.checkLimits(Object.assign({ approval: 'auto', paths: 400, maxPerTradePct: 10, maxPerSector: 1 }, over || {}));
+  const limits = C.checkLimits(Object.assign({ approval: 'auto', paths: 400, maxPerSector: 1 }, over || {}));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'share-odds-bot-'));
   const clock = { now: Date.parse('2026-12-14T15:35:00-05:00'), open: true };
   const broker = createSim({
@@ -96,6 +96,7 @@ test('limits: defaults load, bad values are refused with every problem listed', 
     assert.match(e.message, /"account"/);
     assert.match(e.message, /"leverage"/);
     assert.match(e.message, /unknown limit "stopLoss"/);
+    assert.match(e.message, /"maxPerTradePct" is now "maxPerHoldingPct"/);
     return true;
   });
   assert.throws(() => C.checkLimits({ leverage: 2, stopLossPct: 0 }), /stopLossPct/);
@@ -144,28 +145,39 @@ test('orders: entry is a GTC bracket; exits alone become OTO; held shares get OC
 
 /* ---------- risk gate ---------- */
 
-const pick = (symbol, sector) => ({ symbol, name: symbol, sector, sectorName: 'S' + sector, pProfit: 0.7, pBeat: 0.6, median: 0.05, plan: { pProfit: 0.68, median: 0.04 } });
-const acct = (equity, lastEquity, buyingPower) => ({ equity, lastEquity: lastEquity || equity, buyingPower: buyingPower === undefined ? equity : buyingPower });
+const pick = (symbol, sector, amount) => ({ symbol, name: symbol, sector, sectorName: 'S' + sector, amount, pProfit: 0.7, pBeat: 0.6, median: 0.05, plan: { pProfit: 0.68, median: 0.04 } });
+const acct = (equity, lastEquity, buyingPower, cash) => ({ equity, lastEquity: lastEquity || equity, buyingPower: buyingPower === undefined ? equity : buyingPower, cash: cash === undefined ? equity : cash });
 
-test('risk gate: sizes each trade to the per-trade limit, whole shares only', () => {
+test('risk gate: sizes each holding to its share of the money, whole shares only', () => {
   const L = C.checkLimits({});
-  const g = R.gate({ picks: [pick('A', 0), pick('B', 1)], account: acct(10000), positions: [], records: [], limits: L, prices: { A: 99, B: 600 }, state: {} });
+  const g = R.gate({ picks: [pick('A', 0, 900), pick('B', 1, 900)], account: acct(10000), positions: [], records: [], limits: L, prices: { A: 99, B: 1000 }, state: {} });
   assert.equal(g.orders.length, 1);
   assert.equal(g.orders[0].symbol, 'A');
-  assert.equal(g.orders[0].qty, Math.floor(500 / 99.3));          // 5% of $10,000 at the limit price
-  assert.match(g.dropped[0].why, /more than your per-trade limit/);
+  assert.equal(g.orders[0].qty, Math.floor(900 / 99.3));
+  assert.match(g.dropped[0].why, /more than its share of the money/);
+  const capped = R.gate({ picks: [pick('A', 0, 5000)], account: acct(10000), positions: [], records: [], limits: L, prices: { A: 10 }, state: {} });
+  assert.equal(capped.orders[0].qty, Math.floor(2000 / 10.03), 'no holding over maxPerHoldingPct (20%)');
 });
 
-test('risk gate: position count, sector cap and the invested cap', () => {
-  const L = C.checkLimits({ maxPositions: 3, maxPerSector: 1, maxInvestedPct: 12 });
+test('risk gate: holding count, sector cap and the invested cap', () => {
+  const L = C.checkLimits({ portfolioSize: 3, maxPerSector: 1, investPct: 12 });
   const records = [{ status: 'open', symbol: 'H', sector: 0, qty: 1, limitPrice: 1 }];
-  const g = R.gate({ picks: [pick('A', 0), pick('B', 1), pick('C', 2), pick('D', 3)], account: acct(10000), positions: [{ symbol: 'H', value: 500 }], records, limits: L, prices: { A: 10, B: 10, C: 10, D: 10 }, state: {} });
+  const g = R.gate({ picks: [pick('A', 0, 500), pick('B', 1, 500), pick('C', 2, 500), pick('D', 3, 500)], account: acct(10000), positions: [{ symbol: 'H', value: 500 }], records, limits: L, prices: { A: 10, B: 10, C: 10, D: 10 }, state: {} });
   assert.deepEqual(g.orders.map((o) => o.symbol), ['B', 'C']);
   assert.match(g.dropped.find((d) => d.symbol === 'A').why, /already 1 in S0/);
-  assert.match(g.dropped.find((d) => d.symbol === 'D').why, /3 positions/);
-  // B takes up to $500 (to about $1,000 invested); C only fits what's left under the $1,200 cap
+  assert.match(g.dropped.find((d) => d.symbol === 'D').why, /3 holdings/);
+  // B takes its $500 (to about $1,000 invested); C only fits what's left under the $1,200 cap
   assert.equal(g.orders[0].qty, Math.floor(500 / 10.03));
   assert.equal(g.orders[1].qty, Math.floor((1200 - 500 - g.orders[0].qty * 10.03) / 10.03));
+});
+
+test('risk gate: without leverage it spends cash, never a margin account\'s borrowing power', () => {
+  const L = C.checkLimits({ maxPerHoldingPct: 100 });
+  const g = R.gate({ picks: [pick('A', 0, 50000)], account: acct(10000, 10000, 20000, 3000), positions: [], records: [], limits: L, prices: { A: 10 }, state: {} });
+  assert.ok(g.orders[0].cost <= 3000);
+  const L2 = C.checkLimits({ maxPerHoldingPct: 100, leverage: 2, stopLossPct: 10 });
+  const g2 = R.gate({ picks: [pick('A', 0, 50000)], account: acct(10000, 10000, 20000, 3000), positions: [], records: [], limits: L2, prices: { A: 10 }, state: {} });
+  assert.ok(g2.orders[0].cost > 3000, 'with leverage 2 it may borrow');
 });
 
 test('risk gate: daily loss limit and the drawdown halt block every trade', () => {
@@ -179,29 +191,80 @@ test('risk gate: daily loss limit and the drawdown halt block every trade', () =
   assert.equal(halt.orders.length, 0);
 });
 
-/* ---------- strategy ---------- */
+/* ---------- strategy and the portfolio builder ---------- */
 
-test('strategy: picks the best shares, one per sector, skipping losers and look-alikes', () => {
-  const L = C.checkLimits({ paths: 400, maxPerSector: 1 });
-  const d = S.decide(UNI, L, []);
-  assert.equal(d.analysed, 6);
-  assert.equal(d.picks.length, 3);
-  assert.deepEqual(new Set(d.picks.map((p) => p.sector)), new Set([0, 1, 2]));
-  assert.ok(!d.picks.some((p) => p.symbol === 'LOSER'));
-  d.picks.forEach((p) => { assert.ok(p.pProfit >= 0.6); assert.ok(p.plan.pProfit >= 0.6); assert.equal(p.rets, undefined); });
+const P = require('../bot/portfolio');
+const buildFor = (over, account, held, positions, prices) => {
+  const L = C.checkLimits(Object.assign({ paths: 400 }, over));
+  const h = held || [];
+  const c = S.candidates(UNI, L, h);
+  return P.build({ uni: UNI, limits: L, cands: c.eligible, held: h, account: account || acct(100000), positions: positions || [], prices: prices || lastPrices() });
+};
 
-  const wide = S.decide(UNI, C.checkLimits({ paths: 400, maxPerSector: 3, maxNewPerDay: 5 }), []);
-  const twins = wide.picks.filter((p) => p.symbol === 'A1' || p.symbol === 'A2');
-  assert.equal(twins.length, 1, 'A1 and A2 move together, so only one is picked');
+test('candidates: the good shares, best first, without losers or held shares', () => {
+  const L = C.checkLimits({ paths: 400 });
+  const c = S.candidates(UNI, L, [{ symbol: 'B1' }]);
+  assert.equal(c.analysed, 6);
+  assert.ok(!c.eligible.some((r) => r.symbol === 'LOSER' || r.symbol === 'B1'));
+  assert.ok(c.skipped.some((s) => s.symbol === 'B1' && /already held/.test(s.why)));
+  for (let i = 1; i < c.eligible.length; i++) assert.ok(c.eligible[i - 1].pProfit >= c.eligible[i].pProfit);
+});
+
+test('portfolio: invests the available money across holdings, one per sector, no look-alikes', () => {
+  const pf = buildFor({ maxPerSector: 1 });
+  assert.equal(pf.target, 90000);                        // 90% of a $100,000 account
+  assert.equal(pf.perHolding, 9000);                     // split into 10 holdings
+  assert.equal(pf.picks.length, 3);                      // only 3 sectors in the test file
+  assert.deepEqual(new Set(pf.picks.map((p) => p.sector)), new Set([0, 1, 2]));
+  pf.picks.forEach((p) => {
+    assert.ok(p.cost <= 9000 * 1.5 && p.cost > 8000, `${p.symbol} ${p.cost}`);
+    assert.equal(p.qty, Math.round(p.qty));
+    assert.ok(p.plan.pProfit >= 0.6);
+    assert.equal(p.rets, undefined);
+  });
+  assert.ok(pf.portfolio.pProfit > 0 && pf.portfolio.pProfit <= 1);
+  assert.equal(pf.portfolio.holdings, 3);
+  assert.equal(pf.portfolio.sectors, 3);
+
+  const wide = buildFor({ maxPerSector: 3 });
+  assert.equal(wide.picks.filter((p) => p.symbol === 'A1' || p.symbol === 'A2').length, 1, 'A1 and A2 move together');
   assert.ok(wide.skipped.some((s) => /moves with A[12]/.test(s.why)));
 });
 
-test('strategy: held shares are not bought again and fill the slots', () => {
-  const L = C.checkLimits({ paths: 400, maxPositions: 2, maxPerSector: 3 });
-  const d = S.decide(UNI, L, [{ symbol: 'B1', sector: 1 }]);
-  assert.equal(d.slots, 1);
-  assert.equal(d.picks.length, 1);
-  assert.notEqual(d.picks[0].symbol, 'B1');
+test('portfolio: little cash is scaled down and spent in whole shares', () => {
+  const pf = buildFor({ maxPerSector: 1 }, acct(100000, 100000, 100000, 3000));
+  assert.ok(pf.budget <= 3000 && pf.budget > 2900);
+  const spent = pf.picks.reduce((a, p) => a + p.cost, 0);
+  assert.ok(spent <= pf.budget);
+  assert.ok(pf.leftover < Math.max(...pf.picks.map((p) => p.limitPrice)), 'leftover is less than one more share');
+});
+
+test('portfolio: shares too dear for a holding\'s share are passed over for the next best', () => {
+  const prices = Object.assign(lastPrices(), {});
+  const best = S.candidates(UNI, C.checkLimits({ paths: 400 }), []).eligible[0].symbol;
+  prices[best] = 5000;
+  const pf = buildFor({ maxPerSector: 3 }, acct(10000), [], [], prices);
+  assert.ok(!pf.picks.some((p) => p.symbol === best));
+  assert.ok(pf.skipped.some((s) => s.symbol === best && /more than a holding's share/.test(s.why)));
+  assert.ok(pf.picks.length >= 2);
+});
+
+test('portfolio: holdings already owned count toward it, and shares that aren\'t the bot\'s shrink it', () => {
+  const held = [{ symbol: 'B1', sector: 1, value: 9000 }];
+  const pf = buildFor({ maxPerSector: 1, portfolioSize: 3 }, acct(100000, 100000, 100000, 91000), held, [{ symbol: 'B1', value: 9000 }, { symbol: 'MINE', value: 40000 }]);
+  assert.equal(pf.target, 50000);                        // $90,000 less $40,000 of your own shares
+  assert.equal(pf.slots, 2);
+  assert.ok(!pf.picks.some((p) => p.sector === 1));
+  assert.ok(pf.portfolio.holdings === 3);
+  const full = buildFor({ portfolioSize: 1 }, acct(100000), held, [{ symbol: 'B1', value: 9000 }]);
+  assert.equal(full.slots, 0);
+  assert.equal(full.picks.length, 0);
+});
+
+test('portfolio: by volatility puts more in steadier shares', () => {
+  const pf = buildFor({ maxPerSector: 3, weighting: 'volatility' });
+  const byVol = pf.picks.slice().sort((a, b) => a.vol - b.vol);
+  assert.ok(byVol[0].cost > byVol[byVol.length - 1].cost);
 });
 
 test('strategy: odds re-check falls when a position is under water', () => {
@@ -366,12 +429,22 @@ test('trade pass: sells a holding whose odds have turned', async () => {
   assert.match(done.exitReason, /odds turned/);
 });
 
-test('approval: asks per trade, or waits for "approve"', async () => {
+test('approval: yes to the whole portfolio, no, one at a time, or wait for "approve"', async () => {
+  const all = makeCtx({ approval: 'ask' });
+  all.ctx.ask = async () => 'y';
+  assert.equal((await B.trade(all.ctx)).placed.length, 3);
+
+  const none = makeCtx({ approval: 'ask' });
+  none.ctx.ask = async () => '';
+  assert.equal((await B.trade(none.ctx)).placed.length, 0);
+
   const one = makeCtx({ approval: 'ask' });
-  let n = 0;
-  one.ctx.ask = async () => ++n === 1;
+  const answers = ['o', 'yes', 'n', 'n'];
+  const asked = [];
+  one.ctx.ask = async (q) => { asked.push(q); return answers.shift(); };
   const res = await B.trade(one.ctx);
   assert.equal(res.placed.length, 1);
+  assert.match(asked[0], /Place all 3 orders/);
 
   const two = makeCtx({ approval: 'ask' });
   const waiting = await B.trade(two.ctx);

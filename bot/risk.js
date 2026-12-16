@@ -8,8 +8,9 @@ const O = require('./orders');
 const money = (x) => '$' + Math.round(x).toLocaleString('en-US');
 
 /*
- * picks:     [{ symbol, sector, sectorName, ... }] best first
- * account:   { equity, lastEquity, buyingPower }
+ * picks:     [{ symbol, sector, sectorName, amount?, ... }] best first; `amount` is the money the
+ *            portfolio builder gave it (without one, the per-holding cap)
+ * account:   { equity, lastEquity, cash, buyingPower }
  * positions: [{ symbol, value }] everything in the account
  * records:   the bot's own trades (status 'pending' or 'open' count)
  * prices:    { SYMBOL: latest price }
@@ -40,24 +41,29 @@ function gate({ picks, account, positions, records, limits, prices, state }) {
   mine.forEach((r) => { sectorCount[r.sector] = (sectorCount[r.sector] || 0) + 1; });
   const pendingCost = mine.filter((r) => r.status === 'pending').reduce((a, r) => a + r.qty * r.limitPrice, 0);
   let invested = (positions || []).reduce((a, p) => a + Math.abs(p.value), 0) + pendingCost;
-  const cap = eq * (limits.maxInvestedPct / 100) * L;
-  let power = Math.max(0, (account.buyingPower || 0) - pendingCost) * 0.98;
-  const perTrade = eq * (limits.maxPerTradePct / 100) * L;
+  const cap = eq * (limits.investPct / 100) * L;
+  // without leverage, only cash is spent: a margin account's extra buying power is borrowing
+  const cash = account.cash !== undefined && account.cash !== null ? account.cash : account.buyingPower;
+  const spendable = L > 1 ? account.buyingPower || 0 : Math.min(cash || 0, account.buyingPower || 0);
+  let power = Math.max(0, spendable - pendingCost) * 0.99;
+  const perHolding = eq * (limits.maxPerHoldingPct / 100) * L;
 
   for (const p of picks) {
     const drop = (why) => out.dropped.push({ symbol: p.symbol, why });
-    if (count >= limits.maxPositions) { drop(`the bot already has ${count} positions, your limit`); continue; }
+    if (count >= limits.portfolioSize) { drop(`the portfolio already has ${count} holdings, your limit`); continue; }
     if ((sectorCount[p.sector] || 0) >= limits.maxPerSector) { drop(`already ${limits.maxPerSector} in ${p.sectorName}`); continue; }
     const price = prices[p.symbol];
     if (!(price > 0)) { drop('no live price'); continue; }
     if (price < limits.minPrice) { drop(`price under $${limits.minPrice}`); continue; }
     const lv = O.levels(price, limits);
-    const room = Math.min(perTrade, cap - invested, power);
+    const want = p.amount !== undefined ? p.amount : perHolding;
+    const room = Math.min(want, perHolding, cap - invested, power);
     const qty = Math.floor(room / lv.limitPrice);
     if (qty < 1) {
-      if (perTrade < lv.limitPrice) drop(`one share (${money(lv.limitPrice)}) is more than your per-trade limit of ${money(perTrade)}`);
+      if (perHolding < lv.limitPrice) drop(`one share (${money(lv.limitPrice)}) is more than your per-holding limit of ${money(perHolding)}`);
+      else if (want < lv.limitPrice) drop(`one share (${money(lv.limitPrice)}) is more than its share of the money (${money(want)})`);
       else if (cap - invested < lv.limitPrice) drop(`the account is already ${money(invested)} invested, your limit is ${money(cap)}`);
-      else drop(`not enough buying power (${money(power)})`);
+      else drop(`not enough cash (${money(power)})`);
       continue;
     }
     const cost = qty * lv.limitPrice;
