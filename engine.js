@@ -915,6 +915,139 @@
     });
   }
 
+  /*
+   * Builds a portfolio of `count` holdings from the money available, buying whole shares.
+   * cands: [{ symbol, market, sector?, price, vol, pProfit, share: { dates, close }, pinned? }]
+   *   price is one share in the money's currency; vol is its yearly volatility.
+   *   Pinned shares go in first, whatever their odds.
+   * opts: { funds, count, weighting: 'equal' | 'volatility', minChance (0.5), maxCorrelation (0.75),
+   *         perMarket, perSector, costPerSide }
+   * The rest go in best chance of profit first, skipping a share that:
+   *   - made money in fewer than minChance of the paths ('odds'),
+   *   - costs more for one share than its slice of the money ('dear'),
+   *   - would give its market more than perMarket holdings ('market'; relaxed if slots are left),
+   *   - would give its sector more than perSector holdings ('sector'),
+   *   - moved with a share already picked: weekly correlation over two years at or above
+   *     maxCorrelation ('twin').
+   * The money is split equally or by steadiness (1 / volatility), each holding is rounded down
+   * to whole shares, and what is left buys extra shares where the holding is furthest under its
+   * target, never more than 1.5 times it.
+   */
+  function buildPortfolio(cands, opts) {
+    const o = Object.assign({ funds: 0, count: 10, weighting: 'equal', minChance: 0.5, maxCorrelation: 0.75, costPerSide: 0 }, opts || {});
+    const count = Math.max(1, Math.floor(o.count) || 1);
+    const funds = Math.max(0, Number(o.funds) || 0);
+    const budget = funds / (1 + Math.max(0, o.costPerSide));
+    const slice = budget / count;
+    const marketSet = new Set(cands.map(function (c) { return c.market; }));
+    const perMarket = o.perMarket || (marketSet.size > 1 ? Math.ceil(1.5 * count / marketSet.size) : count);
+    const perSector = o.perSector || Math.max(2, Math.ceil(count / 5));
+    const picks = [];
+    const skipped = new Map();
+    const recent = new Map();
+    function closesByDate(c) {
+      let m = recent.get(c.symbol);
+      if (!m) {
+        const s = c.share || { dates: [], close: [] };
+        const from = Math.max(0, s.close.length - 505);
+        m = new Map();
+        for (let i = from; i < s.close.length; i++) m.set(s.dates[i], s.close[i]);
+        recent.set(c.symbol, m);
+      }
+      return m;
+    }
+    function corrWith(a, b) {
+      const ma = closesByDate(a), mb = closesByDate(b);
+      const days = [];
+      ma.forEach(function (_, d) { if (mb.has(d)) days.push(d); });
+      if (days.length < 60) return 0;
+      const ra = [], rb = [];
+      for (let i = 5; i < days.length; i += 5) {
+        ra.push(Math.log(ma.get(days[i]) / ma.get(days[i - 5])));
+        rb.push(Math.log(mb.get(days[i]) / mb.get(days[i - 5])));
+      }
+      return correlation(ra, rb);
+    }
+    const inMarket = function (m) { return picks.filter(function (p) { return p.market === m; }).length; };
+    const inSector = function (s) { return picks.filter(function (p) { return p.sector === s; }).length; };
+    function check(c, capMarkets) {
+      if (!(c.price > 0)) return { code: 'price' };
+      if (c.price > slice) return { code: 'dear', price: c.price, slice };
+      if (c.pinned) return null;
+      if (!(c.pProfit >= o.minChance)) return { code: 'odds', pProfit: c.pProfit };
+      if (capMarkets && inMarket(c.market) >= perMarket) return { code: 'market', market: c.market, limit: perMarket };
+      if (c.sector !== undefined && c.sector !== null && c.sector !== '' && inSector(c.sector) >= perSector) return { code: 'sector', sector: c.sector, limit: perSector };
+      for (const p of picks) {
+        const k = corrWith(c, p);
+        if (k >= o.maxCorrelation) return { code: 'twin', with: p.symbol, corr: k };
+      }
+      return null;
+    }
+    const pinned = cands.filter(function (c) { return c.pinned; });
+    const ranked = cands.filter(function (c) { return !c.pinned; }).sort(function (a, b) { return (b.pProfit || 0) - (a.pProfit || 0); });
+    let belowOdds = 0;
+    function pass(list, capMarkets) {
+      for (let i = 0; i < list.length && picks.length < count; i++) {
+        const c = list[i];
+        if (picks.some(function (p) { return p.symbol === c.symbol; })) continue;
+        if (!c.pinned && !(c.pProfit >= o.minChance)) {
+          // ranked best first, so every share from here on misses the odds too
+          belowOdds = list.length - i;
+          break;
+        }
+        const why = check(c, capMarkets);
+        if (why) skipped.set(c.symbol, Object.assign({ symbol: c.symbol }, why));
+        else { picks.push(c); skipped.delete(c.symbol); }
+      }
+    }
+    pass(pinned, false);
+    pass(ranked, true);
+    if (picks.length < count) pass(ranked.filter(function (c) { const s = skipped.get(c.symbol); return s && s.code === 'market'; }), false);
+
+    // split the money, then whole shares
+    const raw = picks.map(function (p) { return o.weighting === 'volatility' && p.vol > 0 ? 1 / p.vol : 1; });
+    const total = raw.reduce(function (a, b) { return a + b; }, 0) || 1;
+    let out = picks.map(function (p, i) {
+      const amount = budget * raw[i] / total;
+      return Object.assign({}, p, { amount, qty: Math.floor(amount / p.price + 1e-9) });
+    });
+    let left = budget - out.reduce(function (a, p) { return a + p.qty * p.price; }, 0);
+    // a holding whose slice is under one share gets one if the money allows, else it is dropped
+    out = out.filter(function (p) {
+      if (p.qty > 0) return true;
+      if (p.price <= left + 1e-9) { p.qty = 1; left -= p.price; return true; }
+      skipped.set(p.symbol, { symbol: p.symbol, code: 'dear', price: p.price, slice: p.amount });
+      return false;
+    });
+    for (;;) {
+      let best = null, gap = -Infinity;
+      for (const p of out) {
+        if (p.price > left + 1e-9 || (p.qty + 1) * p.price > p.amount * 1.5 + 1e-9) continue;
+        const g = p.amount - p.qty * p.price;
+        if (g > gap) { gap = g; best = p; }
+      }
+      if (!best) break;
+      best.qty++;
+      left -= best.price;
+    }
+    const spent = out.reduce(function (a, p) { return a + p.qty * p.price; }, 0);
+    out.forEach(function (p) { p.cost = p.qty * p.price; p.weight = spent > 0 ? p.cost / spent : 0; });
+    const fees = spent * Math.max(0, o.costPerSide);
+    return {
+      picks: out,
+      skipped: Array.from(skipped.values()).filter(function (s) { return !out.some(function (p) { return p.symbol === s.symbol; }); }),
+      belowOdds,
+      count,
+      budget,
+      slice,
+      spent,
+      fees,
+      leftover: Math.max(0, funds - spent - fees),
+      perMarket,
+      perSector,
+    };
+  }
+
   /* A symbol's market key: its Yahoo suffix ("BHP.AX" -> ".AX", "AAPL" -> "" for US). */
   function marketOf(symbol) {
     const dot = symbol.lastIndexOf('.');
@@ -956,6 +1089,7 @@
     simulatePortfolio,
     backtestPortfolio,
     analyzePortfolio,
+    buildPortfolio,
     portfolioHorizonCurve,
     EXITS,
     closeOutMove,

@@ -306,3 +306,80 @@ test('packed universe prices rebuild from the last close backwards', () => {
   close(c[1], 10 / Math.exp(-0.005));
   close(c[0], c[1] / Math.exp(0.01));
 });
+
+/* ---------- portfolio builder ---------- */
+function walk(seed, n = 600, start = 100) {
+  const rnd = E.mulberry32(seed);
+  const dates = [], close = [];
+  let t = Date.parse('2024-01-01T00:00:00Z'), p = start;
+  while (dates.length < n) {
+    const d = new Date(t);
+    if (d.getUTCDay() % 6) { dates.push(d.toISOString().slice(0, 10)); close.push(p); p *= Math.exp((rnd() - 0.5) * 0.04); }
+    t += 864e5;
+  }
+  return { dates, close };
+}
+const cand = (symbol, pProfit, price, extra = {}) => Object.assign({ symbol, market: '', pProfit, price, vol: 0.25, share: walk(E.hashString(symbol)) }, extra);
+
+test('the builder picks the best odds first and buys whole shares', () => {
+  const list = [cand('A', 0.7, 40), cand('B', 0.8, 90), cand('C', 0.6, 15), cand('D', 0.65, 230), cand('E', 0.55, 7)];
+  const b = E.buildPortfolio(list, { funds: 10000, count: 4 });
+  assert.deepEqual(b.picks.map((p) => p.symbol), ['B', 'A', 'D', 'C']);
+  b.picks.forEach((p) => { assert.ok(Number.isInteger(p.qty) && p.qty > 0); close(p.cost, p.qty * p.price); });
+  assert.ok(b.spent <= 10000 + 1e-9);
+  assert.ok(b.leftover < 230, 'what is left is less than one of the dearest share');
+  close(b.picks.reduce((a, p) => a + p.weight, 0), 1);
+  // equal split: every holding within one share of 2,500
+  b.picks.forEach((p) => assert.ok(Math.abs(p.cost - 2500) <= p.price * 1.5 + 1e-9));
+});
+
+test('the builder leaves out shares under the odds and says how many', () => {
+  const b = E.buildPortfolio([cand('A', 0.7, 10), cand('B', 0.45, 10), cand('C', 0.3, 10)], { funds: 1000, count: 3 });
+  assert.deepEqual(b.picks.map((p) => p.symbol), ['A']);
+  assert.equal(b.belowOdds, 2);
+});
+
+test('the builder skips a share that moves with one already picked', () => {
+  const a = cand('A', 0.8, 50);
+  const twin = cand('B', 0.75, 50, { share: { dates: a.share.dates, close: a.share.close.map((x) => x * 2) } });
+  const b = E.buildPortfolio([a, twin, cand('C', 0.7, 50)], { funds: 3000, count: 2 });
+  assert.deepEqual(b.picks.map((p) => p.symbol), ['A', 'C']);
+  const s = b.skipped.find((x) => x.symbol === 'B');
+  assert.equal(s.code, 'twin');
+  assert.equal(s.with, 'A');
+  close(s.corr, 1);
+});
+
+test('the builder skips a share dearer than its slice, but keeps a pinned one', () => {
+  const b = E.buildPortfolio([cand('BIG', 0.9, 600), cand('A', 0.7, 20), cand('B', 0.6, 20), cand('LOW', 0.3, 20, { pinned: true })], { funds: 1000, count: 3 });
+  assert.equal(b.skipped.find((x) => x.symbol === 'BIG').code, 'dear');
+  assert.deepEqual(b.picks.map((p) => p.symbol), ['LOW', 'A', 'B']);
+});
+
+test('the builder spreads across markets, then fills from any', () => {
+  const us = ['A', 'B', 'C', 'D', 'E'].map((s, i) => cand(s, 0.9 - i * 0.02, 10));
+  const au = [cand('X.AX', 0.6, 10, { market: '.AX' }), cand('Y.AX', 0.55, 10, { market: '.AX' })];
+  const b = E.buildPortfolio(us.concat(au), { funds: 4000, count: 4 });
+  assert.equal(b.perMarket, 3);
+  assert.deepEqual(b.picks.map((p) => p.symbol), ['A', 'B', 'C', 'X.AX']);
+  // with no Australian share good enough, the US fills every slot
+  const only = E.buildPortfolio(us.concat([cand('Z.AX', 0.4, 10, { market: '.AX' })]), { funds: 4000, count: 4 });
+  assert.deepEqual(only.picks.map((p) => p.symbol), ['A', 'B', 'C', 'D']);
+});
+
+test('the builder holds at most two a sector in a small portfolio', () => {
+  const list = ['A', 'B', 'C', 'D'].map((s, i) => cand(s, 0.9 - i * 0.05, 10, { sector: i < 3 ? 1 : 2 }));
+  const b = E.buildPortfolio(list, { funds: 1000, count: 3 });
+  assert.deepEqual(b.picks.map((p) => p.symbol), ['A', 'B', 'D']);
+  assert.equal(b.skipped.find((x) => x.symbol === 'C').code, 'sector');
+});
+
+test('the builder can put more in steadier shares, and allows for costs', () => {
+  const b = E.buildPortfolio([cand('CALM', 0.7, 1, { vol: 0.1 }), cand('WILD', 0.7, 1, { vol: 0.4 })], { funds: 10100, count: 2, weighting: 'volatility', costPerSide: 0.01 });
+  const calm = b.picks.find((p) => p.symbol === 'CALM'), wild = b.picks.find((p) => p.symbol === 'WILD');
+  close(calm.weight, 0.8, 0.001);
+  close(wild.weight, 0.2, 0.001);
+  close(b.budget, 10000);
+  close(b.fees, b.spent * 0.01);
+  assert.ok(b.leftover >= 0 && b.leftover < 2);
+});

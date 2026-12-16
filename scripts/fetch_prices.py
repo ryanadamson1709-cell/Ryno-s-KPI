@@ -6,6 +6,8 @@ dividend- and split-adjusted closes, so returns include dividends.
 Each market's index fund is downloaded too (SPY for US shares, STW.AX for
 ASX shares, ...) so the app can show the chance of beating the index. The
 market of a share comes from its Yahoo suffix (none = US, .AX = Australia, ...).
+Exchange rates to the US dollar are saved too, so the Invest section can turn
+your money into whole shares priced in other currencies.
 
 Writes data/prices.js, which index.html loads with a plain <script> tag
 (this also works when the page is opened straight from disk).
@@ -42,6 +44,31 @@ MARKETS = {
     ".HK": ("Hong Kong", "2800.HK", "Hang Seng"), # Tracker Fund of Hong Kong
 }
 BENCHMARKS = {sfx: m[1] for sfx, m in MARKETS.items()}
+
+
+# Currencies the app lets you invest from, besides those the shares are priced in.
+FUNDS_CURRENCIES = ["AUD", "USD", "NZD", "GBP", "EUR", "CAD", "JPY", "HKD"]
+
+
+def base_currency(cur):
+    """London prices come in pence (GBp): the exchange rate is the pound's."""
+    return "GBP" if cur in ("GBp", "GBX") else cur
+
+
+def fetch_fx(currencies):
+    """US dollars per one unit of each currency, from Yahoo's latest daily close."""
+    usd_per, days, errors = {"USD": 1.0}, [], {}
+    for cur in sorted(set(currencies) - {"USD"}):
+        try:
+            r = parse_chart(fetch_chart(f"{cur}USD=X", 1))
+            usd_per[cur] = r["close"][-1]
+            days.append(r["dates"][-1])
+            print(f"{cur}USD      ok  {usd_per[cur]:.6g} on {r['dates'][-1]}")
+        except Exception as e:
+            errors[cur] = str(e)
+            print(f"{cur}USD      FAILED  {e}")
+        time.sleep(0.4)
+    return {"base": "USD", "date": max(days) if days else "", "usdPer": usd_per, "errors": errors}
 
 
 def suffix_of(ticker):
@@ -221,12 +248,14 @@ def main():
         sys.exit(1)
 
     markets = markets_for(watchlist, shares)
+    fx = fetch_fx({base_currency(s.get("currency") or "") for s in shares.values()} - {""} | set(FUNDS_CURRENCIES))
     data = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "source": "Yahoo Finance daily adjusted close",
         "shares": shares,
         "markets": markets,
         "benchmarks": {sfx: m["index"] for sfx, m in markets.items() if m["index"]},
+        "fx": fx,
         "errors": errors,
     }
     write_data(data)

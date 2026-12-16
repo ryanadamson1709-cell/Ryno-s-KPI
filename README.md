@@ -39,7 +39,7 @@ update.
 - **Inside Claude:** the page watches a shared record in its own storage and
   updates the moment new prices are written there. Claude writes them when
   asked, or on a schedule if you set one up.
-- **On the My positions tab,** "Use live prices" sets each position's current
+- **In My positions (under Invest),** "Use live prices" sets each position's current
   price to the latest one.
 
 Run `python3 scripts/live_quotes.py` to fetch them by hand.
@@ -82,8 +82,8 @@ browser.
 - **Shares in that sector**: the share's own sector (or any sector you pick
   above), ranked by chance of profit, with how often each rose when the chosen
   share did.
-- **Full analysis** opens the share in the Shares tab, with charts, portfolio
-  and trade plan. With Twelve Data connected, the scan also shows each
+- **Full analysis** opens the share in the Shares tab, with charts, "always
+  include in my portfolio" and a trade plan. With Twelve Data connected, the scan also shows each
   share's company facts.
 
 Prices come from `scripts/fetch_universe.py`: 10 years of Yahoo Finance daily
@@ -108,7 +108,7 @@ data as the US scan:
 - Once a day, near the close, it re-checks what it holds and ranks the S&P 500.
 - It builds a whole portfolio from the money available in your account: 10 holdings by
   default, at most 2 per sector, sized for your hold period, with the portfolio's own
-  odds worked out the same way as in the Portfolio builder.
+  odds worked out the same way as in the app's Invest tab.
 - Every order goes through a risk gate built from your limits (`bot/limits.json`).
 - It asks you, then buys with the stop loss and take profit attached at Alpaca.
 - Every 15 minutes while the market is open, it watches the open trades.
@@ -143,30 +143,58 @@ Shares from other Yahoo markets (for example `.PA` for Paris) can be added to
 the watchlist too; they show up as their own market, without an index to beat.
 To give a new market an index, add it to `MARKETS` in `scripts/fetch_prices.py`.
 
-## Portfolio builder
+## Invest: build a portfolio from your money
 
-The **Portfolio** tab combines up to 12 shares and shows the odds for the whole mix:
+The **Invest** tab holds three views, switched with the buttons at its top:
+**Build a portfolio**, **Plan a trade** and **My positions**. (These replace the
+old Portfolio, Trade plan and My positions tabs.)
 
-- **Split the money** equally, **by volatility** (more in shares whose price
-  swings less), or with **your own percentages**.
-- **Together versus alone**: chance of profit, typical result, bad case and the
-  chance of a big loss (or a margin call, with leverage on) for the mix,
-  next to the same holdings held one at a time.
-- **Chance of beating index funds**: the same money split across each
-  holding's own index fund (SPY, STW, ...).
-- **How closely they move together**: correlation of weekly returns for each
-  pair, flagging pairs that are nearly one bet.
+**Build a portfolio** asks for four things and does the rest:
 
-Every holding is replayed on the same days, so they rise and fall together as
-they really did. Money is split once at the start and not rebalanced. Add shares
-from the chips on the tab, from a share's panel ("+ Add to portfolio"), or start
-from a ready-made mix. Link straight to it with `index.html#portfolio`.
+1. **Money to invest**, in AUD, USD, NZD, GBP, EUR, CAD, JPY or HKD.
+2. **How many shares**: how many different companies, 1 to 20.
+3. **Markets** to pick from: the US, Australia, New Zealand, the UK, Germany,
+   Canada, Japan and Hong Kong. With the US on, tick **Pick US shares from the
+   whole S&P 500** to choose from all 500 (scanned in the page the first time).
+4. **Hold for**: 1 week to 5 years.
+
+It then picks the shares and says how many of each to buy:
+
+- **Best chance of profit first**, using only shares that made money in more than
+  half the simulated paths over your hold period.
+- **Spread out**: at most 1.5 × its fair share of the holdings from one market
+  while the other markets you picked have good shares, at most 2 from one
+  sector (more in bigger portfolios; sectors are known for S&P 500 shares), and
+  no two shares that rose and fell together (weekly correlation of 0.75 or more
+  over two years). Index funds are left out.
+- **Split the money** equally, or **more in steadier shares** (by 1 / volatility).
+- **Whole shares only**: one share costing more than its slice of the money is
+  passed over; each holding is rounded down, and what is left buys extra shares
+  where a holding is furthest under its share. Trading costs (under Adjust) are
+  set aside first.
+- **Prices in your money**: each market's latest close, turned into your
+  currency at the day's exchange rate (downloaded with the prices).
+
+Each row shows the number of shares to buy, the price, the cost in your money and
+the share's own odds. Tap **×** to take a share out and let the next best take its
+place (tap it under "You took out" to put it back). On the Shares tab, **+ Always
+include in my portfolio** keeps a share in whatever its odds. "How the shares were
+chosen" lists the rules and every share passed over, with the reason.
+
+The panel beside it shows the **whole portfolio's odds** for the hold period:
+chance of profit, chance of beating the same money in index funds, typical and
+bad-case results, together versus alone, holding longer, and how closely the
+holdings move together. Every holding is replayed on the same days, so they rise
+and fall together as they really did. Money is split once at the start and not
+rebalanced, and exchange-rate moves after you buy are not modelled. With
+leverage on (under Adjust), the money is treated as margin and the odds include
+the leverage. Link straight to it with `index.html#invest`.
 
 ## Trade plan (for Plus500 and similar brokers)
 
 Plus500 has no API for retail accounts and its user agreement prohibits
 automated trading, so Share Odds does not place or close trades. Instead the
-**Trade plan** tab works out the levels to enter in the broker's own settings,
+**Plan a trade** view (under Invest) works out the levels to enter in the broker's own settings,
 which then close the trade for you around the clock:
 
 - **Close at Profit** and **Close at Loss** prices for the moves you choose, with
@@ -185,7 +213,7 @@ that, for a wider spread). Link to it with `index.html#plan`.
 
 ## My positions (screenshot check inside Claude)
 
-The **My positions** tab checks the trades you already have open:
+The **My positions** view (under Invest) checks the trades you already have open:
 
 1. **Add screenshots** of your positions (Plus500 or any broker) when the page
    is open in Claude: pick them from **Photos** (several at once if the list
@@ -240,7 +268,8 @@ account, of a margin close-out) and three key numbers. The reasoning, full
 tables and extra charts sit in sections you can expand ("Why these odds",
 "Holding longer", "All the numbers" and so on), and stay open while you change
 settings. "Hold for" is always at the top; everything else is behind
-**Adjust**. On a phone the five views sit in a tab bar at the bottom.
+**Adjust** (the Build view has its own "Hold for"). On a phone the three tabs
+(Shares, US scan, Invest) sit in a bar at the bottom.
 
 ## Use it
 
@@ -290,7 +319,7 @@ figures with `npm run study`.
 - `engine.js`: simulation and trade model (shared by the app, CLI and tests)
 - `connectors.js`: market-data connectors (Twelve Data), see CONNECTORS.md
 - `cli.js`: terminal ranking
-- `scripts/fetch_prices.py`: price downloader (Python standard library only)
+- `scripts/fetch_prices.py`: price and exchange-rate downloader (Python standard library only)
 - `scripts/fetch_universe.py`: S&P 500 downloader for the US scan (writes `data/universe.json`)
 - `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)
 - `bot/`: the Alpaca trading bot (see `bot/README.md`)

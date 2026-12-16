@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Share Odds</title>
-<meta name="claude:search" content="Share Odds ranks shares by their chance of making money over a chosen holding period, learned from each share's own price history, and compares each with its market's index fund. Tabs cover a watchlist, a scan of every S&amp;P 500 share with sector odds and the sectors that rise with a share, a portfolio builder, a trade plan, and a check of positions read from screenshots. Laid out like a finance app with ranked odds bars, headline cards and expandable reasoning; also called a stock screener or probability calculator.">
+<meta name="claude:search" content="Share Odds ranks shares by their chance of making money over a chosen holding period, learned from each share's own price history, and compares each with its market's index fund. Tabs cover a watchlist, a scan of every S&amp;P 500 share with sector odds and the sectors that rise with a share, an Invest section that builds a portfolio from the money you have (how many shares, which markets, how long to hold), a trade plan, and a check of positions read from screenshots. Laid out like a finance app with ranked odds bars, headline cards and expandable reasoning; also called a stock screener or probability calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
@@ -204,7 +204,6 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .x{font:600 20px/1 var(--text);background:none;border:0;color:var(--muted);min-width:40px;min-height:40px;cursor:pointer;border-radius:6px}
 .x:hover{background:var(--panel);color:var(--ink)}
 .x:focus-visible{outline:3px solid var(--hot)}
-#pfTbl tbody tr{cursor:default}
 .bar.w b{display:none}
 .vs{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 4px}
 .vs th{font-size:13px;color:var(--muted);font-weight:600;text-align:right;padding:0 6px 6px;border-bottom:1.5px solid var(--ink);white-space:normal;vertical-align:bottom}
@@ -220,6 +219,35 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .addbtn{font:600 15px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;margin:0 0 12px}
 .addbtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .addbtn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.subnav{margin:-8px 0 20px}
+.subnav button{min-height:40px}
+.no-hor .cb-hor{display:none}
+.inv-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;margin:16px 0 8px;padding:18px;background:var(--panel);border:1px solid var(--rule);border-radius:12px;align-items:start}
+.inv-form .fld{display:block;font-size:14px;font-weight:600;min-width:0}
+.inv-form .fld>label,.inv-form .fld>span{display:block;margin-bottom:6px}
+.inv-form .full{grid-column:1/-1}
+.inv-form small{display:block;font-weight:400;color:var(--muted);font-size:13px;line-height:1.35;margin-top:6px}
+.money-in{display:flex;gap:6px}
+.money-in select,.money-in input,.stepper input{font:16px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:8px;padding:9px 10px;min-height:46px}
+.money-in select{flex:none;font-weight:600}
+.money-in input{flex:1 1 auto;min-width:0;width:100%;font:600 18px var(--disp)}
+.stepper{display:flex;align-items:stretch;gap:6px}
+.stepper input{width:4.2em;text-align:center;font:600 18px var(--disp);-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stepper button{font:600 22px/1 var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;min-width:46px;min-height:46px;cursor:pointer}
+.stepper button:disabled{opacity:.35;cursor:not-allowed}
+.stepper button:focus-visible,.money-in select:focus-visible,.money-in input:focus-visible,.stepper input:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
+.inv-sp{margin-top:10px;font-weight:600;font-size:14px;align-items:flex-start!important;min-height:0!important;gap:10px}
+.inv-sp input{accent-color:var(--lead);margin-top:2px!important;flex:none}
+.inv-sp small{display:inline;margin:0}
+.inv-status{margin:4px 0 0}
+.inv-status p{margin:0 0 6px;font-size:15px}
+#invTbl tbody tr{cursor:default}
+#invTbl .c-bar{width:13%;min-width:56px}
+#invTbl .p-share .nm{max-width:9em}
+.p-q b{font-weight:700}
+.tag.pin{color:var(--lead);border-color:var(--lead)}
+#invBack{margin-bottom:6px}
 .pl-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 22px;margin-top:16px;align-items:start}
 .pl-form label,.pl-form .fld{display:block;font-size:14px;font-weight:600}
 .pl-form input,.pl-form select{font:16px var(--text);color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:8px;padding:9px 10px;width:100%;margin-top:6px}
@@ -301,14 +329,19 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .rt td[data-l]{text-align:left;font-size:14px}
 .rt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
 .rt tr.err{display:block}
-#pfTbl thead{display:none}
-#pfTbl tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
-#pfTbl td{border:0;padding:0}
-#pfTbl .p-share{grid-row:1;grid-column:1/-2;text-align:left}
-#pfTbl .p-x{grid-row:1;grid-column:-2/-1;text-align:right}
-#pfTbl .p-bar{grid-row:2;grid-column:1/-1;width:auto}
-#pfTbl td[data-l]{text-align:left;font-size:14px}
-#pfTbl td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
+#invTbl thead{display:none}
+#invTbl tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px;padding:12px 2px;border-bottom:1px solid var(--rule)}
+#invTbl td{border:0;padding:0}
+#invTbl .p-share{grid-row:1;grid-column:1/-2;text-align:left;white-space:normal}
+#invTbl .p-x{grid-row:1;grid-column:-2/-1;text-align:right}
+#invTbl .p-bar{grid-row:2;grid-column:1/-1;width:auto}
+#invTbl td[data-l]{text-align:left;font-size:14px}
+#invTbl td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
+#invTbl tr.err{display:block}
+.inv-form{grid-template-columns:minmax(0,1fr);padding:14px;gap:16px}
+#invTbl .p-q{order:1}#invTbl .p-amt{order:2}#invTbl .p-px{order:3}#invTbl .p-w{order:4}#invTbl .p-alone{order:5}
+.subnav{flex-wrap:nowrap;gap:5px;margin:0 0 18px}
+.subnav button{flex:1 1 auto;min-width:0;padding:0 6px;font-size:14px;min-height:40px}
 .pr{grid-template-columns:minmax(7em,auto) minmax(0,1fr) 3em}
 .search{max-width:none;flex:1 1 100%}
 }
@@ -407,7 +440,7 @@ details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
 .reading .tray{opacity:.55}
 @media(max-width:760px){
 body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
 .tabs button{flex-direction:column;gap:2px;font:600 11.5px var(--text);padding:6px 2px;margin:0;border-bottom:0;border-top:3px solid transparent;min-height:56px;position:relative;white-space:normal;line-height:1.15}
 .tabs button[aria-selected=true]{border-bottom:0;border-top-color:var(--lead);color:var(--lead)}
 .tabs svg{width:22px;height:22px}
@@ -525,9 +558,12 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     <div class="tabs" role="tablist" aria-label="View">
       <button type="button" role="tab" id="tabShares" aria-controls="viewShares"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h16M4 18h7"/></svg><span class="tl">Shares</span></button>
       <button type="button" role="tab" id="tabScan" aria-controls="viewScan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 12.5v-1.5M10.5 12.5V8.5M13 12.5v-2.5"/></svg><span class="tl">US scan</span></button>
-      <button type="button" role="tab" id="tabPf" aria-controls="viewPf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span class="tl">Portfolio</span><span class="count" id="pfCount"></span></button>
-      <button type="button" role="tab" id="tabPlan" aria-controls="viewPlan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="tl">Trade plan</span></button>
-      <button type="button" role="tab" id="tabPos" aria-controls="viewPos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span class="tl">My positions</span></button>
+      <button type="button" role="tab" id="tabInv" aria-controls="viewInv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span class="tl">Invest</span><span class="count" id="invCount"></span></button>
+    </div>
+    <div class="seg alt subnav" id="invNav" role="group" aria-label="Invest" hidden>
+      <button type="button" data-v="invest">Build a portfolio</button>
+      <button type="button" data-v="plan">Plan a trade</button>
+      <button type="button" data-v="positions">My positions</button>
     </div>
   </div>
   <div class="wrap main-grid" id="viewShares" role="tabpanel" aria-labelledby="tabShares">
@@ -609,41 +645,48 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     <aside class="detail" id="scDetail" aria-live="polite"></aside>
   </div>
 
-  <div class="wrap main-grid" id="viewPf" role="tabpanel" aria-labelledby="tabPf" hidden>
-    <section class="board" aria-labelledby="pfTitle">
-      <div class="board-head">
-        <div>
-          <h2 id="pfTitle">Build a portfolio</h2>
-          <p class="sub" id="pfSub"></p>
-          <p class="thin" id="pfThin" hidden></p>
-        </div>
-      </div>
-      <div class="pf-tools"><span class="lab" id="wL">Split the money</span><div class="seg alt" id="pfWeighting" role="group" aria-labelledby="wL"></div></div>
+  <div class="wrap main-grid" id="viewInv" role="tabpanel" aria-labelledby="tabInv" hidden>
+    <section class="board" aria-labelledby="invTitle">
+      <h2 id="invTitle">Build a portfolio from your money</h2>
+      <p class="sub">Say how much you have, how many shares you want, which markets and how long you'll hold. It picks the shares with the best odds that don't rise and fall together, then works out how many of each to buy.</p>
+      <form class="inv-form" id="invForm" autocomplete="off">
+        <div class="fld"><label for="invFunds">Money to invest</label>
+          <div class="money-in"><select id="invCur" aria-label="Currency of your money"></select><input type="number" id="invFunds" min="1" step="100" inputmode="decimal"></div>
+          <small id="invFundsNote"></small></div>
+        <div class="fld"><span id="invNL">How many shares</span>
+          <div class="stepper"><button type="button" id="invLess" aria-label="One fewer share">−</button><input type="number" id="invN" min="1" max="20" step="1" inputmode="numeric" aria-labelledby="invNL"><button type="button" id="invMore" aria-label="One more share">+</button></div>
+          <small>Different companies, 1 to 20.</small></div>
+        <div class="fld full"><span id="invMkL">Markets</span><div class="seg alt chips" id="invMk" role="group" aria-labelledby="invMkL"></div>
+          <label class="check inv-sp" id="invSpRow" for="invSp"><input type="checkbox" id="invSp"><span>Pick US shares from the whole S&amp;P 500 <small id="invSpNote">(500 shares; takes a minute the first time)</small></span></label></div>
+        <div class="fld full"><span id="invHL">Hold for</span><div class="seg alt" id="invHor" role="group" aria-labelledby="invHL"></div></div>
+        <div class="fld full"><span id="invWL">Split the money</span><div class="seg alt" id="invW" role="group" aria-labelledby="invWL"></div></div>
+      </form>
+      <div class="inv-status" id="invStatus" aria-live="polite"></div>
+      <h3 class="pf-h">What to buy</h3>
+      <p class="sub" id="invSum"></p>
+      <p class="thin" id="invThin" hidden></p>
       <div class="scroll">
-        <table id="pfTbl">
+        <table id="invTbl">
           <thead><tr>
             <th class="l">Share</th>
-            <th class="l c-bar">Share of the money</th>
+            <th class="l c-bar">Of the money</th>
             <th></th>
-            <th>Amount</th>
-            <th>Alone: chance of profit</th>
-            <th>Volatility</th>
-            <th><span hidden>Remove</span></th>
+            <th>Buy</th>
+            <th>Price</th>
+            <th>Cost</th>
+            <th>Odds alone</th>
+            <th><span hidden>Take out</span></th>
           </tr></thead>
-          <tbody id="pfRows"></tbody>
+          <tbody id="invRows"></tbody>
         </table>
       </div>
-      <p class="note" id="pfNote"></p>
-      <h3 class="pf-h">Add or remove shares</h3>
-      <p class="sub">Up to 12. Tap a share to add it, tap it again to take it out. Turn on more markets above to see their shares here.</p>
-      <div id="pfPick" role="group" aria-label="Shares in the portfolio"></div>
-      <h3 class="pf-h">Or start from</h3>
-      <div class="seg alt" id="pfPresets" role="group" aria-label="Starting portfolios"></div>
+      <p class="note" id="invNote"></p>
+      <div id="invExtra"></div>
     </section>
-    <aside class="detail" id="pfDetail" aria-live="polite"></aside>
+    <aside class="detail" id="invDetail" aria-live="polite"></aside>
   </div>
 
-  <div class="wrap main-grid" id="viewPlan" role="tabpanel" aria-labelledby="tabPlan" hidden>
+  <div class="wrap main-grid" id="viewPlan" role="tabpanel" aria-labelledby="tabInv" hidden>
     <section class="board" aria-labelledby="plTitle">
       <h2 id="plTitle">Plan a trade before you place it</h2>
       <p class="sub">Work out the prices to enter at your broker: where to take profit, where to cut a loss, and where to be warned before a margin close-out. The broker then closes the trade for you, even when you're not watching. Names match Plus500's order settings.</p>
@@ -664,7 +707,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     <aside class="detail" id="plDetail" aria-live="polite"></aside>
   </div>
 
-  <div class="wrap main-grid" id="viewPos" role="tabpanel" aria-labelledby="tabPos" hidden>
+  <div class="wrap main-grid" id="viewPos" role="tabpanel" aria-labelledby="tabInv" hidden>
     <section class="board" aria-labelledby="psTitle">
       <h2 id="psTitle">Check my positions</h2>
       <p class="sub">Add a screenshot of your open positions (Plus500 or any broker), or type them in. Check the numbers, then see the odds for each position and for the whole account, worked out the same way as the rest of the page.</p>
@@ -734,7 +777,8 @@ const LB = { 1: '1Y', 3: '3Y', 5: '5Y', 10: '10Y' };
 const PRESETS = [1.5, 2, 3, 5, 10, 20];
 const CURVE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
 const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null,
-  view: 'shares', port: null, weighting: 'equal', custom: {}, pfExample: true, markets: ['', '.AX'], plan: null };
+  view: 'shares', weighting: 'equal', markets: ['', '.AX'], plan: null, inv: null };
+const INV_DEF = { funds: 10000, currency: 'AUD', count: 8, sp500: false, pinned: [], removed: [] };
 const PLAN_DEF = { sym: null, dir: 1, entry: null, lev: 5, acct: 5000, pos: 10000, tp: 10, sl: 5, tr: 0 };
 const POS_DEF = { currency: 'AUD', equity: 10000, lev: 5, items: null, example: true };
 const MARKETS = DATA.markets || { '': { name: 'US', index: 'SPY' } };
@@ -744,15 +788,7 @@ const indexName = (sym) => {
   const m = Object.values(MARKETS).find((x) => x.index === sym);
   return m && m.indexName ? 'the ' + m.indexName : sym.replace(/\.[A-Z]+$/, '');
 };
-const PF_MAX = 12;
-const PF_PRESETS = [
-  ['mix', 'Mixed US and ASX', ['MSFT', 'JPM', 'KO', 'XOM', 'WMT', 'JNJ', 'BHP.AX', 'CBA.AX']],
-  ['tech', 'Big US tech', ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META']],
-  ['steady', 'Steady earners', ['KO', 'JNJ', 'WMT', 'COST', 'V', 'CBA.AX']],
-  ['world', 'Around the world', ['MSFT', 'JPM', 'CBA.AX', 'FPH.NZ', 'AZN.L', 'SAP.DE', 'RY.TO', '7203.T', '0700.HK']],
-  ['index', 'Just the indexes', ['SPY', 'STW.AX']],
-];
-const WEIGHTINGS = [['equal', 'Equal amounts'], ['volatility', 'By volatility'], ['custom', 'My own %']];
+const WEIGHTINGS = [['equal', 'Equal amounts'], ['volatility', 'More in steadier shares']];
 const KEY = 'shareOdds.v2';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -770,8 +806,6 @@ const kpi = (n, l, cls = '') => `<div class="kpi"><div class="kpi-n ${cls}">${n}
 let S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 if (!HOR[S.hor]) S.hor = DEF.hor;
-if (!Array.isArray(S.port)) S.port = PF_PRESETS[0][2].slice();
-S.port = S.port.filter((sym) => DATA.shares[sym]).slice(0, PF_MAX);
 if (!Array.isArray(S.markets)) S.markets = DEF.markets.slice();
 S.markets = S.markets.filter((k) => MARKETS[k]);
 if (!S.markets.length) S.markets = Object.keys(MARKETS).slice(0, 2);
@@ -791,9 +825,15 @@ function examplePositions() {
   return [mk('BHP.AX', 1, 150, 0.93, 1), mk('NVDA', 1, 20, 1.05, 1.52), mk('9984.T', 1, 200, 0.92, 0.0101)].filter(Boolean);
 }
 if (!WEIGHTINGS.some(([w]) => w === S.weighting)) S.weighting = 'equal';
+// the old Portfolio, Trade plan and My positions tabs now live under Invest
+if (S.view === 'portfolio') S.view = 'invest';
+S.inv = Object.assign({}, INV_DEF, S.inv && typeof S.inv === 'object' ? S.inv : {});
+['pinned', 'removed'].forEach((k) => { S.inv[k] = Array.isArray(S.inv[k]) ? S.inv[k].filter((x) => typeof x === 'string').slice(-50) : []; });
+S.inv.count = Math.min(20, Math.max(1, Math.round(+S.inv.count) || INV_DEF.count));
+if (!(S.inv.funds > 0)) S.inv.funds = INV_DEF.funds;
+delete S.port; delete S.custom; delete S.pfExample;
 S.sc = Object.assign({ top: 25, sector: -1, sel: null, sort: 'p', desc: true, focus: null, allMembers: false }, S.sc && typeof S.sc === 'object' ? S.sc : {});
 if (![25, 50, 100, 0].includes(S.sc.top)) S.sc.top = 25;
-if (!S.custom || typeof S.custom !== 'object') S.custom = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const prob = (x) => x === null || !Number.isFinite(x) ? '–' : x > 0 && x < 0.005 ? '<1%' : x < 1 && x > 0.995 ? '>99%' : Math.round(x * 100) + '%';
@@ -836,8 +876,8 @@ function compute() {
     while (recentCaches.size > 3) recentCaches.delete(recentCaches.keys().next().value);
   }
   const p = params();
-  // shares from the markets that are on, plus anything in the portfolio
-  results = Object.keys(DATA.shares).filter((sym) => marketOn(sym) || S.port.includes(sym)).map((sym) => {
+  // shares from the markets that are on, plus any you asked to keep in your portfolio
+  results = Object.keys(DATA.shares).filter((sym) => marketOn(sym) || S.inv.pinned.includes(sym)).map((sym) => {
     let r = shareCache.map.get(sym);
     if (!r) {
       const sh = DATA.shares[sym];
@@ -1166,7 +1206,7 @@ function renderDetail() {
       ${trading ? kpi(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), 'chance of ending 20%+ down', m.pDown20 >= 0.1 ? 'risk' : '')}
     </div>
     ${ernWarn}
-    <div class="actions">${addButton(r.symbol)}<button type="button" class="addbtn planbtn" data-plan="${esc(r.symbol)}">Plan a trade</button></div>
+    <div class="actions">${pinButton(r.symbol)}<button type="button" class="addbtn planbtn" data-plan="${esc(r.symbol)}">Plan a trade</button></div>
     <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${money(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
     <div class="chart" id="cHist"></div>
     <div class="whys">
@@ -1228,6 +1268,8 @@ function renderControls() {
   $('tradeTxt').textContent = S.trade ? 'On' : 'Off';
   $('tradeRow').hidden = !S.trade;
   document.querySelectorAll('.t-only').forEach((n) => { n.hidden = !(S.trade || S.view === 'plan' || S.view === 'positions'); });
+  // the Invest form has its own "Hold for"
+  $('ctxbar').classList.toggle('no-hor', S.view === 'invest');
   // one-line summary of everything behind "Adjust"
   const mk = S.markets.map(marketName);
   $('ctxSum').textContent = [`${S.lb}Y history`, mk.length > 3 ? `${mk.length} markets` : mk.join(', '),
@@ -1266,155 +1308,287 @@ function set(patch, recompute = true) {
 function renderAll() {
   renderTop();
   renderTabs();
-  if (S.view === 'portfolio') renderPortfolio();
+  if (S.view === 'invest') renderInvest();
   else if (S.view === 'scan') renderScan();
   else if (S.view === 'plan') renderPlan();
   else if (S.view === 'positions') renderPositions();
   else { renderTable(); renderDetail(); }
 }
 
-/* ---------- portfolio ---------- */
-function addButton(sym) {
-  const inPf = S.port.includes(sym);
-  const full = !inPf && S.port.length >= PF_MAX;
-  return `<button type="button" class="addbtn" data-add="${esc(sym)}" aria-pressed="${inPf}" ${full ? 'disabled' : ''}>${inPf ? '✓ In your portfolio' : full ? 'Portfolio is full (12)' : '+ Add to portfolio'}</button>`;
-}
+/* ---------- tabs ---------- */
+const INVEST_VIEWS = ['invest', 'plan', 'positions'];
 function renderTabs() {
-  [['shares', 'tabShares', 'viewShares'], ['scan', 'tabScan', 'viewScan'], ['portfolio', 'tabPf', 'viewPf'], ['plan', 'tabPlan', 'viewPlan'], ['positions', 'tabPos', 'viewPos']].forEach(([v, tab, view]) => {
-    $(tab).setAttribute('aria-selected', String(S.view === v));
-    $(view).hidden = S.view !== v;
-  });
-  $('pfCount').textContent = S.port.length;
+  const inInvest = INVEST_VIEWS.includes(S.view);
+  $('tabShares').setAttribute('aria-selected', String(S.view === 'shares'));
+  $('tabScan').setAttribute('aria-selected', String(S.view === 'scan'));
+  $('tabInv').setAttribute('aria-selected', String(inInvest));
+  [['shares', 'viewShares'], ['scan', 'viewScan'], ['invest', 'viewInv'], ['plan', 'viewPlan'], ['positions', 'viewPos']].forEach(([v, view]) => { $(view).hidden = S.view !== v; });
+  $('invNav').hidden = !inInvest;
+  $('invNav').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S.view)));
+  $('invCount').textContent = INV.build && INV.build.picks.length ? INV.build.picks.length : '';
 }
 function setView(v) {
   S.view = v;
   save();
-  try { history.replaceState(null, '', v === 'portfolio' ? '#portfolio' : v === 'scan' ? '#scan' : v === 'plan' ? '#plan' : v === 'positions' ? '#positions' : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
+  try { history.replaceState(null, '', INVEST_VIEWS.includes(v) || v === 'scan' ? '#' + v : S.sel ? '#' + slug(S.sel) : location.pathname + location.search); } catch (e) {}
   renderControls();
   renderAll();
 }
-let pfPending = 0;
-function setPf(patch) {
-  Object.assign(S, patch, { pfExample: false });
+
+/* ---------- invest: build a portfolio from the money available ---------- */
+const INV_MAX = 20;
+const CUR_SIGN = { AUD: 'A$', USD: 'US$', NZD: 'NZ$', CAD: 'C$', HKD: 'HK$', GBP: '£', EUR: '€', JPY: '¥' };
+const FX = (DATA.fx && DATA.fx.usdPer) || { USD: 1 };
+const FUND_CURS = ['AUD', 'USD', 'NZD', 'GBP', 'EUR', 'CAD', 'JPY', 'HKD'].filter((c) => FX[c] > 0);
+if (!FUND_CURS.includes(S.inv.currency)) S.inv.currency = FUND_CURS[0] || 'USD';
+const pence = (c) => c === 'GBp' || c === 'GBX';
+/* how much of `to` one unit of `from` buys (London prices are in pence); null without a rate */
+function fxRate(from, to) {
+  if (!from || !to) return null;
+  const a = FX[pence(from) ? 'GBP' : from], b = FX[pence(to) ? 'GBP' : to];
+  return a > 0 && b > 0 ? (pence(from) ? 0.01 : 1) * a / b / (pence(to) ? 0.01 : 1) : null;
+}
+const fm = (x, cur = S.inv.currency) => (x < 0 ? '−' : '') + (CUR_SIGN[cur] || cur + ' ') + Math.round(Math.abs(x)).toLocaleString('en-US');
+const dshort = (d) => { const t = Date.parse(String(d) + 'T00:00:00Z'); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
+const useSp = () => S.inv.sp500 && S.markets.includes('');
+const uniEntry = (sym) => (UNI && UNI.bySym.get(sym)) || null;
+/* companies only: index funds and other ETFs are left to the Shares tab */
+const isFund = (sym) => BENCH.has(sym) || !DATA.shares[sym] || DATA.shares[sym].benchmarkOnly || DATA.shares[sym].type === 'ETF';
+const sectorName = (i) => (UNI && UNI.sectors[i] ? UNI.sectors[i].name : 'one sector');
+
+function pinButton(sym) {
+  const on = S.inv.pinned.includes(sym);
+  return `<button type="button" class="addbtn" data-pin="${esc(sym)}" aria-pressed="${on}">${on ? '✓ Always in my portfolio' : '+ Always include in my portfolio'}</button>`;
+}
+function togglePin(sym) {
+  const pinned = S.inv.pinned.includes(sym) ? S.inv.pinned.filter((x) => x !== sym) : S.inv.pinned.concat(sym).slice(-INV_MAX);
+  setInv({ pinned, removed: S.inv.removed.filter((x) => x !== sym) });
+}
+let invPending = 0;
+function setInv(patch) {
+  S.inv = Object.assign({}, S.inv, patch);
   save();
-  renderTabs();
-  if (S.view === 'portfolio' && !pfPending) pfPending = requestAnimationFrame(() => setTimeout(() => { pfPending = 0; renderPortfolio(); }, 0));
-}
-function togglePick(sym) {
-  const port = S.port.slice();
-  const i = port.indexOf(sym);
-  const custom = Object.assign({}, S.custom);
-  if (i >= 0) port.splice(i, 1);
-  else if (port.length < PF_MAX) {
-    port.push(sym);
-    custom[sym] = Math.round(1000 / port.length) / 10;
-  }
-  setPf({ port, custom });
-}
-function pickWeighting(v) {
-  const patch = { weighting: v };
-  if (v === 'custom' && pfCache.pf && !pfCache.pf.error) {
-    patch.custom = Object.assign({}, S.custom);
-    pfCache.pf.symbols.forEach((sym, i) => { patch.custom[sym] = Math.round(pfCache.pf.weights[i] * 1000) / 10; });
-  }
-  setPf(patch);
+  if (S.view !== 'invest' || invPending) return;
+  invPending = requestAnimationFrame(() => setTimeout(() => { invPending = 0; renderInvest(); }, 0));
 }
 
-let pfCache = { key: '', pf: null };
-let pfCurve = { key: '', data: null };
-function renderPortfolio() {
-  seg($('pfWeighting'), WEIGHTINGS, S.weighting, pickWeighting);
-  if (!computedFor(S.port)) compute();
-  const pick = $('pfPick');
-  const chip = (sym) => {
-    const on = S.port.includes(sym);
-    // numeric tickers (Tokyo, Hong Kong) get the first word of the company name
-    const label = /^\d/.test(sym) ? `${sym} ${String(DATA.shares[sym].name || '').split(/[\s,]/)[0]}` : sym;
-    return `<button type="button" data-v="${esc(sym)}" aria-pressed="${on}" title="${esc(DATA.shares[sym].name)}" ${!on && S.port.length >= PF_MAX ? 'disabled' : ''}>${esc(label)}</button>`;
-  };
-  const groups = Object.keys(MARKETS).filter((k) => S.markets.includes(k) || S.port.some((sym) => E.marketOf(sym) === k));
-  pick.innerHTML = groups.map((k) => `<div class="pf-group"><span class="g">${esc(marketName(k))}${S.markets.includes(k) ? '' : ' (off)'}</span><div class="seg alt chips">${
-    Object.keys(DATA.shares).filter((sym) => E.marketOf(sym) === k && (S.markets.includes(k) || S.port.includes(sym))).map(chip).join('')}</div></div>`).join('');
-  pick.onclick = (e) => { const b = e.target.closest('button'); if (b && !b.disabled) togglePick(b.dataset.v); };
-  const presets = PF_PRESETS.map(([k, label, list]) => [k, label, list.filter((sym) => DATA.shares[sym])]).filter(([, , list]) => list.length);
-  seg($('pfPresets'), presets.map(([k, label]) => [k, label]).concat([['clear', 'Clear all']]), null, (v) => {
-    const hit = presets.find(([k]) => k === v);
-    const port = hit ? hit[2].slice(0, PF_MAX) : [];
-    const custom = Object.assign({}, S.custom);
-    port.forEach((sym) => { custom[sym] = Math.round(1000 / port.length) / 10; });
-    // a ready-made mix switches on the markets it needs
-    const need = Object.keys(MARKETS).filter((k) => S.markets.includes(k) || port.some((sym) => E.marketOf(sym) === k));
-    if (need.length !== S.markets.length) set({ port, custom, markets: need, pfExample: false });
-    else setPf({ port, custom });
-  });
-  const det = $('pfDetail');
-  if (!S.port.length || (pfCache.pf && pfCache.pf.error)) { pfRO.disconnect(); pfRO.draw = null; }
-  if (!S.port.length) {
-    $('pfRows').innerHTML = '<tr class="err"><td colspan="7">No shares yet. Add some below, or start from one of the ready-made mixes.</td></tr>';
-    $('pfSub').textContent = 'Pick shares below to see the odds for the whole mix.';
-    $('pfNote').textContent = '';
-    $('pfThin').hidden = true;
-    det.innerHTML = '<div class="empty">Your portfolio is empty. Add shares to see how the mix would have done.</div>';
-    return;
+/* every share the builder may choose from, priced in the money's currency */
+function invCandidates() {
+  const cur = S.inv.currency;
+  const out = new Map();
+  const pinned = new Set(S.inv.pinned);
+  const removed = new Set(S.inv.removed);
+  for (const r of results) {
+    const sym = r.symbol, sh = DATA.shares[sym];
+    if (r.error || isFund(sym)) continue;
+    if (!pinned.has(sym) && (removed.has(sym) || !marketOn(sym))) continue;
+    // live prices are merged into the closes, so the last one is the newest known
+    const px = sh.close[sh.close.length - 1];
+    const k = fxRate(sh.currency, cur);
+    const u = uniEntry(sym);
+    out.set(sym, { symbol: sym, name: sh.name, market: E.marketOf(sym), sector: u ? u.sector : undefined, currency: sh.currency || '', px, day: sh.dates[sh.dates.length - 1],
+      price: k ? px * k : null, vol: r.stats ? r.stats.vol : null, pProfit: r.mc.pProfit, pinned: pinned.has(sym), share: sh, r });
   }
-  const p = params();
-  const settings = [dataVer, S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
-  const wkey = S.weighting === 'custom' ? S.port.map((sym) => num(+S.custom[sym], 0)).join(',') : '';
-  const base = [S.port.join(','), S.weighting, wkey, settings].join('|');
-  const holdings = S.port.map((sym) => ({ symbol: sym, weight: num(+S.custom[sym], 0), share: DATA.shares[sym], bench: benchObj(sym) }));
-  if (pfCache.key !== base + '|' + S.hor) pfCache = { key: base + '|' + S.hor, pf: E.analyzePortfolio(holdings, p, { paths: S.paths, lookbackYears: S.lb, weighting: S.weighting }) };
-  const pf = pfCache.pf;
-  if (pf.error) {
-    pfRO.disconnect();
-    pfRO.draw = null;
-    $('pfRows').innerHTML = `<tr class="err"><td colspan="7">${esc(pf.error)}. Try fewer shares or a shorter holding period.</td></tr>`;
-    det.innerHTML = `<div class="empty">${esc(pf.error)}.</div>`;
-    return;
+  if (useSp() && UNI && scan.key === scanKey() && !scan.running) {
+    const k = fxRate('USD', cur);
+    for (const r of scan.list) {
+      const sym = r.symbol, u = uniEntry(sym);
+      if (r.error || !u || out.has(sym) || removed.has(sym)) continue;
+      out.set(sym, { symbol: sym, name: u.name, market: '', sector: u.sector, currency: 'USD', px: r.last, day: u.dates[u.dates.length - 1],
+        price: k ? r.last * k : null, vol: r.stats ? r.stats.vol : null, pProfit: r.mc.pProfit, pinned: false, share: u, r });
+    }
   }
-  if (pfCurve.key !== base) pfCurve = { key: base, data: E.portfolioHorizonCurve(pf, p, HKEYS.map((h) => HOR[h][0]), { paths: S.paths, block: 10 }) };
-  const curve = pfCurve.data.map((c) => Object.assign({ v: c.horizon }, c));
-  const trading = tradingOn();
-  const n = pf.symbols.length;
-  const m = pf.mc, k = S.stake;
-  const H = HOR[S.hor][0];
-  const single = Object.fromEntries(results.filter((r) => !r.error).map((r) => [r.symbol, r]));
-  const maxW = Math.max(...pf.weights);
+  return [...out.values()];
+}
 
-  $('pfRows').innerHTML = pf.symbols.map((sym, i) => {
-    const w = pf.weights[i];
-    const r = single[sym];
-    const wcell = S.weighting === 'custom'
-      ? `<input class="w-in" type="number" min="0" max="100" step="1" value="${num(+S.custom[sym], 0)}" data-w="${esc(sym)}" aria-label="Percent of the money in ${esc(sym)}">%`
-      : (w * 100).toFixed(1) + '%';
-    return `<tr>
-      <td class="l p-share"><span class="sym">${esc(sym)}</span><span class="nm">${esc(DATA.shares[sym].name)}</span></td>
-      <td class="c-bar p-bar" aria-hidden="true"><div class="bar w"><i style="width:${(w / maxW * 100).toFixed(1)}%"></i></div></td>
-      <td class="p-w" data-l="Of total">${wcell}</td>
-      <td class="p-amt" data-l="Amount">${money(k * w)}</td>
-      <td class="p-alone" data-l="Alone: profit">${r ? prob(r.mc.pProfit) : '–'}</td>
-      <td class="p-vol" data-l="Volatility">${Math.round(pf.vols[i] * 100)}%</td>
-      <td class="p-x"><button type="button" class="x" data-rm="${esc(sym)}" aria-label="Remove ${esc(sym)}">×</button></td></tr>`;
+function renderInvestForm() {
+  const I = S.inv;
+  const L = S.trade ? S.lev : 1;
+  const cur = $('invCur');
+  if (cur.options.length !== FUND_CURS.length) cur.innerHTML = FUND_CURS.map((c) => `<option value="${c}">${c}</option>`).join('');
+  cur.value = I.currency;
+  if (document.activeElement !== $('invFunds')) $('invFunds').value = I.funds;
+  if (document.activeElement !== $('invN')) $('invN').value = I.count;
+  $('invLess').disabled = I.count <= 1;
+  $('invMore').disabled = I.count >= INV_MAX;
+  const rates = [...new Set(Object.keys(MARKETS).filter((k) => S.markets.includes(k)).map((k) => {
+    const sym = Object.keys(DATA.shares).find((x) => E.marketOf(x) === k && DATA.shares[x].currency);
+    return sym ? DATA.shares[sym].currency : null;
+  }).filter((c) => c && (pence(c) ? 'GBP' : c) !== I.currency))].map((c) => pence(c) ? 'GBP' : c);
+  const rateTxt = [...new Set(rates)].slice(0, 3).map((c) => {
+    const k = fxRate(I.currency, c);
+    return k ? `1 ${I.currency} = ${k.toLocaleString('en-US', { maximumSignificantDigits: 4 })} ${c}` : `no rate for ${c}`;
+  }).join(' · ');
+  $('invFundsNote').textContent = (L > 1 || S.dir < 0
+    ? `Leverage is on under Adjust: this ${S.dir < 0 ? 'sells short' : 'buys'} ${fm(I.funds * L)} of shares with ${fm(I.funds)} of margin.`
+    : 'Cash you can spend now.') + (rateTxt ? ` ${rateTxt}${DATA.fx && DATA.fx.date ? ' on ' + dshort(DATA.fx.date) : ''}.` : '');
+  const counts = {};
+  Object.keys(DATA.shares).forEach((sym) => { if (!isFund(sym)) { const k = E.marketOf(sym); counts[k] = (counts[k] || 0) + 1; } });
+  const el = $('invMk');
+  el.innerHTML = Object.keys(MARKETS).map((k) => {
+    const on = S.markets.includes(k);
+    const n = k === '' && useSp() ? 500 : counts[k] || 0;
+    return `<button type="button" data-v="${esc(k)}" aria-pressed="${on}" title="${on && S.markets.length === 1 ? 'At least one market stays on' : ''}">${esc(marketName(k))}<span class="n">${n}</span></button>`;
   }).join('');
-  const customSum = S.port.reduce((a, sym) => a + num(+S.custom[sym], 0), 0);
-  $('pfNote').textContent = (S.weighting === 'custom' && Math.abs(customSum - 100) > 0.5 ? `Your percentages add up to ${Math.round(customSum * 10) / 10}%, so they are scaled to 100%. ` : '')
-    + (S.weighting === 'volatility' ? 'By volatility puts more money in shares whose price swings less. ' : '')
-    + 'Volatility is how much the price swings in a typical year. Alone is the share held by itself with the same settings.';
-  const currencies = [...new Set(pf.symbols.map((sym) => DATA.shares[sym].currency).filter(Boolean))];
-  $('pfSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}, on the ${pf.days.toLocaleString('en-US')} days all ${n} traded.`
-    + (currencies.length > 1 ? ` Holdings are priced in ${currencies.join(', ')}: each return is in its own currency, so exchange-rate moves are left out.` : '')
-    + (S.pfExample ? ' This is an example mix to start from: change it below.' : '');
-  const separate = Math.floor(pf.days / H);
-  const thin = $('pfThin');
-  thin.hidden = separate >= 5;
-  thin.textContent = `That history holds only ${separate || 'no'} separate ${HOR[S.hor][2]} period${separate === 1 ? '' : 's'}, so these odds mostly repeat what happened in that stretch. Treat them as thin evidence.`;
+  el.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const k = b.dataset.v;
+    if (S.markets.includes(k)) { if (S.markets.length > 1) set({ markets: S.markets.filter((x) => x !== k) }); }
+    else set({ markets: Object.keys(MARKETS).filter((x) => x === k || S.markets.includes(x)) });
+  };
+  $('invSpRow').hidden = !S.markets.includes('');
+  $('invSp').checked = I.sp500;
+  $('invSpNote').textContent = UNI ? `(${UNI.shares.length} shares, by sector)` : '(500 shares, by sector; takes a minute the first time)';
+  seg($('invHor'), HKEYS.map((h) => [h, HOR[h][1]]), S.hor, (v) => set({ hor: v }));
+  seg($('invW'), WEIGHTINGS, S.weighting, (v) => set({ weighting: v }, false));
+}
 
-  // each holding on its own, weighted the same way
-  const alone = (f) => pf.symbols.reduce((a, sym, i) => a + (single[sym] ? pf.weights[i] * f(single[sym].mc) : 0), 0);
+let INV = { build: null };
+let invMix = { key: '', pf: null };
+let invCurve = { key: '', data: null };
+const invRO = new ResizeObserver(() => { if (invRO.draw) invRO.draw(); });
+function invClear(msg, detail) {
+  INV.build = null;
+  invRO.disconnect();
+  invRO.draw = null;
+  $('invRows').innerHTML = msg ? `<tr class="err"><td colspan="8">${msg}</td></tr>` : '';
+  $('invSum').textContent = '';
+  $('invNote').textContent = '';
+  $('invExtra').innerHTML = '';
+  $('invThin').hidden = true;
+  $('invDetail').innerHTML = `<div class="empty">${detail || msg || ''}</div>`;
+  renderTabs();
+}
+function renderInvest() {
+  renderInvestForm();
+  const I = S.inv;
+  const st = $('invStatus');
+  st.innerHTML = '';
+  if (I.pinned.some((sym) => DATA.shares[sym] && !results.some((r) => r.symbol === sym)) || !computedFor(Object.keys(DATA.shares).filter(marketOn))) compute();
+  let spNote = '';
+  if (useSp()) {
+    if (!UNI && !uniLoading && !uniError) loadUniverse();
+    if (UNI && scan.key !== scanKey() && !scan.running) runScan();
+    if (UNI ? scan.running || scan.key !== scanKey() : !uniError) {
+      st.innerHTML = scProgress(UNI ? `Working out the odds for every S&amp;P 500 share… ${scan.done} of ${UNI.shares.length}` : 'Loading 10 years of prices for the S&amp;P 500…', UNI ? scan.done / UNI.shares.length : null);
+      invClear('', 'Your portfolio appears here once the S&amp;P 500 has been scanned.');
+      return;
+    }
+    if (uniError) spNote = `The S&P 500 list couldn't be loaded here (${uniError}), so US shares come from the Shares tab.`;
+  }
+  if (!(I.funds > 0)) { invClear('Type how much money you have to invest.'); return; }
+  const L = S.trade ? S.lev : 1;
+  const cands = invCandidates();
+  const b = E.buildPortfolio(cands, { funds: I.funds * L, count: I.count, weighting: S.weighting, costPerSide: S.cost / 100 });
+  INV.build = b;
+  renderTabs();
+  const cheapest = cands.filter((c) => c.price > 0).reduce((m, c) => Math.min(m, c.price), Infinity);
+  if (!b.picks.length) {
+    const why = !cands.length ? 'No shares to choose from in these markets.'
+      : b.belowOdds === cands.length ? `None of these shares made money in more than half the simulated paths over ${HOR[S.hor][1]}. Try a longer hold or other markets.`
+      : cheapest > I.funds * L ? `One share of the cheapest company costs ${fm(cheapest)}, more than the money.` : 'No share fits these rules. Try more money, fewer shares or other markets.';
+    invClear(esc(why), esc(why));
+    if (spNote) st.innerHTML = `<p class="small">${esc(spNote)}</p>`;
+    return;
+  }
+  const n = b.picks.length;
+  const mkts = [...new Set(b.picks.map((p) => p.market))];
+  const verb = S.dir < 0 && S.trade ? 'Sell' : 'Buy';
+  const maxW = Math.max(...b.picks.map((p) => p.weight));
+  const units = (q) => `${q.toLocaleString('en-US')} share${q === 1 ? '' : 's'}`;
+  $('invRows').innerHTML = b.picks.map((p) => `<tr>
+      <td class="l p-share"><span class="sym">${esc(p.symbol)}</span>${mkts.length > 1 || p.market ? `<span class="tag">${esc(marketName(p.market))}</span>` : ''}${p.pinned ? '<span class="tag pin">kept</span>' : ''}<span class="nm">${esc(p.name)}${p.sector !== undefined && UNI ? ' · ' + esc(sectorName(p.sector)) : ''}</span></td>
+      <td class="c-bar p-bar" aria-hidden="true"><div class="bar w"><i style="width:${(p.weight / maxW * 100).toFixed(1)}%"></i></div></td>
+      <td class="p-w" data-l="Of total">${(p.weight * 100).toFixed(1)}%</td>
+      <td class="p-q" data-l="${verb}"><b>${units(p.qty)}</b></td>
+      <td class="p-px" data-l="Price">${esc(fmtPx(p.px, p.currency))}</td>
+      <td class="p-amt" data-l="Cost">${fm(p.cost)}</td>
+      <td class="p-alone" data-l="Odds alone">${prob(p.pProfit)}</td>
+      <td class="p-x"><button type="button" class="x" data-rm="${esc(p.symbol)}" aria-label="Take ${esc(p.symbol)} out and pick the next best">×</button></td></tr>`).join('');
+
+  const lead = L > 1 || (S.trade && S.dir < 0)
+    ? `${fm(I.funds)} of margin at ${levTxt(L)} ${S.dir < 0 ? 'sells short' : 'buys'} ${n} share${n > 1 ? 's' : ''}`
+    : `${fm(I.funds)} buys ${n} share${n > 1 ? 's' : ''}`;
+  const days = b.picks.map((p) => p.day).sort();
+  $('invSum').textContent = `${lead} across ${mkts.length} market${mkts.length > 1 ? 's' : ''}: ${fm(b.spent)} of shares, about ${fm(b.fees)} in trading costs and ${fm(b.leftover)} left in cash. `
+    + `Prices are each market's latest close${days.length ? ' (to ' + dshort(days[days.length - 1]) + ')' : ''}${b.picks.some((p) => p.currency && (pence(p.currency) ? 'GBP' : p.currency) !== I.currency) ? ', turned into ' + I.currency + ' at the day\'s exchange rate' : ''}, so check them before you buy.`;
+  const notes = [];
+  if (n < I.count) {
+    const dear = b.skipped.filter((x) => x.code === 'dear').length;
+    notes.push(`Only ${n} of the ${I.count} shares you asked for fit: ` + (b.belowOdds ? 'the rest made money in under half the simulated paths' : dear ? 'the others cost more for one share than their slice of the money' : 'the others move too closely with shares already picked') + '. More markets, a longer hold' + (dear ? ', more money' : '') + (S.markets.includes('') && !I.sp500 ? ' or the whole S&P 500' : '') + ' would give it more to choose from.');
+  }
+  if (b.picks.some((p) => p.market === '.T')) notes.push('Japanese shares usually trade in lots of 100 at brokers; some brokers sell single shares.');
+  if (spNote) notes.push(spNote);
+  $('invNote').textContent = notes.join(' ');
+
+  // shares passed over and shares taken out
+  const reason = (x) => {
+    if (x.code === 'dear') return `one share costs ${fm(x.price)}, more than its slice of ${fm(x.slice)}`;
+    if (x.code === 'market') return `already ${x.limit} from ${marketName(x.market)}`;
+    if (x.code === 'sector') return `already ${x.limit} in ${sectorName(x.sector)}`;
+    if (x.code === 'twin') return `rises and falls with ${x.with} (correlation ${x.corr.toFixed(2)})`;
+    if (x.code === 'price') return 'no exchange rate for its currency';
+    return 'made money in under half the paths';
+  };
+  const single = b.skipped.filter((x) => x.code !== 'market');
+  const byMarket = {};
+  b.skipped.filter((x) => x.code === 'market').forEach((x) => { byMarket[x.market] = (byMarket[x.market] || 0) + 1; });
+  const skippedRows = single.slice(0, 15).map((x) => `<li><b>${esc(x.symbol)}</b>: ${esc(reason(x))}</li>`).join('')
+    + (single.length > 15 ? `<li>and ${single.length - 15} more for the same reasons</li>` : '')
+    + Object.entries(byMarket).map(([mk, c]) => `<li>${c} more from ${esc(marketName(mk))}: ${b.perMarket} is the most from one market while other markets have good shares</li>`).join('')
+    + (b.belowOdds ?`<li>${b.belowOdds} more made money in under half the simulated paths over ${HOR[S.hor][1]}, so were not considered.</li>` : '');
+  const rules = `<ul class="bul">
+      <li>Best chance of profit first, using only shares that made money in more than half the simulated paths.</li>
+      <li>${mkts.length > 1 || S.markets.length > 1 ? `At most ${b.perMarket} from one market while others have good shares, ` : ''}at most ${b.perSector} from one sector${UNI ? '' : ' (sectors are known for S&amp;P 500 shares)'}, and no two that rose and fell together (weekly correlation of 0.75 or more over two years).</li>
+      <li>${S.weighting === 'volatility' ? 'More money in shares whose price swings less' : 'The same amount in each'}, rounded down to whole shares; what is left buys extra shares where a holding is furthest under its share.</li>
+      <li>A share costing more than its slice of the money is passed over. Index funds are left out.</li>
+      <li>Trading costs of ${S.cost}% each way are set aside (under Adjust).</li></ul>`;
+  const extra = [];
+  extra.push(why('inv-rules', 'How the shares were chosen', rules + (skippedRows ? `<p class="h4-sub" style="margin-top:10px">Passed over</p><ul class="bul">${skippedRows}</ul>` : ''), { note: b.skipped.length ? `${b.skipped.length} passed over` : '' }));
+  if (I.removed.length) {
+    extra.push(`<p class="pf-h" style="font-size:15px">You took out</p><p class="sub">Tap one to put it back.</p><div class="seg alt chips" id="invBack">${I.removed.map((sym) => `<button type="button" data-back="${esc(sym)}">${esc(sym)} ↺</button>`).join('')}<button type="button" data-back="*">Put all back</button></div>`);
+  }
+  $('invExtra').innerHTML = `<div class="whys">${extra[0]}</div>${extra.slice(1).join('')}`;
+  renderInvMix(b);
+}
+
+/* the whole portfolio's odds, the same way as everywhere else */
+function renderInvMix(b) {
+  const det = $('invDetail');
+  const p = params();
+  const n = b.picks.length;
+  const holdings = b.picks.map((x) => {
+    const bs = DATA.benchmarks && DATA.benchmarks[x.market];
+    const bench = bs && DATA.shares[bs] ? Object.assign({ symbol: bs }, DATA.shares[bs]) : null;
+    return { symbol: x.symbol, weight: x.weight, share: x.share, bench };
+  });
+  const settings = [dataVer, S.lb, S.trade, S.lev, S.dir, S.fin, S.cost, S.close, S.nbp, S.paths].join('|');
+  const base = [holdings.map((h) => h.symbol + ':' + h.weight.toFixed(4)).join(','), settings].join('|');
+  if (invMix.key !== base + '|' + S.hor) invMix = { key: base + '|' + S.hor, pf: E.analyzePortfolio(holdings, p, { paths: S.paths, lookbackYears: S.lb, weighting: 'custom' }) };
+  const pf = invMix.pf;
+  if (pf.error) {
+    invRO.disconnect();
+    invRO.draw = null;
+    det.innerHTML = `<div class="empty">${esc(pf.error)}. Try fewer shares or markets with more shared history.</div>`;
+    return;
+  }
+  if (invCurve.key !== base) invCurve = { key: base, data: E.portfolioHorizonCurve(pf, p, HKEYS.map((h) => HOR[h][0]), { paths: S.paths, block: 10 }) };
+  const curve = invCurve.data.map((c) => Object.assign({ v: c.horizon }, c));
+  const trading = tradingOn();
+  const m = pf.mc, k = b.spent;
+  const H = HOR[S.hor][0];
+  const separate = Math.floor(pf.days / H);
+  const thin = $('invThin');
+  thin.hidden = separate >= 5;
+  thin.textContent = `These ${n} shares all traded on only ${pf.days.toLocaleString('en-US')} of the same days: ${separate || 'no'} separate ${HOR[S.hor][2]} period${separate === 1 ? '' : 's'}, so the portfolio odds mostly repeat that stretch. Treat them as thin evidence.`;
+
+  const alone = (f) => b.picks.reduce((a, x, i) => a + pf.weights[i] * f(x.r.mc), 0);
   const a = { pProfit: alone((x) => x.pProfit), median: alone((x) => x.median), p5: alone((x) => x.p5), pDown20: alone((x) => x.pDown20), pCall: alone((x) => x.pCall) };
   const benchNames = pf.benchSymbols.map((sym) => indexName(sym).replace(/^the /, ''));
   const since = pf.dates[0].slice(0, 4);
   const real = pf.bt ? ` and in ${prob(pf.bt.pProfit)} of ${pf.bt.n.toLocaleString('en-US')} real ${HOR[S.hor][2]} periods since ${since}` : '';
-  const lead = trading ? `At ${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, ${money(k)} spread across ${n} share${n > 1 ? 's' : ''}, held for ${HOR[S.hor][1]},` : `${money(k)} spread across ${n} share${n > 1 ? 's' : ''}, held for ${HOR[S.hor][1]},`;
+  const lead = `${fm(k)} in ${n} share${n > 1 ? 's' : ''}${trading ? `, ${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}` : ''}, held for ${HOR[S.hor][1]},`;
   const beatTxt = m.pBeat !== null ? ` It beat the same money in ${benchNames.length > 1 ? 'index funds (' + esc(benchNames.join(', ')) + ')' : 'the ' + esc(benchNames[0]) + ' fund'} in ${prob(m.pBeat)} of them.` : '';
   const row = (label, x, y, fmt, higherBetter) => {
     const win = Math.abs(x - y) < 0.005 ? null : (y > x) === higherBetter ? 'y' : 'x';
@@ -1422,9 +1596,8 @@ function renderPortfolio() {
   };
   let insight = `Together, the bad case is ${sp(m.p5, 0)}, against ${sp(a.p5, 0)} for one of these shares on its own`;
   insight += trading ? `, and the margin-call risk is ${prob(m.pCall)} against ${prob(a.pCall)}.` : '.';
-  if (n === 1) insight = 'Add more shares to see what spreading the money does.';
+  if (n === 1) insight = 'Ask for more shares to see what spreading the money does.';
 
-  // how closely they move together
   const pairs = [];
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([pf.symbols[i], pf.symbols[j], pf.corr[i][j]]);
   pairs.sort((x, y) => y[2] - x[2]);
@@ -1434,13 +1607,12 @@ function renderPortfolio() {
   let corrTxt = '';
   if (pairs.length) {
     corrTxt = `On average these holdings move together at ${cv(avgCorr)}.`;
-    if (pairs[0][2] >= 0.6) corrTxt += ` ${short(pairs[0][0])} and ${short(pairs[0][1])} move almost as one (${cv(pairs[0][2])}), so owning both adds little spread.`;
+    if (pairs[0][2] >= 0.6) corrTxt += ` ${short(pairs[0][0])} and ${short(pairs[0][1])} move most alike (${cv(pairs[0][2])}).`;
     else if (avgCorr < 0.3) corrTxt += ' That is low, which is what makes spreading out work.';
     if (trading) corrTxt += ' On the market\'s worst days most shares fall together, so keep total leverage modest.';
   }
   const pairRows = shownPairs.map(([x, y, c], i) => (pairs.length > 7 && i === 4 ? '<div class="pr"><span class="pl dim">…</span><span></span><span></span></div>' : '')
     + `<div class="pr"><span class="pl">${esc(short(x))} · ${esc(short(y))}</span><span class="pb"><i class="${c < 0 ? 'neg' : ''}" style="width:${Math.min(100, Math.abs(c) * 100).toFixed(0)}%"></i></span><span class="pv">${cv(c)}</span></div>`).join('');
-
   const vsTable = `<p class="h4-sub">"Alone" averages the holdings held one at a time, weighted the same way</p>
     <table class="vs"><thead><tr><th></th><th>Alone</th><th>Together</th></tr></thead><tbody>
       ${row('Chance of profit', a.pProfit, m.pProfit, prob, true)}
@@ -1451,38 +1623,38 @@ function renderPortfolio() {
   const whyTxt = `<p>${lead} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}.${beatTxt}</p>
     <ul class="bul">
       <li>Every holding is replayed on the same days, so they rise and fall together as they really did.</li>
-      <li>The money is split once at the start (${esc(WEIGHTINGS.find(([w]) => w === S.weighting)[1].toLowerCase())}) and not rebalanced.</li>
+      <li>The money is split once at the start and not rebalanced. Each share's return is in its own currency, so exchange-rate moves are left out.</li>
       <li>Learned from the ${pf.days.toLocaleString('en-US')} days since ${esc(since)} on which all ${n} traded.</li>
-      <li>These are frequencies from past prices, not a forecast.</li>
+      <li>These are frequencies from past prices, not a forecast or advice.</li>
     </ul>`;
   det.innerHTML = `
-    <div class="d-top"><h3>Your mix</h3><span class="d-px">${n} share${n > 1 ? 's' : ''} · ${money(k)}</span></div>
+    <div class="d-top"><h3>Your portfolio</h3><span class="d-px">${n} share${n > 1 ? 's' : ''} · ${fm(k)}</span></div>
     <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
-      <div class="v-t"><b>chance the mix makes money</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}.${m.pBeat !== null ? ` Beat the same money in index funds in ${prob(m.pBeat)}.` : ''}</div></div>
+      <div class="v-t"><b>chance the portfolio makes money</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}.${m.pBeat !== null ? ` Beat the same money in index funds in ${prob(m.pBeat)}.` : ''}</div></div>
     <div class="kpis">
-      ${kpi(sp(m.p5, 0), `bad case together · ${sp(a.p5, 0)} alone`, m.p5 < 0 ? 'neg' : '')}
-      ${kpi(sp(m.median), `typical together · ${sp(a.median)} alone`, m.median < 0 ? 'neg' : '')}
+      ${kpi(sp(m.median), `typical · ${fm(k * (1 + m.median))}`, m.median < 0 ? 'neg' : '')}
+      ${kpi(sp(m.p5, 0), `bad case, 1 in 20 · ${fm(k * (1 + m.p5))}`, m.p5 < 0 ? 'neg' : '')}
       ${trading ? kpi(prob(m.pCall), `margin call · ${prob(a.pCall)} alone`, m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), `20%+ down · ${prob(a.pDown20)} alone`, m.pDown20 >= 0.1 ? 'risk' : '')}
     </div>
     <p class="insight">${insight}</p>
-    <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${money(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
-    <div class="chart" id="pfHist"></div>
+    <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${fm(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
+    <div class="chart" id="invHist"></div>
     <div class="whys">
     ${why('pf-vs', 'Together versus one share alone', vsTable, { note: `chance of profit ${prob(a.pProfit)} → ${prob(m.pProfit)}` })}
     ${why('pf-why', 'Why these odds', whyTxt, { note: pf.bt ? `past win ${prob(pf.bt.pProfit)}` : '' })}
-    ${why('pf-hor', 'Holding longer', `<p class="h4-sub">The whole mix${trading ? ' at ' + levTxt(S.lev) : ''}; dots mark ${HOR[S.hor][1]}</p>${keyRow(pfSeries(m, trading))}<div class="chart" id="pfHor"></div>`, { note: `${prob(curve[0].pProfit)} → ${prob(curve[curve.length - 1].pProfit)}` })}
+    ${why('pf-hor', 'Holding longer', `<p class="h4-sub">The whole portfolio${trading ? ' at ' + levTxt(S.lev) : ''}; dots mark ${HOR[S.hor][1]}</p>${keyRow(pfSeries(m, trading))}<div class="chart" id="invHorC"></div>`, { note: `${prob(curve[0].pProfit)} → ${prob(curve[curve.length - 1].pProfit)}` })}
     ${pairs.length ? why('pf-corr', 'How closely they move together', `<p class="h4-sub">Correlation of weekly returns: 1 = move as one, 0 = unrelated, below 0 = tend to move opposite</p>
       <div class="pairs">${pairRows}</div><p class="insight">${corrTxt}</p>`, { note: `average ${cv(avgCorr)}` }) : ''}
     </div>`;
   const hx = (v) => Math.log(v / 5) / Math.log(1260 / 5);
   const draw = () => {
-    drawHist($('pfHist'), pf);
-    drawOdds($('pfHor'), curve, hx, pfSeries(m, trading), HKEYS.map((h) => [HOR[h][0], h]), H);
+    drawHist($('invHist'), pf);
+    drawOdds($('invHorC'), curve, hx, pfSeries(m, trading), HKEYS.map((h) => [HOR[h][0], h]), H);
   };
   draw();
-  pfRO.disconnect();
-  det.querySelectorAll('.chart').forEach((c) => pfRO.observe(c));
-  pfRO.draw = draw;
+  invRO.disconnect();
+  det.querySelectorAll('.chart').forEach((c) => invRO.observe(c));
+  invRO.draw = draw;
 }
 function pfSeries(m, trading) {
   const list = [{ key: 'pProfit', label: 'Chance of profit', cls: 'lead', stroke: 'var(--lead)', width: 3 }];
@@ -1490,7 +1662,6 @@ function pfSeries(m, trading) {
   if (trading) list.push({ key: 'pCall', label: 'Chance of a margin call', cls: 'hot', stroke: 'var(--hot)', width: 2.5 });
   return list;
 }
-const pfRO = new ResizeObserver(() => { if (pfRO.draw) pfRO.draw(); });
 
 /* ---------- trade plan ---------- */
 const EXIT_INFO = {
@@ -2228,10 +2399,9 @@ function pick(tr) {
 }
 $('rows').addEventListener('click', (e) => pick(e.target.closest('tr')));
 $('tabShares').addEventListener('click', () => setView('shares'));
-$('tabPf').addEventListener('click', () => setView('portfolio'));
 $('tabScan').addEventListener('click', () => setView('scan'));
-$('tabPlan').addEventListener('click', () => setView('plan'));
-$('tabPos').addEventListener('click', () => setView('positions'));
+$('tabInv').addEventListener('click', () => setView(INVEST_VIEWS.includes(S.lastInvest) ? S.lastInvest : 'invest'));
+$('invNav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.lastInvest = b.dataset.v; setView(b.dataset.v); } });
 $('plSym').addEventListener('change', (e) => setPlan({ sym: e.target.value, entry: null }));
 $('plLev').addEventListener('change', (e) => setPlan({ lev: +e.target.value }));
 [['plEntry', 'entry', 0, 1e12], ['plAcct', 'acct', 1, 1e12], ['plPos', 'pos', 1, 1e12], ['plTp', 'tp', 0, 500], ['plSl', 'sl', 0, 100], ['plTr', 'tr', 0, 100]].forEach(([id, key, lo, hi]) => {
@@ -2245,22 +2415,38 @@ $('plReset').addEventListener('click', () => setPlan(Object.assign({}, PLAN_DEF,
 $('detail').addEventListener('click', (e) => {
   const pl = e.target.closest('[data-plan]');
   if (pl) { S.plan = Object.assign({}, S.plan, { sym: pl.dataset.plan, entry: null }); setView('plan'); window.scrollTo({ top: $('viewPlan').getBoundingClientRect().top + window.scrollY - 80 }); return; }
-  const b = e.target.closest('[data-add]');
-  if (!b || b.disabled) return;
-  togglePick(b.dataset.add);
-  b.outerHTML = addButton(b.dataset.add);
+  const b = e.target.closest('[data-pin]');
+  if (!b) return;
+  togglePin(b.dataset.pin);
+  b.outerHTML = pinButton(b.dataset.pin);
 });
-$('pfRows').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) togglePick(b.dataset.rm); });
-$('pfRows').addEventListener('change', (e) => {
-  const inp = e.target.closest('[data-w]');
-  if (!inp) return;
-  const custom = Object.assign({}, S.custom, { [inp.dataset.w]: Math.min(100, Math.max(0, num(parseFloat(inp.value), 0))) });
-  setPf({ custom });
+/* invest form */
+$('invForm').addEventListener('submit', (e) => e.preventDefault());
+let invTyping = 0;
+const fundsFrom = (el) => { const v = parseFloat(el.value); return v > 0 ? Math.min(1e12, v) : null; };
+$('invFunds').addEventListener('input', (e) => { clearTimeout(invTyping); invTyping = setTimeout(() => { const v = fundsFrom(e.target); if (v) setInv({ funds: v }); }, 450); });
+$('invFunds').addEventListener('change', (e) => { clearTimeout(invTyping); const v = fundsFrom(e.target); if (v) setInv({ funds: v }); else e.target.value = S.inv.funds; });
+$('invCur').addEventListener('change', (e) => setInv({ currency: e.target.value }));
+const setCount = (n) => setInv({ count: Math.min(INV_MAX, Math.max(1, Math.round(n) || S.inv.count)) });
+$('invLess').addEventListener('click', () => setCount(S.inv.count - 1));
+$('invMore').addEventListener('click', () => setCount(S.inv.count + 1));
+$('invN').addEventListener('change', (e) => { setCount(parseFloat(e.target.value)); e.target.value = S.inv.count; });
+$('invSp').addEventListener('change', (e) => setInv({ sp500: e.target.checked }));
+$('invRows').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rm]');
+  if (!b) return;
+  const sym = b.dataset.rm;
+  setInv({ pinned: S.inv.pinned.filter((x) => x !== sym), removed: S.inv.removed.filter((x) => x !== sym).concat(sym) });
+});
+$('invExtra').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-back]');
+  if (!b) return;
+  setInv({ removed: b.dataset.back === '*' ? [] : S.inv.removed.filter((x) => x !== b.dataset.back) });
 });
 $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target.closest('tr')); } });
 function fromHash() {
   const h = location.hash.slice(1);
-  if (h === 'portfolio') { S.view = 'portfolio'; return true; }
+  if (h === 'portfolio' || h === 'invest') { S.view = 'invest'; return true; }
   if (h === 'scan') { S.view = 'scan'; return true; }
   if (h === 'plan') { S.view = 'plan'; return true; }
   if (h === 'positions') { S.view = 'positions'; return true; }
@@ -2330,7 +2516,9 @@ function applyLive(doc) {
 }
 function renderFresh() {
   const f = $('fresh');
-  if (LIVE) {
+  const newest = Object.values(BASE).reduce((a, sh) => (sh.dates[sh.dates.length - 1] > a ? sh.dates[sh.dates.length - 1] : a), '');
+  // a live update older than the last full download says less than the download does
+  if (LIVE && !(newest && Date.parse(newest + 'T23:59:59Z') > Date.parse(LIVE.updated))) {
     const at = new Date(LIVE.updated);
     const mins = (Date.now() - at) / 6e4;
     const time = at.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
@@ -2412,7 +2600,7 @@ function setExtraStocks(docs) {
     EXTRA.delete(sym);
     delete DATA.shares[sym];
     delete BASE[sym];
-    S.port = S.port.filter((x) => x !== sym);
+    S.inv.pinned = S.inv.pinned.filter((x) => x !== sym);
     if (S.sel === sym) S.sel = null;
   }
   // a stock that has just arrived is switched on with its market and opened
@@ -2508,7 +2696,9 @@ function loadUniverse() {
         if (done) break;
         parts.push(value);
         uniGot += value.length;
-        if (S.view === 'scan') $('scStatus').innerHTML = scProgress(`Loading 10 years of prices for the S&amp;P 500… ${(uniGot / 1e6).toFixed(1)} MB`, null);
+        const msg = scProgress(`Loading 10 years of prices for the S&amp;P 500… ${(uniGot / 1e6).toFixed(1)} MB`, null);
+        if (S.view === 'scan') $('scStatus').innerHTML = msg;
+        else if (S.view === 'invest' && useSp()) $('invStatus').innerHTML = msg;
       }
       const all = new Uint8Array(uniGot);
       let at = 0;
@@ -2516,7 +2706,7 @@ function loadUniverse() {
       text = new TextDecoder().decode(all);
     } else text = await res.text();
     UNI = decodeUniverse(JSON.parse(text));
-  })().catch((e) => { uniError = String((e && e.message) || e); }).finally(() => { uniLoading = null; if (S.view === 'scan') renderScan(); });
+  })().catch((e) => { uniError = String((e && e.message) || e); }).finally(() => { uniLoading = null; if (S.view === 'scan') renderScan(); else if (S.view === 'invest') renderInvest(); });
 }
 
 function runScan() {
@@ -2540,7 +2730,9 @@ function runScan() {
       else { r.sector = s.sector; r.industry = s.industry; scan.list.push(r); scan.done++; }
     }
     if (i < jobs.length) {
-      if (S.view === 'scan') $('scStatus').innerHTML = scProgress(`Working out the odds for every S&amp;P 500 share… ${scan.done} of ${UNI.shares.length}`, scan.done / UNI.shares.length);
+      const msg = scProgress(`Working out the odds for every S&amp;P 500 share… ${scan.done} of ${UNI.shares.length}`, scan.done / UNI.shares.length);
+      if (S.view === 'scan') $('scStatus').innerHTML = msg;
+      else if (S.view === 'invest' && useSp()) $('invStatus').innerHTML = msg;
       setTimeout(step, 0);
       return;
     }
@@ -2548,6 +2740,7 @@ function runScan() {
     scan.list.forEach((r, k) => { r.rank = r.error ? null : k + 1; });
     scan.running = false;
     if (S.view === 'scan') renderScan();
+    else if (S.view === 'invest' && useSp()) renderInvest();
   };
   setTimeout(step, 0);
 }
@@ -2936,6 +3129,7 @@ function watchedTickers() {
   if (S.view === 'shares' && S.sel) set.add(S.sel);
   if (S.view === 'plan' && S.plan && S.plan.sym) set.add(S.plan.sym);
   if (S.view === 'positions') (S.pos.items || []).forEach((it) => it.sym && set.add(it.sym));
+  if (S.view === 'invest' && INV.build) INV.build.picks.forEach((p) => set.add(p.symbol));
   return [...set].filter((t) => DATA.shares[t] && !NEEDS_PLAN.has(t)).slice(0, 12);
 }
 let cxBusy = false;
