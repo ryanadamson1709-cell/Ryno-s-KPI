@@ -1048,6 +1048,27 @@
     };
   }
 
+  /*
+   * Buy more, hold or sell, from what you paid and the odds from today's price.
+   * pos: { direction, open, current, pBetterThanNow (ends better than today), pProfit (ends above the open price) }
+   *   sell: it ends lower than today in more than half the paths (pBetterThanNow under sellBelow, 0.5)
+   *   buy:  it ends higher than today in at least buyFrom (0.6) of paths and today's price is at least
+   *         buyDip (2%) under what you paid, so adding lowers your average price
+   *   hold: anything in between
+   * buyBelow is the price under which a buy would show, while the odds hold.
+   */
+  function positionSignal(pos, opts) {
+    const o = Object.assign({ sellBelow: 0.5, buyFrom: 0.6, buyDip: 0.02 }, opts || {});
+    const dir = pos.direction < 0 ? -1 : 1;
+    const b = pos.pBetterThanNow;
+    if (!(b >= 0) || !(pos.open > 0) || !(pos.current > 0)) return null;
+    const move = dir * (pos.current / pos.open - 1);
+    let action = 'hold';
+    if (b < o.sellBelow) action = 'sell';
+    else if (b >= o.buyFrom && move <= -o.buyDip + 1e-12) action = 'buy';
+    return { action, move, pUp: b, pAboveOpen: pos.pProfit, buyBelow: pos.open * (1 - dir * o.buyDip), buyFrom: o.buyFrom, sellBelow: o.sellBelow, buyDip: o.buyDip };
+  }
+
   /* A symbol's market key: its Yahoo suffix ("BHP.AX" -> ".AX", "AAPL" -> "" for US). */
   function marketOf(symbol) {
     const dot = symbol.lastIndexOf('.');
@@ -1098,6 +1119,7 @@
     backtestPlan,
     planLevels,
     simulatePosition,
+    positionSignal,
     simulateAccount,
     accountCloseOutMove,
   };

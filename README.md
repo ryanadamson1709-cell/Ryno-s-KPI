@@ -1,7 +1,7 @@
 # Share Odds
 
-Odds for everyday investors. For each share in a watchlist it answers three
-questions, learned from that share's own price history:
+Odds for everyday investors in **US shares**. For each share in a watchlist it
+answers three questions, learned from that share's own price history:
 
 1. What is the chance it makes money over the time I plan to hold it (1 week to 5 years)?
 2. What is the chance it beats simply buying the market index instead?
@@ -13,7 +13,7 @@ but they are off by default.
 | Column | Meaning |
 | --- | --- |
 | Chance of profit | Share of 2,000 simulated paths that ended above the amount invested, after costs |
-| Beat index | Chance it did better than buying the index fund on the same days (SPY for US shares, STW for ASX shares) |
+| Beat index | Chance it did better than buying the S&P 500 index fund (SPY) on the same days |
 | Typical | Median return |
 | Bad case | The 1-in-20 worst result |
 | Margin call | Only with leverage or shorting on: chance the broker closes the trade early |
@@ -46,16 +46,16 @@ Run `python3 scripts/live_quotes.py` to fetch them by hand.
 
 ## Adding any stock
 
-The **Add any stock** card on the Shares tab takes any Yahoo Finance ticker
-(`PLTR`, `WOW.AX`, `7974.T`, `VOD.L`...). The page itself can't download
-prices, so:
+The **Add any stock** card on the Shares tab takes any US ticker as Yahoo
+Finance writes it (`PLTR`, `BRK-B`...). Tickers from other exchanges (`.AX`,
+`.L`, `.T`...) are turned away: Share Odds covers US shares only. The page
+itself can't download prices, so:
 
-- **Inside Claude,** ask in the chat ("Add WOW.AX to Share Odds"). Claude runs
-  `python3 scripts/add_stocks.py WOW.AX`, which saves 10 years of prices to
+- **Inside Claude,** ask in the chat ("Add PLTR to Share Odds"). Claude runs
+  `python3 scripts/add_stocks.py PLTR`, which saves 10 years of prices to
   `data/extra/`, and writes them into the page's own storage. The stock then
-  appears in every tab of the open page, with its market switched on. Live
-  price refreshes include it too.
-- **For the website,** run `python3 scripts/add_stocks.py WOW.AX --watchlist` and
+  appears in every tab of the open page. Live price refreshes include it too.
+- **For the website,** run `python3 scripts/add_stocks.py PLTR --watchlist` and
   commit `watchlist.json`; the next workflow run includes it.
 
 With a market-data connector connected in claude.ai (Twelve Data is
@@ -82,8 +82,8 @@ browser.
 - **Shares in that sector**: the share's own sector (or any sector you pick
   above), ranked by chance of profit, with how often each rose when the chosen
   share did.
-- **Full analysis** opens the share in the Shares tab, with charts, "always
-  include in my portfolio" and a trade plan. With Twelve Data connected, the scan also shows each
+- **Full analysis** opens the share in the Shares tab, with charts and "always
+  include in my portfolio". With Twelve Data connected, the scan also shows each
   share's company facts.
 
 Prices come from `scripts/fetch_universe.py`: 10 years of Yahoo Finance daily
@@ -121,63 +121,52 @@ npm run bot -- scan        # the portfolio it would build, places nothing (no ke
 npm run bot:loop           # run it
 ```
 
-## Markets
+## US shares only
 
-Switch markets on and off with the **Markets** buttons on the page (US and
-Australia are on to start). Each share is compared with an index fund for its
-own market:
+Share Odds covers US shares: the 18 on the Shares tab (`watchlist.json`), the
+whole S&P 500 in the US scan and the portfolio builder, and any US ticker you add.
+Each is compared with SPY, the S&P 500 index fund. Other markets were taken out
+to get the US right first. The engine still handles other Yahoo markets
+(`scripts/fetch_prices.py` keeps their index funds in `MARKETS`), so adding one
+back is a watchlist change, not a rewrite.
 
-| Market | Yahoo suffix | Example | Index fund it's compared with |
-| --- | --- | --- | --- |
-| US | none | `AAPL` | SPY (S&P 500) |
-| Australia | `.AX` | `BHP.AX` | STW.AX (ASX 200) |
-| New Zealand | `.NZ` | `FPH.NZ` | FNZ.NZ (NZX 50) |
-| UK | `.L` | `AZN.L` | ISF.L (FTSE 100) |
-| Germany | `.DE` | `SAP.DE` | EXS1.DE (DAX) |
-| Canada | `.TO` | `RY.TO` | XIU.TO (TSX 60) |
-| Japan | `.T` | `7203.T` | 1306.T (TOPIX) |
-| Hong Kong | `.HK` | `0700.HK` | 2800.HK (Hang Seng) |
-
-Returns are in each share's own currency; exchange-rate moves are not included.
-Shares from other Yahoo markets (for example `.PA` for Paris) can be added to
-the watchlist too; they show up as their own market, without an index to beat.
-To give a new market an index, add it to `MARKETS` in `scripts/fetch_prices.py`.
+Prices are in US dollars. The builder and My positions turn them into your
+money (AUD by default) at the day's AUD/USD rate, downloaded with the prices.
 
 ## Invest: build a portfolio from your money
 
-The **Invest** tab holds three views, switched with the buttons at its top:
-**Build a portfolio**, **Plan a trade** and **My positions**. (These replace the
-old Portfolio, Trade plan and My positions tabs.)
+The **Invest** tab holds two views, switched with the buttons at its top:
+**Build a portfolio** and **My positions**.
 
-**Build a portfolio** asks for four things and does the rest:
+**Build a portfolio** asks for three things and does the rest:
 
-1. **Money to invest**, in AUD, USD, NZD, GBP, EUR, CAD, JPY or HKD.
+1. **Money to invest**, in AUD or USD.
 2. **How many shares**: how many different companies, 1 to 20.
-3. **Markets** to pick from: the US, Australia, New Zealand, the UK, Germany,
-   Canada, Japan and Hong Kong. With the US on, tick **Pick US shares from the
-   whole S&P 500** to choose from all 500 (scanned in the page the first time).
-4. **Hold for**: 1 week to 5 years.
+3. **Hold for**: 1 week to 5 years.
+
+It picks from all 500 companies in the S&P 500 (scanned in the page the first
+time), plus the US shares on the Shares tab.
 
 It then picks the shares and says how many of each to buy:
 
 - **Best chance of profit first**, using only shares that made money in more than
   half the simulated paths over your hold period.
-- **Spread out**: at most 1.5 × its fair share of the holdings from one market
-  while the other markets you picked have good shares, at most 2 from one
-  sector (more in bigger portfolios; sectors are known for S&P 500 shares), and
-  no two shares that rose and fell together (weekly correlation of 0.75 or more
+- **Spread out**: at most 2 from one sector (more in bigger portfolios), and no
+  two shares that rose and fell together (weekly correlation of 0.75 or more
   over two years). Index funds are left out.
 - **Split the money** equally, or **more in steadier shares** (by 1 / volatility).
 - **Whole shares only**: one share costing more than its slice of the money is
   passed over; each holding is rounded down, and what is left buys extra shares
   where a holding is furthest under its share. Trading costs (under Adjust) are
   set aside first.
-- **Prices in your money**: each market's latest close, turned into your
+- **Prices in your money**: the latest close in US dollars, turned into your
   currency at the day's exchange rate (downloaded with the prices).
 
 Each row shows the number of shares to buy, the price, the cost in your money and
-the share's own odds. Tap **×** to take a share out and let the next best take its
-place (tap it under "You took out" to put it back). On the Shares tab, **+ Always
+the share's own odds. Tap **+** to put that share into **My positions** at that
+price and number of shares (it turns into a ✓ that opens My positions), or
+**Add all to My positions** for the whole list. Tap **×** to take a share out and
+let the next best take its place (tap it under "You took out" to put it back). On the Shares tab, **+ Always
 include in my portfolio** keeps a share in whatever its odds. "How the shares were
 chosen" lists the rules and every share passed over, with the reason.
 
@@ -190,30 +179,32 @@ rebalanced, and exchange-rate moves after you buy are not modelled. With
 leverage on (under Adjust), the money is treated as margin and the odds include
 the leverage. Link straight to it with `index.html#invest`.
 
-## Trade plan (for Plus500 and similar brokers)
+## My positions: buy, hold or sell
 
-Plus500 has no API for retail accounts and its user agreement prohibits
-automated trading, so Share Odds does not place or close trades. Instead the
-**Plan a trade** view (under Invest) works out the levels to enter in the broker's own settings,
-which then close the trade for you around the clock:
+The **My positions** view (under Invest) checks the shares you hold and gives
+each one a signal, from its odds over your "Hold for" period and the price you
+bought at:
 
-- **Close at Profit** and **Close at Loss** prices for the moves you choose, with
-  the dollar result of each, and an optional **Trailing Stop**.
-- The **broker close-out price** for your account balance, position size and
-  leverage (close-out at 50% of margin, as in ASIC's CFD rules), and a
-  **price alert** level halfway to it.
-- How 2,000 simulated trades ended (profit target, stop, trailing stop, close-out
-  or still open), compared with holding the same trade with no exits.
-- A step-by-step checklist for Plus500, including switching on its margin call
-  alert under Settings → Notifications settings.
+| Signal | When |
+| --- | --- |
+| **Sell** | It ends lower than today in more than half the simulated paths |
+| **Buy more** | It ends higher than today in 60% or more, and the price is at least 2% under what you paid |
+| **Hold** | Anything in between |
 
-Exits are checked on daily closing prices and assumed to fill at their level;
-real orders can fill worse after an overnight gap (a Guaranteed Stop avoids
-that, for a wider spread). Link to it with `index.html#plan`.
+Short positions read the other way round (**Close** and **Add to it**). Each
+signal shows on the position's card and in a "Buy, hold or sell" list, with the
+reasoning: how far it is from your price, the odds, the price at which Buy more
+would show, and what selling now keeps or loses. These are odds from past
+prices, not advice.
 
-## My positions (screenshot check inside Claude)
+Shares added with **+** from the builder **follow the latest price**: each time
+the prices update, the card's current price and exchange rate update with them,
+and so does its signal. Type a price on a card to fix it instead. Shares bought
+outright (Leverage: None) have no margin, close-out or overnight funding, so the
+headline is the chance your holdings end higher than today; with leverage set, it
+is the chance of a margin close-out.
 
-The **My positions** view (under Invest) checks the trades you already have open:
+Positions can also come from screenshots or be typed in:
 
 1. **Add screenshots** of your positions (Plus500 or any broker) when the page
    is open in Claude: pick them from **Photos** (several at once if the list
@@ -227,12 +218,13 @@ The **My positions** view (under Invest) checks the trades you already have open
 2. **Check the numbers** on each card. Exchange rates are worked out from the
    P/L the broker shows; positions with no price data are kept in the account
    at today's value.
-3. **See the odds** over the "Hold for" period: the chance each position ends in
-   profit and which order fires first, the account's chance of a margin
-   close-out (every position moving on the same days, close-out at 50% of
-   margin), how big an all-round move triggers it, and suggestions with their
-   probabilities: a Close at Loss where there is none, a Trailing Stop to
-   protect a gain, or which position to cut to lower the close-out risk.
+3. **See the odds** over the "Hold for" period: each position's signal, the
+   chance it ends in profit and which order fires first, and for leveraged
+   positions the account's chance of a margin close-out (every position moving
+   on the same days, close-out at 50% of margin), how big an all-round move
+   triggers it, and suggestions with their probabilities: a Close at Loss where
+   there is none, a Trailing Stop to protect a gain, or which position to cut to
+   lower the close-out risk.
 4. **Save the check** to track it over time. Inside Claude, saved checks are
    private to your account; elsewhere they stay in the browser.
 
@@ -263,8 +255,8 @@ prices hold only two separate 5-year periods). Currency and tax are not modelled
 
 ## Layout
 
-Each result opens with its headline: the chance of profit (or, for your
-account, of a margin close-out) and three key numbers. The reasoning, full
+Each result opens with its headline: the chance of profit (or, for a
+leveraged account, of a margin close-out) and three key numbers. The reasoning, full
 tables and extra charts sit in sections you can expand ("Why these odds",
 "Holding longer", "All the numbers" and so on), and stay open while you change
 settings. "Hold for" is always at the top; everything else is behind
@@ -288,22 +280,21 @@ prices every weekday and publishes the site. Run it any time from the
 ```
 node cli.js                        # bought and held 1 year
 node cli.js --horizon 5y --top 10
-node cli.js --markets Japan,UK
 node cli.js --leverage 5 --horizon 3m --short   # optional trading tools
 node cli.js --help
 ```
 
 ## Change the shares
 
-Edit `watchlist.json`. Use Yahoo Finance symbols: `AAPL` for US shares,
-`BHP.AX` for the ASX, `VOD.L` for London, and so on. Then refresh the data:
+Edit `watchlist.json`. Use US tickers as Yahoo Finance writes them (`AAPL`,
+`BRK-B`). Then refresh the data:
 
 ```
 python3 scripts/fetch_prices.py      # writes data/prices.js
 ```
 
-The matching index fund for each market (SPY for US shares, STW.AX for ASX,
-ISF.L for London, XIU.TO for Toronto) is downloaded automatically. On GitHub,
+SPY, the index fund each share is compared with, and the AUD/USD exchange rate
+are downloaded automatically. On GitHub,
 committing the edited watchlist to `main` triggers the workflow, which does
 this for you.
 

@@ -383,3 +383,20 @@ test('the builder can put more in steadier shares, and allows for costs', () => 
   close(b.fees, b.spent * 0.01);
   assert.ok(b.leftover >= 0 && b.leftover < 2);
 });
+
+test('position signal: sell when a fall is more likely, buy more only 2% or more below what you paid', () => {
+  const sig = (current, b, dir = 1) => E.positionSignal({ direction: dir, open: 100, current, pBetterThanNow: b, pProfit: 0.5 }).action;
+  assert.equal(sig(110, 0.45), 'sell');
+  assert.equal(sig(90, 0.45), 'sell');
+  assert.equal(sig(90, 0.65), 'buy');
+  assert.equal(sig(98, 0.6), 'buy');
+  assert.equal(sig(100, 0.7), 'hold', 'just bought: not a buy until it dips 2% under what you paid');
+  assert.equal(sig(99, 0.7), 'hold');
+  assert.equal(sig(110, 0.65), 'hold', 'already above what you paid: keep rather than add');
+  assert.equal(sig(90, 0.55), 'hold');
+  assert.equal(sig(110, 0.65, -1), 'buy', 'a short is "under what you paid" when the price has risen');
+  assert.equal(E.positionSignal({ direction: 1, open: 0, current: 10, pBetterThanNow: 0.7 }), null);
+  const g = E.positionSignal({ direction: 1, open: 100, current: 90, pBetterThanNow: 0.7 });
+  close(g.move, -0.1);
+  close(g.buyBelow, 98);
+});

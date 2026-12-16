@@ -47,7 +47,7 @@ BENCHMARKS = {sfx: m[1] for sfx, m in MARKETS.items()}
 
 
 # Currencies the app lets you invest from, besides those the shares are priced in.
-FUNDS_CURRENCIES = ["AUD", "USD", "NZD", "GBP", "EUR", "CAD", "JPY", "HKD"]
+FUNDS_CURRENCIES = ["AUD", "USD"]
 
 
 def base_currency(cur):
