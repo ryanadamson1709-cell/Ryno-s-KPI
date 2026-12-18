@@ -400,3 +400,71 @@ test('position signal: sell when a fall is more likely, buy more only 2% or more
   close(g.move, -0.1);
   close(g.buyBelow, 98);
 });
+
+/* ---------- spread builder ---------- */
+/* a series that follows `base`'s daily moves plus its own noise */
+function follow(base, seed, noise) {
+  const rnd = E.mulberry32(seed);
+  const close = [base.close[0]];
+  for (let i = 1; i < base.close.length; i++) close.push(close[i - 1] * (base.close[i] / base.close[i - 1]) * Math.exp((rnd() - 0.5) * noise));
+  return { dates: base.dates.slice(), close };
+}
+
+test('points are moved onto weights that are 0 or more and add up to 1', () => {
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  assert.deepEqual(E.projectToSimplex([2, 0, 0]), [1, 0, 0]);
+  E.projectToSimplex([0.5, 0.5, 0.5]).forEach((x) => close(x, 1 / 3));
+  const w = E.projectToSimplex([0.9, -0.4, 0.3, 0.2]);
+  close(sum(w), 1);
+  assert.ok(w.every((x) => x >= 0));
+  assert.equal(w[1], 0);
+});
+
+test('sector sizes are read back from how the market fund moves with its sectors', () => {
+  const a = walk(11), b = walk(12), c = walk(13);
+  const mix = [0.6, 0.3, 0.1];
+  const close = [100];
+  for (let i = 1; i < a.close.length; i++) {
+    const r = mix[0] * (a.close[i] / a.close[i - 1] - 1) + mix[1] * (b.close[i] / b.close[i - 1] - 1) + mix[2] * (c.close[i] / c.close[i - 1] - 1);
+    close.push(close[i - 1] * (1 + r));
+  }
+  const res = E.sectorWeights({ dates: a.dates, close }, { 0: a, 1: b, 2: c });
+  assert.equal(res.days, 252);
+  assert.ok(res.fit > 0.999, `fit ${res.fit}`);
+  mix.forEach((m, k) => assert.ok(Math.abs(res.weights[k] - m) < 0.01, `sector ${k}: ${res.weights[k]} vs ${m}`));
+  assert.equal(E.sectorWeights({ dates: a.dates.slice(0, 30), close: close.slice(0, 30) }, { 0: a }), null, 'too little shared history');
+});
+
+test('the spread builder gives sectors seats by size and takes the share closest to its sector first', () => {
+  const f1 = walk(21), f2 = walk(22);
+  const s = (symbol, sector, base, seed, noise, extra = {}) => Object.assign({ symbol, market: '', sector, price: 10, vol: 0.25, pProfit: 0.3, share: follow(base, seed, noise) }, extra);
+  const list = [
+    s('FAR1', 1, f1, 1, 0.03), s('NEAR1', 1, f1, 2, 0.002), s('MID1', 1, f1, 3, 0.01),
+    s('NEAR2', 2, f2, 4, 0.002), s('FAR2', 2, f2, 5, 0.03),
+    s('NOSECTOR', undefined, f1, 6, 0.001),
+  ];
+  const opts = { funds: 10000, pick: 'spread', maxCorrelation: 0.999, sectorWeights: { 1: 0.7, 2: 0.3 }, sectorFunds: { 1: f1, 2: f2 } };
+  const b = E.buildPortfolio(list, Object.assign({ count: 3 }, opts));
+  // seats: sector 1 (0.7), sector 2 (0.3 beats 0.7 / 3), sector 1 again (0.7 / 3 beats 0.3 / 3)
+  assert.deepEqual(b.picks.map((p) => p.symbol).sort(), ['MID1', 'NEAR1', 'NEAR2']);
+  assert.equal(b.belowOdds, 0, 'the odds play no part');
+  assert.ok(b.picks.find((p) => p.symbol === 'NEAR1').fundGap < b.picks.find((p) => p.symbol === 'MID1').fundGap);
+  close(b.sectorShare[1], 0.7);
+  assert.equal(b.pick, 'spread');
+  // a share kept by hand takes its sector's seat
+  const kept = E.buildPortfolio(list.map((c) => (c.symbol === 'FAR2' ? Object.assign({}, c, { pinned: true }) : c)), Object.assign({ count: 3 }, opts));
+  assert.deepEqual(kept.picks.map((p) => p.symbol), ['FAR2', 'NEAR1', 'MID1']);
+  // with no sector sizes, the count of companies decides, and a share with no sector follows the market fund
+  const byCount = E.buildPortfolio(list.filter((c) => c.sector === undefined), { funds: 1000, count: 1, pick: 'spread', market: f1 });
+  assert.deepEqual(byCount.picks.map((p) => p.symbol), ['NOSECTOR']);
+});
+
+test('the spread builder skips twins and shares dearer than their slice', () => {
+  const f1 = walk(31);
+  const s = (symbol, seed, noise, price) => ({ symbol, market: '', sector: 0, price, vol: 0.25, pProfit: 0.6, share: follow(f1, seed, noise) });
+  const b = E.buildPortfolio([s('A', 1, 0.002, 10), s('TWIN', 2, 0.003, 10), s('DEAR', 3, 0.001, 900), s('OTHER', 4, 0.2, 10)],
+    { funds: 1000, count: 2, pick: 'spread', sectorWeights: { 0: 1 }, sectorFunds: { 0: f1 } });
+  assert.deepEqual(b.picks.map((p) => p.symbol), ['A', 'OTHER']);
+  assert.equal(b.skipped.find((x) => x.symbol === 'DEAR').code, 'dear');
+  assert.equal(b.skipped.find((x) => x.symbol === 'TWIN').code, 'twin');
+});

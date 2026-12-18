@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>Share Odds</title>
-<meta name="claude:search" content="Share Odds ranks shares by their chance of making money over a chosen holding period, learned from each share's own price history, and compares each with its market's index fund. Tabs cover a watchlist, a scan of every S&amp;P 500 share with sector odds and the sectors that rise with a share, an Invest section that builds a portfolio from the money you have (how many shares, which markets, how long to hold), and a check of positions read from screenshots with a buy, hold or sell signal for each. Laid out like a finance app with ranked odds bars, headline cards and expandable reasoning; also called a stock screener or probability calculator.">
+<meta name="claude:search" content="Share Odds shows the range of outcomes for US shares over a chosen holding period (bad case, typical and good case, plus the chance of profit), learned from each share's own price history and compared with the S&amp;P 500 fund. Tabs cover a watchlist, a scan of every S&amp;P 500 share with sector sizes and the sectors that rise with a share, an Invest section that spreads your money across the market like the S&amp;P 500 (how many shares, how long to hold), and a risk check of positions read from screenshots. Nothing is ranked by odds: a walk-forward test found they were right on average but didn't pick winners. Laid out like a finance app with range bars, headline cards and expandable reasoning; also called a stock screener or probability calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a money app for everyday investors, held to a financial graphics desk standard
-   IDEA an odds board: every share is a row, its chance of making money drawn against the 50% coin-flip line, with the index as the yardstick
-   PICTURE the ranked odds board, plus a headline card per result; the reasoning, tables and extra charts open on demand
+   IDEA a range board: every share is a row, its bad case to good case drawn around zero with the typical result marked, the index as the yardstick; nothing ranked by odds, which a test showed don't pick winners
+   PICTURE the A-to-Z range board, plus a headline card per result; the reasoning, tables and extra charts open on demand
    COLOUR white ground, ink #10223a, sky #4fb3e8 app bar and bars, orange #ff7a1a for losses and margin-call risk; night #0b1726
    TYPE Outfit 600 display + Inter text
    LAYOUT laptop: app bar, finding band, sticky hold-for strip with an Adjust sheet; board left, sticky result card right. phone: same, with a bottom tab bar */
@@ -143,7 +143,6 @@ tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--panel)}
 tbody tr[aria-selected=true]{background:var(--sel)}
 .rt:not(.trade) .c-call{display:none}
-.rk{color:var(--muted);width:2em}
 .sym{font-weight:700}
 .tag{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--rule);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
 .nm{display:block;font-size:13px;color:var(--muted);max-width:10em;overflow:hidden;text-overflow:ellipsis}
@@ -151,12 +150,20 @@ tbody tr[aria-selected=true]{background:var(--sel)}
 .bar{position:relative;height:14px;background:var(--lead-soft);border-radius:2px}
 .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--lead);border-radius:2px}
 .bar b{position:absolute;left:50%;top:-4px;bottom:-4px;width:1.5px;background:var(--ink)}
-.c-p{font:600 17px var(--disp);width:3.4em}
+.c-typ{font:600 17px var(--disp);width:4.4em}
+.rng{position:relative;height:14px;background:var(--panel);border-radius:2px}
+.rng i{position:absolute;top:0;bottom:0}
+.rng i.dn{background:color-mix(in srgb,var(--hot) 42%,var(--bg));border-radius:2px 0 0 2px}
+.rng i.up{background:color-mix(in srgb,var(--lead) 45%,var(--bg));border-radius:0 2px 2px 0}
+.rng i.up.clip{-webkit-mask-image:linear-gradient(90deg,#000 75%,transparent);mask-image:linear-gradient(90deg,#000 75%,transparent)}
+.rng b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
+.rng b.z{top:-1px;bottom:-1px;width:1px;margin-left:0;background:var(--muted)}
+th .th-l{display:inline-block;padding:4px 0}
+.finding a{color:inherit}
 .neg{color:var(--hot-ink)}
 .risk{color:var(--hot-ink);font-weight:600}
 .dim{color:var(--muted)}
 .err td{cursor:default;color:var(--muted);text-align:left}
-.rk-m{display:none}
 .note{font-size:13px;color:var(--muted);margin:12px 0 0}
 .detail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px);max-height:calc(100vh - 88px);overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:20px}
 .d-top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap}
@@ -318,10 +325,8 @@ h4{font:600 16px/1.25 var(--disp);margin:20px 0 2px}
 .rt tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 2px;border-bottom:1px solid var(--rule)}
 .rt.trade tbody tr{grid-template-columns:repeat(5,minmax(0,1fr))}
 .rt td{border:0;padding:0}
-.rt .rk{display:none}
-.rt .rk-m{display:inline;color:var(--muted);font-weight:400;margin-right:6px}
 .rt .c-share{grid-row:1;grid-column:1/-2;text-align:left}
-.rt .c-p{grid-row:1;grid-column:-2/-1;align-self:center;width:auto}
+.rt tbody td.c-typ{grid-row:1;grid-column:-2/-1;align-self:center;width:auto;font:600 18px var(--disp);text-align:right}
 .rt .c-bar{grid-row:2;grid-column:1/-1;width:auto}
 .rt td[data-l]{text-align:left;font-size:14px}
 .rt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:normal;line-height:1.2;margin-bottom:2px}
@@ -377,14 +382,6 @@ details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
 .pill{font:700 13px var(--text);border-radius:999px;padding:3px 10px;background:var(--lead-soft);color:var(--ink);white-space:nowrap}
 .pc-sig{display:flex;gap:8px;align-items:baseline;font-size:13.5px;color:var(--muted);margin:-2px 0 10px;line-height:1.35}
 .pc-sig:empty{display:none}
-.sig{font:700 13px var(--text);border-radius:999px;padding:3px 10px;white-space:nowrap;flex:none}
-.sig.sm{font-size:12px;padding:2px 8px}
-.sig.buy{background:light-dark(#1c6fa3,#4fb3e8);color:light-dark(#fff,#06121f)}
-.sig.hold{background:color-mix(in srgb,var(--muted) 18%,var(--bg));color:var(--ink)}
-.sig.sell{background:light-dark(#b84d00,#ff8a33);color:light-dark(#fff,#1a0b00)}
-details.rec.sigrec.buy{border-left-color:var(--lead)}
-details.rec.sigrec.sell{border-left-color:var(--hot)}
-.sig-px{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
 .pill.hot{background:color-mix(in srgb,var(--hot) 22%,var(--bg));color:var(--hot-ink)}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
 .addstock{margin-top:22px;padding-top:4px;border-top:1px solid var(--rule)}
@@ -489,6 +486,8 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .s-c{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .srow .pb b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink)}
 .mvs .srow{grid-template-columns:minmax(8em,auto) minmax(0,1fr) 3em}
+.secs .srow.head .s-v{font-weight:600}
+@media(max-width:520px){.secs .srow{grid-template-columns:minmax(0,1fr) 2.6em auto;gap:8px}.secs .srow>:nth-child(2){display:none}}
 .mvs .s-c{grid-column:2/-1;text-align:left;margin-top:-4px;white-space:normal}
 .tag.warn{color:var(--hot-ink);border-color:var(--hot)}
 .own{font-size:11.5px;font-weight:600;color:var(--lead);border:1px solid var(--lead);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
@@ -578,7 +577,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     <section class="board" aria-labelledby="boardTitle">
       <div class="board-head">
         <div>
-          <h2 id="boardTitle">Ranked by chance of making money</h2>
+          <h2 id="boardTitle">What each share could do</h2>
           <p class="sub" id="boardSub"></p>
           <p class="thin" id="thin" hidden></p>
         </div>
@@ -587,13 +586,12 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
       <div class="scroll">
         <table id="tbl" class="rt">
           <thead><tr>
-            <th class="rk">#</th>
             <th class="l"><button data-k="sym">Share</button></th>
-            <th class="l c-bar"><button data-k="p">Chance of profit</button></th>
-            <th></th>
-            <th><button data-k="beat">Beat index</button></th>
+            <th class="l c-bar"><span class="th-l">Bad case to good case</span></th>
             <th><button data-k="med">Typical</button></th>
             <th><button data-k="p5">Bad case</button></th>
+            <th><button data-k="p">Chance of profit</button></th>
+            <th><button data-k="beat">Beat index</button></th>
             <th class="c-call"><button data-k="call">Margin call</button></th>
             <th><button data-k="bt">Past win</button></th>
           </tr></thead>
@@ -621,12 +619,11 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
       <div class="board-head">
         <div>
           <h2 id="scTitle">US market scan</h2>
-          <p class="sub" id="scSub">Every share in the S&amp;P 500, ranked by chance of making money with your settings.</p>
+          <p class="sub" id="scSub">Every share in the S&amp;P 500, A to Z, with the range of outcomes for your settings.</p>
         </div>
       </div>
       <div class="sc-status" id="scStatus" aria-live="polite"></div>
       <div class="sc-ctl" id="scCtl" hidden>
-        <div><span class="lab" id="scTopL">Show</span><div class="seg alt" id="scTop" role="group" aria-labelledby="scTopL"></div></div>
         <label><span class="lab">Sector</span><select class="search" id="scSector"></select></label>
         <label><span class="lab">Find a share</span><input type="search" class="search" id="scQ" placeholder="Ticker or name" aria-label="Find a scanned share"></label>
       </div>
@@ -634,13 +631,12 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
       <div class="scroll">
         <table id="scTbl" class="rt">
           <thead><tr>
-            <th class="rk">#</th>
             <th class="l"><button data-k="sym">Share</button></th>
-            <th class="l c-bar"><button data-k="p">Chance of profit</button></th>
-            <th></th>
-            <th><button data-k="beat">Beat S&amp;P 500</button></th>
+            <th class="l c-bar"><span class="th-l">Bad case to good case</span></th>
             <th><button data-k="med">Typical</button></th>
             <th><button data-k="p5">Bad case</button></th>
+            <th><button data-k="p">Chance of profit</button></th>
+            <th><button data-k="beat">Beat S&amp;P 500</button></th>
             <th class="c-call"><button data-k="call">Margin call</button></th>
             <th><button data-k="bt">Past win</button></th>
           </tr></thead>
@@ -656,7 +652,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
   <div class="wrap main-grid" id="viewInv" role="tabpanel" aria-labelledby="tabInv" hidden>
     <section class="board" aria-labelledby="invTitle">
       <h2 id="invTitle">Build a portfolio from your money</h2>
-      <p class="sub">Say how much you have, how many shares you want and how long you'll hold. It picks the US shares with the best odds that don't rise and fall together, then works out how many of each to buy. Tap + to add a share to My positions.</p>
+      <p class="sub">Say how much you have, how many shares you want and how long you'll hold. It spreads the money across the market the way the S&amp;P 500 does: bigger sectors get more of the shares, each filled by the company that moves most like its sector. Then it works out how many of each to buy. Tap + to add a share to My positions.</p>
       <form class="inv-form" id="invForm" autocomplete="off">
         <div class="fld"><label for="invFunds">Money to invest</label>
           <div class="money-in"><select id="invCur" aria-label="Currency of your money"></select><input type="number" id="invFunds" min="1" step="100" inputmode="decimal"></div>
@@ -681,7 +677,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
             <th>Buy</th>
             <th>Price</th>
             <th>Cost</th>
-            <th>Odds alone</th>
+            <th>Bad case alone</th>
             <th><span hidden>Add to My positions, or take out</span></th>
           </tr></thead>
           <tbody id="invRows"></tbody>
@@ -741,9 +737,9 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
       <div><h3>Learn from the share's own past</h3><p>Daily closing prices, adjusted for dividends and splits, over the period you pick under "Learn from".</p></div>
       <div><h3>Replay thousands of futures</h3><p>Each share gets 2,000 simulated price paths stitched from 10-day blocks of its real daily moves, so crashes and calm spells keep their shape.</p></div>
       <div><h3>Measure against the index</h3><p>The share's index fund is replayed on the very same days, so "Beat index" asks whether this share did better than simply buying the whole market.</p></div>
-      <div><h3>Count how often it pays</h3><p>Chance of profit is the share of paths that end above the amount invested, after trading costs. "Past win" checks it against every real holding period in the same history.</p></div>
+      <div><h3>Read the range, not a rank</h3><p>Bad case, typical and good case are where 1 in 20, half and 19 in 20 of the simulated paths ended, after trading costs. Chance of profit is the share of paths that end above the amount invested; "Past win" checks it against real holding periods.</p></div>
       <div class="warnbox">
-        <p><strong>Read before investing.</strong> These are frequencies from past prices, not forecasts or advice. A share that rose for years ranks well because it rose: when we ranked shares each month on their past 3 years, the top five did worse the following month than the bottom five (<a href="research/">see the research</a>). Long holding periods rest on very few separate periods of history. Currency moves and tax are not modelled.</p>
+        <p><strong>Read before investing.</strong> These are frequencies from past prices, not forecasts or advice. We tested them on every S&amp;P 500 share, month by month since 2018 (<a href="https://github.com/ryanadamson1709-cell/Ryno-s-KPI/blob/claude/optimistic-planck-85r3lo/research/CALIBRATION.md" target="_blank" rel="noopener">the test</a>). The range of outcomes held up, though the bad case was a little too mild over a year. Chance of profit was right on average but didn't tell winners from losers: over a year, the shares given the best odds did worse than those given the worst. So nothing here is ranked by odds, and the builder spreads your money across the market instead. Long holding periods rest on very few separate periods of history (<a href="research/">more research</a>). Currency moves and tax are not modelled.</p>
         <p>Portfolios replay every holding on the same days, so they rise and fall together as they really did. Money is split once at the start and not rebalanced.</p>
         <p>Leverage and short selling are off unless you switch them on. With them on, interest is charged on the borrowed part, the broker closes the trade if your equity falls below the close-out level, and checks use daily closes, so intraday spikes that would close a trade earlier are missed.</p>
       </div>
@@ -763,7 +759,7 @@ const HKEYS = Object.keys(HOR);
 const LB = { 1: '1Y', 3: '3Y', 5: '5Y', 10: '10Y' };
 const PRESETS = [1.5, 2, 3, 5, 10, 20];
 const CURVE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
-const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'p', desc: true, sel: null,
+const DEF = { trade: false, lev: 2, dir: 1, hor: '1Y', lb: 10, stake: 1000, fin: 7, cost: 0.1, close: 50, nbp: true, paths: 2000, sort: 'sym', desc: false, sel: null,
   view: 'shares', weighting: 'equal', markets: [''], inv: null };
 const INV_DEF = { funds: 10000, currency: 'AUD', count: 8, pinned: [], removed: [] };
 const POS_DEF = { currency: 'AUD', equity: 10000, lev: 1, items: null, example: true };
@@ -821,8 +817,11 @@ S.inv = Object.assign({}, INV_DEF, S.inv && typeof S.inv === 'object' ? S.inv : 
 S.inv.count = Math.min(20, Math.max(1, Math.round(+S.inv.count) || INV_DEF.count));
 if (!(S.inv.funds > 0)) S.inv.funds = INV_DEF.funds;
 delete S.port; delete S.custom; delete S.pfExample;
-S.sc = Object.assign({ top: 25, sector: -1, sel: null, sort: 'p', desc: true, focus: null, allMembers: false }, S.sc && typeof S.sc === 'object' ? S.sc : {});
-if (![25, 50, 100, 0].includes(S.sc.top)) S.sc.top = 25;
+S.sc = Object.assign({ sector: -1, sel: null, sort: 'sym', desc: false, focus: null, allMembers: false }, S.sc && typeof S.sc === 'object' ? S.sc : {});
+delete S.sc.top;
+// the accuracy test found the odds don't pick winners, so lists start A to Z (once; your own sort is kept after that)
+if (S.order !== 'az') { S.sort = 'sym'; S.desc = false; S.sc.sort = 'sym'; S.sc.desc = false; S.order = 'az'; }
+const TEST_URL = 'https://github.com/ryanadamson1709-cell/Ryno-s-KPI/blob/claude/optimistic-planck-85r3lo/research/CALIBRATION.md';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 const prob = (x) => x === null || !Number.isFinite(x) ? '–' : x > 0 && x < 0.005 ? '<1%' : x < 1 && x > 0.995 ? '>99%' : Math.round(x * 100) + '%';
@@ -874,12 +873,36 @@ function compute() {
         { name: sh.name, currency: sh.currency, exchange: sh.exchange, last: sh.close[sh.close.length - 1], market: E.marketOf(sym), live: sh.live || null });
       shareCache.map.set(sym, r);
     }
-    r.rank = null;
     return r;
   });
-  byRank = E.rank(results.filter((r) => marketOn(r.symbol)));
-  byRank.forEach((r, i) => { r.rank = r.error ? null : i + 1; });
+  byRank = results.filter((r) => marketOn(r.symbol)).sort(byName);
 }
+/* A to Z, errors last */
+const byName = (a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0);
+const midOf = (xs) => { const v = xs.filter(Number.isFinite).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : NaN; };
+const avgOf = (xs) => { const v = xs.filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN; };
+/* the scale all range bars in a table share: from the worst bad case to the good case of most shares */
+function rangeScale(list) {
+  const lo = Math.min(-0.05, ...list.map((r) => r.mc.p5).filter(Number.isFinite));
+  const highs = list.map((r) => r.mc.p95).filter(Number.isFinite).sort((a, b) => a - b);
+  const hi = Math.max(0.05, highs.length ? highs[Math.floor((highs.length - 1) * 0.9)] : 0.05);
+  return { lo, hi };
+}
+/* bad case (1 in 20) to good case (1 in 20): orange below zero, blue above, the tick is the typical result */
+function rangeBar(m, sc) {
+  const x = (v) => Math.min(1, Math.max(0, (v - sc.lo) / (sc.hi - sc.lo))) * 100;
+  const a = x(m.p5), z = x(0), b = x(m.p95);
+  const dn = m.p5 < 0 ? `<i class="dn" style="left:${a.toFixed(1)}%;width:${(Math.min(z, b) - a).toFixed(1)}%"></i>` : '';
+  const up = m.p95 > 0 ? `<i class="up${m.p95 > sc.hi ? ' clip' : ''}" style="left:${Math.max(a, z).toFixed(1)}%;width:${(b - Math.max(a, z)).toFixed(1)}%"></i>` : '';
+  return `<div class="rng" title="Bad case ${sp(m.p5, 0)}, typical ${sp(m.median)}, good case ${sp(m.p95, 0)}">${dn}${up}<b class="z" style="left:${z.toFixed(1)}%"></b><b style="left:${x(m.median).toFixed(1)}%"></b></div>`;
+}
+/* what the accuracy test found, for the "How far to trust this" boxes */
+const TRUST = `<p>We checked these numbers against what really happened to every S&amp;P 500 share, month by month since 2018 (<a href="${TEST_URL}" target="_blank" rel="noopener">the full test</a>).</p>
+  <ul class="bul">
+    <li><b>The range holds up.</b> Half the real results landed below the typical result, as they should. About 6% fell below the bad case over 1 and 3 months and 8% over a year, against the 5% it promises, so read the bad case as a little too mild, most of all over a year.</li>
+    <li><b>Chance of profit is right on average but doesn't set shares apart.</b> Over a year, shares given 90% or more made money 67% of the time; shares given under 40% made money 70% of the time. Read it as how often shares like this make money, not as a reason to pick one over another.</li>
+    <li><b>It doesn't see bad years coming.</b> It said about two in three every year; what happened ranged from about half (holds started in 2021) to nine in ten (2018).</li>
+  </ul>`;
 const computedFor = (syms) => shareCache.key === settingsKey() && syms.every((sym) => shareCache.map.has(sym));
 
 const SORTS = {
@@ -895,30 +918,25 @@ function renderTop() {
     $('figs').innerHTML = '';
     return;
   }
-  const best = ok[0];
   const lead = S.trade ? `At ${modeTxt().replace('held for', 'over')}` : `Held for ${HOR[S.hor][1]}`;
-  let tail = best.mc.pBeat !== null ? ` and beat ${indexName(best.benchSymbol)} in ${prob(best.mc.pBeat)}` : '';
-  if (tradingOn() && best.mc.pCall >= 0.005) tail += `, with ${an(prob(best.mc.pCall))} chance of a margin call`;
-  $('finding').textContent = best.mc.pProfit >= 0.5
-    ? `${lead}, ${best.symbol} has the best odds: it made money in ${prob(best.mc.pProfit)} of simulated paths${tail}.`
-    : `${lead}, no share made money more often than not. The best is ${best.symbol} at ${prob(best.mc.pProfit)}${tail}.`;
-  const withBench = ok.filter((r) => r.mc.pBeat !== null);
-  const calls = ok.map((r) => r.mc.pCall).sort((a, b) => a - b);
+  const med = midOf(ok.map((r) => r.mc.median)), bad = midOf(ok.map((r) => r.mc.p5));
+  $('finding').innerHTML = `${esc(lead)}, these ${ok.length} shares typically end around ${sp(med)}, with a bad case (1 in 20) around ${sp(bad, 0)}. They're listed A to Z: <a href="${TEST_URL}" target="_blank" rel="noopener">in our test</a> the odds were right on average but didn't pick winners.`;
   $('figs').innerHTML = [
-    [`${ok.filter((r) => r.mc.pProfit > 0.5).length} of ${ok.length}`, 'more likely to make money than not'],
-    [`${withBench.filter((r) => r.mc.pBeat > 0.5).length} of ${withBench.length}`, 'more likely than not to beat their index'],
-    tradingOn() ? [prob(calls[Math.floor(calls.length / 2)]), 'typical margin-call risk'] : [prob(ok.reduce((a, r) => a + r.mc.pProfit, 0) / ok.length), 'average chance of profit'],
+    [sp(med), 'typical result, middle share'],
+    [sp(bad, 0), 'bad case, 1 in 20, middle share'],
+    tradingOn() ? [prob(midOf(ok.map((r) => r.mc.pCall))), 'typical margin-call risk'] : [prob(avgOf(ok.map((r) => r.mc.pProfit))), 'average chance of profit'],
   ].map(([n, l]) => `<div><div class="fig-n">${esc(n)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
 }
 
 function renderTable() {
   const q = ($('q').value || '').trim().toLowerCase();
-  const key = SORTS[S.sort] && (S.sort !== 'call' || tradingOn()) ? S.sort : 'p';
+  const key = SORTS[S.sort] && (S.sort !== 'call' || tradingOn()) ? S.sort : 'sym';
   const dir = S.desc ? -1 : 1;
   const ok = results.filter((r) => !r.error && marketOn(r.symbol)).sort((a, b) => {
     const x = SORTS[key](a), y = SORTS[key](b);
-    return (x < y ? -1 : x > y ? 1 : 0) * dir || a.rank - b.rank;
+    return (x < y ? -1 : x > y ? 1 : 0) * dir || byName(a, b);
   });
+  const scale = rangeScale(ok);
   const shown = ok.filter((r) => !q || r.symbol.toLowerCase().includes(q) || String(r.name || '').toLowerCase().includes(q));
   const errs = results.filter((r) => r.error && marketOn(r.symbol) && (!q || r.symbol.toLowerCase().includes(q)));
   $('tbl').classList.toggle('trade', tradingOn());
@@ -932,18 +950,17 @@ function renderTable() {
     const beat = m.pBeat === null ? '<span class="dim">is index</span>' : prob(m.pBeat);
     const tag = BENCH.has(r.symbol) ? '<span class="tag">index</span>' : '';
     return `<tr data-s="${esc(r.symbol)}" aria-selected="${r.symbol === S.sel}" tabindex="0">
-      <td class="rk">${r.rank}</td>
-      <td class="l c-share"><span class="rk-m">${r.rank}</span><span class="sym">${esc(r.symbol)}</span>${tag}<span class="nm">${esc(r.name)}</span></td>
-      <td class="c-bar" aria-hidden="true"><div class="bar"><i style="width:${(m.pProfit * 100).toFixed(1)}%"></i><b></b></div></td>
-      <td class="c-p">${prob(m.pProfit)}</td>
-      <td class="c-beat" data-l="Beat index">${beat}</td>
-      <td class="c-med${m.median < 0 ? ' neg' : ''}" data-l="Typical">${sp(m.median)}</td>
+      <td class="l c-share"><span class="sym">${esc(r.symbol)}</span>${tag}<span class="nm">${esc(r.name)}</span></td>
+      <td class="c-bar" aria-hidden="true">${rangeBar(m, scale)}</td>
+      <td class="c-typ${m.median < 0 ? ' neg' : ''}" data-l="Typical">${sp(m.median)}</td>
       <td class="c-p5${m.p5 < 0 ? ' neg' : ''}" data-l="Bad case">${sp(m.p5, 0)}</td>
+      <td class="c-pp" data-l="Chance of profit">${prob(m.pProfit)}</td>
+      <td class="c-beat" data-l="Beat index">${beat}</td>
       <td class="c-call${m.pCall >= 0.1 ? ' risk' : ''}" data-l="Margin call">${prob(m.pCall)}</td>
       <td class="c-bt" data-l="Past win">${r.bt ? prob(r.bt.pProfit) : '–'}</td></tr>`;
   });
-  errs.forEach((r) => rows.push(`<tr class="err"><td colspan="9"><span class="sym">${esc(r.symbol)}</span> ${esc(r.error)} (${r.days} days of prices)</td></tr>`));
-  $('rows').innerHTML = rows.join('') || `<tr class="err"><td colspan="9">No shares match "${esc(q)}".</td></tr>`;
+  errs.forEach((r) => rows.push(`<tr class="err"><td colspan="8"><span class="sym">${esc(r.symbol)}</span> ${esc(r.error)} (${r.days} days of prices)</td></tr>`));
+  $('rows').innerHTML = rows.join('') || `<tr class="err"><td colspan="8">No shares match "${esc(q)}".</td></tr>`;
   const idx = S.markets.filter((k) => MARKETS[k] && MARKETS[k].index).map((k) => `${indexName(MARKETS[k].index).replace(/^the /, '')} for ${marketName(k)}`).join(', ');
   $('boardSub').textContent = `${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns after trading costs. Beat index compares each share with an index fund for its own market (${idx || 'none available'}).`;
   const H = HOR[S.hor][0];
@@ -952,7 +969,7 @@ function renderTable() {
   thin.hidden = separate >= 5;
   thin.textContent = `${S.lb} year${S.lb > 1 ? 's' : ''} of history holds only ${separate || 'no'} separate ${HOR[S.hor][2]} period${separate === 1 ? '' : 's'}, so these odds mostly repeat what happened in that stretch. Treat them as thin evidence.`;
   const fails = Object.entries(DATA.errors || {});
-  $('dataNote').textContent = `Bar line marks 50%, a coin flip. Typical = median result, Bad case = 1-in-20 worst. Prices: ${DATA.source || 'Yahoo Finance'}, updated ${DATA.updated || 'never'}.`
+  $('dataNote').textContent = `Bars run from the bad case (1 in 20 did worse) to the good case (1 in 20 did better), orange below zero; the tick is the typical (median) result. Prices: ${DATA.source || 'Yahoo Finance'}, updated ${DATA.updated || 'never'}.`
     + (fails.length ? ` Couldn't download: ${fails.map(([t]) => t).join(', ')}.` : '') + ' Edit watchlist.json to change the list.';
 }
 
@@ -1112,6 +1129,7 @@ let hCache = { key: '', data: null };
 let lCache = { key: '', data: null };
 function renderDetail() {
   const ok = byRank.filter((r) => !r.error);
+  const avgP = avgOf(ok.map((x) => x.mc.pProfit));
   const el = $('detail');
   if (!ok.length) { el.innerHTML = '<div class="empty">No shares to show.</div>'; return; }
   let r = ok.find((x) => x.symbol === S.sel);
@@ -1186,12 +1204,12 @@ function renderDetail() {
     </div>`;
   el.innerHTML = `
     <div class="d-top"><h3>${esc(r.symbol)}</h3><span class="d-px">${esc(r.currency)} ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}${r.live && r.live.pc ? ` <span class="${r.live.p < r.live.pc ? 'neg' : 'up'}">${sp(r.live.p / r.live.pc - 1)}</span>` : ''}</span>
-      <p class="d-name">${esc(r.name)} · ${esc(marketName(r.market))}${r.exchange ? ', ' + esc(r.exchange) : ''} · rank ${r.rank} of ${ok.length}</p></div>
-    <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
-      <div class="v-t"><b>chance of making money</b>${trading ? `${levTxt(L)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}.${m.pBeat !== null ? ` Beat ${esc(bench)} in ${prob(m.pBeat)}.` : ''}</div></div>
+      <p class="d-name">${esc(r.name)} · ${esc(marketName(r.market))}${r.exchange ? ', ' + esc(r.exchange) : ''}</p></div>
+    <div class="verdict"><div class="v-n ${m.median < 0 ? 'neg' : ''}">${sp(m.median)}</div>
+      <div class="v-t"><b>typical result</b>${trading ? `${levTxt(L)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}: ${money(k)} ends near ${money(k * (1 + m.median))}. Good case, 1 in 20: ${sp(m.p95, 0)}.</div></div>
     <div class="kpis">
-      ${kpi(sp(m.median), `typical result · ${money(k * (1 + m.median))}`, m.median < 0 ? 'neg' : '')}
       ${kpi(sp(m.p5, 0), `bad case, 1 in 20 · ${money(k * (1 + m.p5))}`, m.p5 < 0 ? 'neg' : '')}
+      ${kpi(prob(m.pProfit), `chance of profit · ${prob(avgP)} on average here`)}
       ${trading ? kpi(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), 'chance of ending 20%+ down', m.pDown20 >= 0.1 ? 'risk' : '')}
     </div>
     ${ernWarn}
@@ -1200,6 +1218,7 @@ function renderDetail() {
     <div class="chart" id="cHist"></div>
     <div class="whys">
     ${why('sh-why', 'Why these odds', why1, { note: r.bt ? `past win ${prob(r.bt.pProfit)}` : '' })}
+    ${why('sh-trust', 'How far to trust them', TRUST, { note: 'tested since 2018' })}
     ${why('sh-hor', 'Holding longer', `<p class="h4-sub">${esc(r.symbol)}${trading ? ' at ' + levTxt(L) : ''}; dots mark ${HOR[S.hor][1]}</p>${keyRow(horSeries)}<div class="chart" id="cHor"></div><p class="insight">${hInsight}</p>`, { note: `${prob(first.pProfit)} → ${prob(last.pProfit)}` })}
     ${lcurve ? why('sh-lev', 'Leverage', `<p class="h4-sub">${esc(r.symbol)}, ${S.dir > 0 ? 'long' : 'short'} for ${HOR[S.hor][1]}; dots mark ${levTxt(L)}</p>${keyRow([profit, call])}<div class="chart" id="cLev"></div><p class="insight">${lInsight}</p>`, { note: `at ${levTxt(L)}` }) : ''}
     ${cxUsable() ? why('sh-co', 'Company and fundamentals', companyHTML(r.symbol, r), { note: det && det.data && det.data.profile && det.data.profile.sector ? esc(det.data.profile.sector) : `from ${esc(CX.provider.server)}` }) : ''}
@@ -1477,13 +1496,14 @@ function renderInvest() {
   if (!(I.funds > 0)) { invClear('Type how much money you have to invest.'); return; }
   const L = S.trade ? S.lev : 1;
   const cands = invCandidates();
-  const b = E.buildPortfolio(cands, { funds: I.funds * L, count: I.count, weighting: S.weighting, costPerSide: S.cost / 100 });
+  // spread across the market: sector seats by size in the S&P 500, the share closest to its sector fund first
+  const b = E.buildPortfolio(cands, { funds: I.funds * L, count: I.count, pick: 'spread', weighting: S.weighting, costPerSide: S.cost / 100,
+    sectorWeights: UNI && UNI.secShare ? UNI.secShare : null, sectorFunds: UNI ? UNI.secFunds : null, market: UNI ? UNI.market : DATA.shares.SPY || null });
   INV.build = b;
   renderTabs();
   const cheapest = cands.filter((c) => c.price > 0).reduce((m, c) => Math.min(m, c.price), Infinity);
   if (!b.picks.length) {
     const why = !cands.length ? 'No shares to choose from.'
-      : b.belowOdds === cands.length ? `None of these shares made money in more than half the simulated paths over ${HOR[S.hor][1]}. Try a longer hold.`
       : cheapest > I.funds * L ? `One share of the cheapest company costs ${fm(cheapest)}, more than the money.` : 'No share fits these rules. Try more money or fewer shares.';
     invClear(esc(why), esc(why));
     if (spNote) st.innerHTML = `<p class="small">${esc(spNote)}</p>`;
@@ -1502,10 +1522,10 @@ function renderInvest() {
       <td class="p-q" data-l="${verb}"><b>${units(p.qty)}</b></td>
       <td class="p-px" data-l="Price">${esc(fmtPx(p.px, p.currency))}</td>
       <td class="p-amt" data-l="Cost">${fm(p.cost)}</td>
-      <td class="p-alone" data-l="Odds alone">${prob(p.pProfit)}</td>
+      <td class="p-alone${p.r.mc.p5 < 0 ? ' neg' : ''}" data-l="Bad case alone">${sp(p.r.mc.p5, 0)}</td>
       <td class="p-x">${inPositions(p.symbol)
         ? `<button type="button" class="plus on" data-go="positions" aria-label="${esc(p.symbol)} is in My positions: open it" title="In My positions">✓</button>`
-        : `<button type="button" class="plus" data-addpos="${esc(p.symbol)}" aria-label="Add ${esc(p.symbol)} to My positions" title="Add to My positions">+</button>`}<button type="button" class="x" data-rm="${esc(p.symbol)}" aria-label="Take ${esc(p.symbol)} out and pick the next best" title="Take out">×</button></td></tr>`).join('');
+        : `<button type="button" class="plus" data-addpos="${esc(p.symbol)}" aria-label="Add ${esc(p.symbol)} to My positions" title="Add to My positions">+</button>`}<button type="button" class="x" data-rm="${esc(p.symbol)}" aria-label="Take ${esc(p.symbol)} out and pick the next in its sector" title="Take out">×</button></td></tr>`).join('');
   const left = b.picks.filter((p) => !inPositions(p.symbol)).length;
   $('invAct').hidden = false;
   $('invAddAll').hidden = !left;
@@ -1521,7 +1541,7 @@ function renderInvest() {
   const notes = [];
   if (n < I.count) {
     const dear = b.skipped.filter((x) => x.code === 'dear').length;
-    notes.push(`Only ${n} of the ${I.count} shares you asked for fit: ` + (b.belowOdds ? 'the rest made money in under half the simulated paths' : dear ? 'the others cost more for one share than their slice of the money' : 'the others move too closely with shares already picked') + '. A longer hold' + (dear ? ' or more money' : '') + ' would give it more to choose from.');
+    notes.push(`Only ${n} of the ${I.count} shares you asked for fit: ` + (dear ? 'the others cost more for one share than their slice of the money, so more money or fewer shares would help.' : 'the others move too closely with shares already picked.'));
   }
   if (spNote) notes.push(spNote);
   $('invNote').textContent = notes.join(' ');
@@ -1532,18 +1552,25 @@ function renderInvest() {
     if (x.code === 'sector') return `already ${x.limit} in ${sectorName(x.sector)}`;
     if (x.code === 'twin') return `rises and falls with ${x.with} (correlation ${x.corr.toFixed(2)})`;
     if (x.code === 'price') return 'no exchange rate for its currency';
-    return 'made money in under half the paths';
+    if (x.code === 'odds') return 'made money in under half the paths';
+    return 'not used';
   };
   const single = b.skipped;
   const skippedRows = single.slice(0, 15).map((x) => `<li><b>${esc(x.symbol)}</b>: ${esc(reason(x))}</li>`).join('')
-    + (single.length > 15 ? `<li>and ${single.length - 15} more for the same reasons</li>` : '')
-    + (b.belowOdds ?`<li>${b.belowOdds} more made money in under half the simulated paths over ${HOR[S.hor][1]}, so were not considered.</li>` : '');
+    + (single.length > 15 ? `<li>and ${single.length - 15} more for the same reasons</li>` : '');
+  // how many each sector got, biggest first
+  const seats = new Map();
+  b.picks.forEach((p) => { const k = p.sector === undefined || p.sector === null ? -1 : p.sector; seats.set(k, (seats.get(k) || 0) + 1); });
+  const seatTxt = [...seats.entries()].sort((x, y) => y[1] - x[1]).map(([k, c]) => `${k < 0 ? 'no sector' : esc(sectorName(k).toLowerCase())} ${c}`).join(', ');
+  const W = UNI && UNI.secShare;
+  const sizes = W ? UNI.sectors.map((sec) => [sec, W[sec.i] || 0]).filter(([, w]) => w >= 0.005).sort((x, y) => y[1] - x[1]).map(([sec, w]) => `${esc(sec.name.toLowerCase())} ${Math.round(w * 100)}%`).join(', ') : '';
   const rules = `<ul class="bul">
-      <li>Best chance of profit first, using only shares that made money in more than half the simulated paths.</li>
-      <li>At most ${b.perSector} from one sector${UNI ? '' : ' (sectors are known once the S&amp;P 500 list loads)'}, and no two that rose and fell together (weekly correlation of 0.75 or more over two years).</li>
+      <li>${W ? `Each sector gets shares in line with its size in the S&amp;P 500: ${sizes}. Those sizes are estimated from how SPY moved with the SPDR sector funds over the last year.` : UNI ? 'Each sector gets shares in line with how many S&amp;P 500 companies it has.' : 'Without the S&amp;P 500 list, it picks from the shares on the Shares tab.'}${UNI ? ` Here: ${seatTxt}.` : ''}</li>
+      <li>${UNI ? 'In each sector, the company whose weekly moves over the last two years stayed closest to its sector fund goes first, so a few shares stand in for the whole sector.' : 'The shares whose weekly moves over the last two years stayed closest to SPY\'s go first.'}</li>
+      <li>No two that rose and fell together (weekly correlation of 0.75 or more over two years). A share costing more than its slice of the money is passed over. Index funds are left out.</li>
       <li>${S.weighting === 'volatility' ? 'More money in shares whose price swings less' : 'The same amount in each'}, rounded down to whole shares; what is left buys extra shares where a holding is furthest under its share.</li>
-      <li>A share costing more than its slice of the money is passed over. Index funds are left out.</li>
-      <li>Trading costs of ${S.cost}% each way are set aside (under Adjust).</li></ul>`;
+      <li>Trading costs of ${S.cost}% each way are set aside (under Adjust).</li>
+      <li>Chance of profit plays no part. In our test, picking the best odds first trailed SPY; spreading like this kept close to it (see "Tested against SPY").</li></ul>`;
   const extra = [];
   extra.push(why('inv-rules', 'How the shares were chosen', rules + (skippedRows ? `<p class="h4-sub" style="margin-top:10px">Passed over</p><ul class="bul">${skippedRows}</ul>` : ''), { note: b.skipped.length ? `${b.skipped.length} passed over` : '' }));
   if (I.removed.length) {
@@ -1552,6 +1579,28 @@ function renderInvest() {
   $('invExtra').innerHTML = `<div class="whys">${extra[0]}</div>${extra.slice(1).join('')}`;
   renderInvMix(b);
 }
+
+/* SPY with the current settings: from the scan when it has run, else from the Shares tab */
+function spyNow() {
+  const f = UNI && scan.key === scanKey() && !scan.running ? scan.funds[UNI.market.symbol] : null;
+  if (f && !f.error) return f;
+  return results.find((x) => x.symbol === 'SPY' && !x.error) || null;
+}
+/* the accuracy test's builder results (research/CALIBRATION.md): average return per holding period, Dec 2018 to 2026, 10 shares */
+const BUILDER_TEST = [
+  ['1 month', '+1.2%', '+1.2%', '49%', '+1.1%', '51%'],
+  ['3 months', '+4.0%', '+4.0%', '46%', '+4.1%', '58%'],
+  ['1 year', '+16.4%', '+16.8%', '51%', '+13.0%', '38%'],
+];
+const builderTestHTML = () => `<p>At each month-end since December 2018, this rule built a 10-share portfolio from the prices known that day, and we checked how it did against buying SPY instead. It kept level with SPY, as spreading out should. The old rule, best chance of profit first, trailed SPY over a year.</p>
+  <div class="scroll"><table class="vs"><thead><tr><th>Held</th><th>This rule</th><th>SPY</th><th>Beat SPY</th><th>Best odds first</th><th>Beat SPY</th></tr></thead>
+  <tbody>${BUILDER_TEST.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <ul class="bul">
+    <li>"Beat SPY" is the share of starting months in which the portfolio ended ahead.</li>
+    <li>Ten shares still stray from the index: over a year, this rule ended within 5 points of SPY in 61% of months, and 21 points behind it at worst. Twenty shares stray less. SPY itself holds the whole market in one purchase.</li>
+    <li>Today's S&amp;P 500 members did better than the companies that dropped out along the way, which flatters both rules a little against SPY.</li>
+    <li>Ranking by how closely a share moves with its sector, rather than how far it strays, looked better on paper (+27% a year) but took twice the risk and leaned on shares that went up enough to still be in the index today, so it isn't used. <a href="${TEST_URL}" target="_blank" rel="noopener">The full test</a>.</li>
+  </ul>`;
 
 /* the whole portfolio's odds, the same way as everywhere else */
 function renderInvMix(b) {
@@ -1577,6 +1626,9 @@ function renderInvMix(b) {
   const curve = invCurve.data.map((c) => Object.assign({ v: c.horizon }, c));
   const trading = tradingOn();
   const m = pf.mc, k = b.spent;
+  const spy = trading ? null : spyNow();
+  // returns are on the money you put in: with leverage that is the margin, not the shares bought
+  const stake = trading ? k / S.lev : k;
   const H = HOR[S.hor][0];
   const separate = Math.floor(pf.days / H);
   const thin = $('invThin');
@@ -1629,18 +1681,19 @@ function renderInvMix(b) {
     </ul>`;
   det.innerHTML = `
     <div class="d-top"><h3>Your portfolio</h3><span class="d-px">${n} share${n > 1 ? 's' : ''} · ${fm(k)}</span></div>
-    <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
-      <div class="v-t"><b>chance the portfolio makes money</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}.${m.pBeat !== null ? ` Beat the same money in index funds in ${prob(m.pBeat)}.` : ''}</div></div>
+    <div class="verdict"><div class="v-n ${m.median < 0 ? 'neg' : ''}">${sp(m.median)}</div>
+      <div class="v-t"><b>typical result for the portfolio</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}: ${trading ? `${fm(stake)} of margin` : fm(k)} ends near ${fm(stake * (1 + m.median))}.${spy ? ` SPY on its own: ${sp(spy.mc.median)} typical, ${sp(spy.mc.p5, 0)} in a bad case.` : ''}</div></div>
     <div class="kpis">
-      ${kpi(sp(m.median), `typical · ${fm(k * (1 + m.median))}`, m.median < 0 ? 'neg' : '')}
-      ${kpi(sp(m.p5, 0), `bad case, 1 in 20 · ${fm(k * (1 + m.p5))}`, m.p5 < 0 ? 'neg' : '')}
+      ${kpi(sp(m.p5, 0), `bad case, 1 in 20 · ${fm(stake * (1 + m.p5))}`, m.p5 < 0 ? 'neg' : '')}
+      ${kpi(prob(m.pProfit), `chance of profit${spy ? ` · SPY ${prob(spy.mc.pProfit)}` : ''}`)}
       ${trading ? kpi(prob(m.pCall), `margin call · ${prob(a.pCall)} alone`, m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), `20%+ down · ${prob(a.pDown20)} alone`, m.pDown20 >= 0.1 ? 'risk' : '')}
     </div>
     <p class="insight">${insight}</p>
-    <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${fm(k)} across ${m.n.toLocaleString('en-US')} simulated paths</p>
+    <h4>Spread of outcomes</h4><p class="h4-sub">Return on ${fm(stake)}${trading ? ' of margin' : ''} across ${m.n.toLocaleString('en-US')} simulated paths</p>
     <div class="chart" id="invHist"></div>
     <div class="whys">
-    ${why('pf-vs', 'Together versus one share alone', vsTable, { note: `chance of profit ${prob(a.pProfit)} → ${prob(m.pProfit)}` })}
+    ${why('pf-test', 'Tested against SPY', builderTestHTML(), { note: '10 shares: +16.4% vs +16.8% a year' })}
+    ${why('pf-vs', 'Together versus one share alone', vsTable, { note: `bad case ${sp(a.p5, 0)} → ${sp(m.p5, 0)}` })}
     ${why('pf-why', 'Why these odds', whyTxt, { note: pf.bt ? `past win ${prob(pf.bt.pProfit)}` : '' })}
     ${why('pf-hor', 'Holding longer', `<p class="h4-sub">The whole portfolio${trading ? ' at ' + levTxt(S.lev) : ''}; dots mark ${HOR[S.hor][1]}</p>${keyRow(pfSeries(m, trading))}<div class="chart" id="invHorC"></div>`, { note: `${prob(curve[0].pProfit)} → ${prob(curve[curve.length - 1].pProfit)}` })}
     ${pairs.length ? why('pf-corr', 'How closely they move together', `<p class="h4-sub">Correlation of weekly returns: 1 = move as one, 0 = unrelated, below 0 = tend to move opposite</p>
@@ -1816,7 +1869,10 @@ function analysePositions() {
     if (x.move > 0 && !(base.trailing > 0)) x.simTrail = E.simulatePosition(rets, Object.assign({}, base, { trailing: x.dist }), H, opts('pos|' + key));
     const last = x.sh.close[x.sh.close.length - 1];
     x.priceGap = x.current / last - 1;
-    x.signal = E.positionSignal({ direction: x.dir, open: x.open, current: x.current, pBetterThanNow: x.sim.pBetterThanNow, pProfit: x.sim.pProfit });
+    // change from today's value over the hold, in money and as a share of today's value
+    const openValue = x.units * x.open * x.fx;
+    x.typ = openValue * (x.sim.median - x.sim.pnlNow);
+    x.bad = openValue * (x.sim.p5 - x.sim.pnlNow);
   });
   // shares bought outright: no margin, no close-out and no overnight funding
   const cash = valid.every((x) => x.mr >= 1);
@@ -1847,30 +1903,6 @@ function analysePositions() {
   return { rows, valid, equity, H, acct, half, stops, riskiest, exposure, margin, pnl, closeMove, cash, fixedCount: fixed.length, accountNote };
 }
 
-/* buy / hold / sell, from the odds over the hold period and the price you bought at */
-const SIG_TXT = { buy: ['Buy more', 'Add to it'], hold: ['Hold', 'Hold'], sell: ['Sell', 'Close'] };
-const sigLabel = (x) => SIG_TXT[x.signal.action][x.dir < 0 ? 1 : 0];
-function sigReason(x, h, short) {
-  const g = x.signal, cur = x.sh ? x.sh.currency : '';
-  const at = fmtPx(x.open, cur), now = fmtPx(x.current, cur);
-  const vs = x.dir < 0 ? (g.move >= 0 ? `${sp(g.move)} in your favour since you sold at ${at}` : `${sp(-g.move).replace('+', '')} against you since you sold at ${at}`)
-    : (g.move >= 0 ? `up ${sp(g.move).replace('+', '')} on your buy at ${at}` : `down ${sp(-g.move).replace('+', '')} on your buy at ${at}`);
-  const higher = x.dir < 0 ? 'lower' : 'higher', lower = x.dir < 0 ? 'higher' : 'lower';
-  if (g.action === 'sell') {
-    const keep = g.move >= 0 ? `${x.dir < 0 ? 'Closing' : 'Selling'} now keeps the gain (${amt(x.pnl, true)}).` : `${x.dir < 0 ? 'Closing' : 'Selling'} now takes the loss (${amt(x.pnl, true)}); it gets back to your price in ${prob(g.pAboveOpen)} of paths.`;
-    return short ? `Ends ${lower} than today in ${prob(1 - g.pUp)} of paths over ${h}. ${keep}`
-      : `<p>It is ${vs}. Over the next ${h} it ends ${lower} than today's ${now} in <b>${prob(1 - g.pUp)}</b> of simulated paths, more than half.</p><p>${keep}</p>`;
-  }
-  if (g.action === 'buy') {
-    return short ? `${vs[0].toUpperCase() + vs.slice(1)}, and ends ${higher} than today in ${prob(g.pUp)} of paths over ${h}.`
-      : `<p>It is ${vs}, and over the next ${h} it ends ${higher} than today's ${now} in <b>${prob(g.pUp)}</b> of simulated paths.</p><p>${x.dir < 0 ? 'Adding to the short' : 'Buying more'} at ${now} brings your average price ${x.dir < 0 ? 'up' : 'down'}. The signal shows when the odds are ${prob(g.buyFrom)} or better and the price is at least ${Math.round(g.buyDip * 100)}% ${x.dir < 0 ? 'above' : 'under'} what you paid.</p>`;
-  }
-  const why = g.pUp >= g.buyFrom
-    ? `${x.dir < 0 ? 'Add to it' : 'Buy more'} shows at ${fmtPx(g.buyBelow, cur)} or ${x.dir < 0 ? 'higher' : 'lower'} (${Math.round(g.buyDip * 100)}% ${x.dir < 0 ? 'above' : 'under'} your price) while the odds stay ${prob(g.buyFrom)} or better.`
-    : `Better than even, but under the ${prob(g.buyFrom)} that ${x.dir < 0 ? 'adding to it' : 'buying more'} needs.`;
-  return short ? `Ends ${higher} than today in ${prob(g.pUp)} of paths over ${h}. ${why}`
-    : `<p>It is ${vs}. Over the next ${h} it ends ${higher} than today's ${now} in <b>${prob(g.pUp)}</b> of simulated paths.</p><p>${why} ${x.dir < 0 ? 'Close' : 'Sell'} shows if that falls below half.</p>`;
-}
 function renderPosResults() {
   syncFollow();
   const R = analysePositions();
@@ -1886,7 +1918,7 @@ function renderPosResults() {
   R.rows.forEach((x) => {
     const el = $('psSig-' + x.i);
     if (!el) return;
-    el.innerHTML = x.signal ? `<span class="sig ${x.signal.action}">${sigLabel(x)}</span><span>${sigReason(x, h, true)}</span>` : '';
+    el.innerHTML = x.sim ? `<span>Next ${esc(h)}, from today: typical <b class="${x.typ < 0 ? 'neg' : ''}">${amt(x.typ, true)}</b>, bad case (1 in 20) <b class="${x.bad < 0 ? 'neg' : ''}">${amt(x.bad, true)}</b>.</span>` : '';
   });
   if (R.error) { det.innerHTML = `<div class="empty">${esc(R.error)}</div>`; return; }
   const A = R.acct;
@@ -1907,10 +1939,7 @@ function renderPosResults() {
     if (!x.sim) return;
     if (Math.abs(x.priceGap) > 0.15) add('high', k + '-px', `${sym}: check the current price`, `${sp(x.priceGap, 0)} vs data`, `<p>It is ${sp(x.priceGap, 0)} away from the last close in the data (${fmtPx(x.sh.close[x.sh.close.length - 1], x.sh.currency)} on ${x.sh.dates[x.sh.dates.length - 1]}). Either the price moved a lot since then, or the screenshot was misread.</p>`, true);
     if (x.sim.ignoredStopLoss || x.sim.ignoredTakeProfit) add('high', k + '-past', `${sym}: an order is already past the price`, 'check level', '<p>Its Close at Loss or Close at Profit is on the wrong side of the current price, so it was left out of the odds. Check the level on its card.</p>', true);
-    if (x.signal) {
-      // the signal covers up or down; a Trailing Stop is the extra idea for a gain
-      if (x.move > 0.005 && x.simTrail) add('mid', k + '-trail', `${sym}: lock in some of the gain?`, `trail ${(x.dist * 100).toFixed(1)}%`, `<p>Up ${sp(x.move)}. A <b>Trailing Stop at ${(x.dist * 100).toFixed(1)}%</b> (about two weeks' typical move) would end it in profit ${prob(x.simTrail.pProfit)} of the time over the next ${h}, against ${prob(x.sim.pProfit)} with the orders you have. Without one, it gives the whole gain back in ${prob(1 - x.sim.pProfit)}.</p>`);
-    } else if (x.move > 0) {
+    if (x.move > 0) {
       let b = `<p>Up ${sp(x.move)}. Over the next ${h} it ends below your open price in <b>${prob(1 - x.sim.pProfit)}</b> of simulated paths, giving back the whole gain, and ends better than today in ${prob(x.sim.pBetterThanNow)}.</p>`;
       if (x.simTrail) b += `<p>A <b>Trailing Stop at ${(x.dist * 100).toFixed(1)}%</b> (about two weeks' typical move) would end it in profit ${prob(x.simTrail.pProfit)} of the time, against ${prob(x.sim.pProfit)} with the orders you have.</p>`;
       add('mid', k + '-gain', `${sym}: protect the gain?`, `${prob(1 - x.sim.pProfit)} gives it back`, b);
@@ -1920,22 +1949,39 @@ function renderPosResults() {
     if (x.stopAt && x.mr < 1) add(x.value > R.equity ? 'high' : '', k + '-stop', `${sym}: no Close at Loss`, `stop at ${esc(fmtPx(x.stopAt, x.sh.currency))}`, `<p>A Close at Loss at <b>${esc(fmtPx(x.stopAt, x.sh.currency))}</b>, ${(x.dist * 100).toFixed(1)}% away (about two weeks' typical move for this share), would fire in ${prob(x.simStop.exits.loss)} of simulated paths and cap this position's loss near ${amt(-x.value * x.dist)}.</p>`, x.value > R.equity);
     if (posNum(x.it.tp) > 0 && posNum(x.it.sl) > 0 && !x.sim.ignoredTakeProfit && !x.sim.ignoredStopLoss) add('', k + '-first', `${sym}: which order fires first`, `profit ${prob(x.sim.exits.profit)}`, `<p>Close at Profit fires first in ${prob(x.sim.exits.profit)} of simulated paths, Close at Loss in ${prob(x.sim.exits.loss)}, and neither in ${prob(x.sim.exits.time + x.sim.exits.trail)}.</p>`);
   });
+  // how concentrated the holdings are: one share, or one sector
+  if (R.valid.length >= 2) {
+    const big = R.valid.reduce((a, x) => (x.value > a.value ? x : a));
+    const share = big.value / R.exposure;
+    if (share >= 0.3) {
+      add('mid', 'rec-big', `${esc(big.it.sym || big.it.name || 'One position')} is ${Math.round(share * 100)}% of your holdings`, 'one share',
+        `<p>A position this size sets most of your result.${big.sim ? ` Its bad case alone over the next ${h} is ${amt(big.bad, true)}.` : ''} The same money spread over more shares narrows the bad case: see Build a portfolio.</p>`);
+    }
+    if (UNI) {
+      const bySec = new Map();
+      R.valid.forEach((x) => { const u = x.it.sym ? uniEntry(x.it.sym) : null; if (u) bySec.set(u.sector, (bySec.get(u.sector) || 0) + x.value); });
+      const top = [...bySec.entries()].sort((a, b) => b[1] - a[1])[0];
+      const w = top && UNI.secShare ? UNI.secShare[top[0]] : null;
+      if (top && top[1] / R.exposure >= 0.5 && (w === null || top[1] / R.exposure > w + 0.15)) {
+        add('mid', 'rec-sector', `${Math.round((top[1] / R.exposure) * 100)}% of your holdings are in ${esc(sectorName(top[0]).toLowerCase())}`, 'one sector',
+          `<p>Shares in one sector tend to rise and fall together, because the same news moves them.${w !== null ? ` In the S&amp;P 500, ${esc(sectorName(top[0]).toLowerCase())} is about ${Math.round(w * 100)}%.` : ''}</p>`);
+      }
+    }
+  } else if (R.valid.length === 1) {
+    add('', 'rec-one', 'Everything is in one share', 'one share', '<p>Your result is that share\'s result. The same money spread over more shares narrows the bad case: see Build a portfolio.</p>');
+  }
   const order = { high: 0, mid: 1, '': 2 };
   recs.sort((a, b) => order[a.lvl] - order[b.lvl]);
   const prow = (x) => {
     if (!x.sim) return `<tr><td>${esc(x.it.sym || x.it.name || '?')}</td><td class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</td><td colspan="4" class="dim">not simulated</td></tr>`;
     const first = x.sim.exits.profit >= x.sim.exits.loss ? (x.sim.exits.profit > 0 ? `profit ${prob(x.sim.exits.profit)}` : '–') : `loss ${prob(x.sim.exits.loss)}`;
-    return `<tr><td>${esc(x.it.sym)}</td><td class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</td><td><span class="sig sm ${x.signal.action}">${sigLabel(x)}</span></td><td>${prob(x.sim.pProfit)}</td><td>${first}</td><td class="${x.sim.p5 < 0 ? 'neg' : ''}">${sp(x.sim.p5, 0)}</td></tr>`;
+    return `<tr><td>${esc(x.it.sym)}</td><td class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</td><td class="${x.typ < 0 ? 'neg' : ''}">${amt(x.typ, true)}</td><td>${prob(x.sim.pProfit)}</td><td>${first}</td><td class="${x.sim.p5 < 0 ? 'neg' : ''}">${sp(x.sim.p5, 0)}</td></tr>`;
   };
   const tile = (t, l, cls = '') => `<div><div class="t-n ${cls}">${t}</div><div class="t-l">${l}</div></div>`;
   const lev = R.exposure / R.equity;
   const risky = A && A.pCall >= 0.05;
-  const sigOrder = { sell: 0, buy: 1, hold: 2 };
-  const sigs = R.valid.filter((x) => x.signal).sort((a, b) => sigOrder[a.signal.action] - sigOrder[b.signal.action]);
-  const nOf = (a) => sigs.filter((x) => x.signal.action === a).length;
-  const sigSum = sigs.length ? [['sell', 'to sell'], ['buy', 'to buy more of'], ['hold', 'to hold']].filter(([a]) => nOf(a)).map(([a, t]) => `${nOf(a)} ${t}`).join(', ') + '.' : '';
   const head = A && R.cash
-    ? `<div class="verdict"><div class="v-n ${A.pProfit < 0.5 ? 'neg' : ''}">${prob(A.pProfit)}</div><div class="v-t"><b>chance your holdings end higher</b>than today, over the next ${h}. ${sigSum}</div></div>`
+    ? `<div class="verdict"><div class="v-n ${A.p5 < 0 ? 'neg' : ''}">${amtC(R.equity * A.p5, true)}</div><div class="v-t"><b>bad case for your holdings, 1 in 20</b>over the next ${h}, from today's value. Typically ${amtC(R.equity * A.median, true)}.</div></div>`
     : A
     ? `<div class="verdict"><div class="v-n ${risky ? 'risk' : ''}">${prob(A.pCall)}</div><div class="v-t"><b>chance of a margin close-out</b>over the next ${h}. The account ends higher in ${prob(A.pProfit)} of simulated paths.</div></div>`
     : `<div class="verdict"><div class="v-n">${lev.toFixed(1)}×</div><div class="v-t"><b>exposure on your equity</b>No position has price data to simulate.</div></div>`;
@@ -1951,7 +1997,7 @@ function renderPosResults() {
       <li>Learning from the last ${S.lb} years of each share's daily prices.</li>
       <li>Each position is simulated forward from today's price; its Close at Profit, Close at Loss and Trailing Stop close it at their level.</li>
       <li>The account check moves every position on the same days, so they rise and fall together as they really did${R.cash ? '' : `, and applies the broker's close-out at ${S.close}% of margin to the whole account`}.</li>
-      <li>Signals: <b>Sell</b> when it ends lower than today in more than half the paths; <b>Buy more</b> when it ends higher in ${prob(0.6)} or more and the price is at least 2% under what you paid; otherwise <b>Hold</b>. Short positions read the other way.</li>
+      <li>No buy or sell signals. The rule this page used (sell when a fall was more likely than not) didn't predict falls in <a href="${TEST_URL}" target="_blank" rel="noopener">our test</a>: over a year, the shares it would have sold fell 29% of the time, against 34% for all shares. A signal comes back only once a rule passes that test.</li>
       <li>Prices are checked once a day, so swings within a day that would trigger an order or a close-out sooner are missed.</li>
       ${R.fixedCount ? `<li>${R.fixedCount} position${R.fixedCount > 1 ? 's have' : ' has'} no price data and ${R.fixedCount > 1 ? 'are' : 'is'} held at today's value.</li>` : ''}
       <li>These are odds from past prices, not a forecast or advice.</li>
@@ -1962,18 +2008,16 @@ function renderPosResults() {
     <div class="kpis">${R.cash ? `
       ${kpi(amtC(R.pnl, true), 'open profit or loss', R.pnl < 0 ? 'neg' : '')}
       ${kpi(A ? amtC(R.equity * A.median, true) : '–', `typical change over ${h}`, A && A.median < 0 ? 'neg' : '')}
-      ${kpi(A ? amtC(R.equity * A.p5, true) : '–', 'bad case, 1 in 20', A && A.p5 < 0 ? 'neg' : '')}` : `
+      ${kpi(A ? prob(A.pProfit) : '–', 'chance they end higher than today')}` : `
       ${kpi(R.closeMove === null ? 'none' : sp(-R.closeMove, 0), 'all-round move that triggers close-out', R.closeMove !== null && R.closeMove < 0.15 ? 'risk' : '')}
       ${kpi(`${Math.round((R.margin / R.equity) * 100)}%`, 'of equity used as margin', R.margin / R.equity > 0.5 ? 'risk' : '')}
       ${kpi(amt(R.pnl, true), 'open profit or loss', R.pnl < 0 ? 'neg' : '')}`}
     </div>
-    ${sigs.length ? `<h4>Buy, hold or sell</h4><p class="h4-sub">From the odds over the next ${h} and the price you bought at. Tap one for the reasoning.</p>
-    ${sigs.map((x) => why('sig-' + (x.it.sym || x.i), `${esc(x.it.sym)} <span class="sig-px">${esc(fmtPx(x.current, x.sh.currency))} · ${sp(x.signal.move)}</span>`, sigReason(x, h, false), { cls: 'rec sigrec ' + x.signal.action, note: sigLabel(x), noteCls: 'sig ' + x.signal.action })).join('')}` : ''}
     ${R.accountNote ? `<p class="small">${esc(R.accountNote)}</p>` : ''}
-    ${sigs.length && !recs.length ? '' : `<h4>${sigs.length ? 'More from the odds' : 'What the odds suggest'}</h4><p class="h4-sub">Most urgent first. Tap one to see the reasoning.</p>
-    ${recs.map((rc, i) => why(rc.key, rc.title, rc.body, { cls: 'rec ' + rc.lvl, note: rc.pill, noteCls: 'pill' + (rc.pillHot ? ' hot' : ''), open: i === 0 && rc.lvl === 'high' })).join('') || '<p class="small">Nothing stands out at these settings.</p>'}`}
+    <h4>Risk checks</h4><p class="h4-sub">Most urgent first. Tap one to see the reasoning. There are no buy or sell signals: see "How this is worked out".</p>
+    ${recs.map((rc, i) => why(rc.key, rc.title, rc.body, { cls: 'rec ' + rc.lvl, note: rc.pill, noteCls: 'pill' + (rc.pillHot ? ' hot' : ''), open: i === 0 && rc.lvl === 'high' })).join('') || '<p class="small">Nothing stands out at these settings.</p>'}
     <div class="whys" style="margin-top:12px">
-    ${why('ps-each', 'Each position', `<p class="h4-sub">With the orders you have set, over the next ${h}</p><div class="scroll"><table class="ptbl"><thead><tr><th>Share</th><th>P/L now</th><th>Signal</th><th>Ends in profit</th><th>Order hit most</th><th>Bad case, % of position</th></tr></thead><tbody>${R.valid.map(prow).join('')}</tbody></table></div>`, { note: `${R.valid.length} position${R.valid.length === 1 ? '' : 's'}` })}
+    ${why('ps-each', 'Each position', `<p class="h4-sub">With the orders you have set, over the next ${h}</p><div class="scroll"><table class="ptbl"><thead><tr><th>Share</th><th>P/L now</th><th>Typical change</th><th>Ends in profit</th><th>Order hit most</th><th>Bad case, % of position</th></tr></thead><tbody>${R.valid.map(prow).join('')}</tbody></table></div>`, { note: `${R.valid.length} position${R.valid.length === 1 ? '' : 's'}` })}
     ${why('ps-all', 'All the numbers', allNums)}
     ${why('ps-how', 'How this is worked out', howTxt)}
     </div>
@@ -2629,7 +2673,6 @@ function openShare(sym) {
    the S&P 500, its 11 sector funds and SPY, all on SPY's trading calendar. It is
    only fetched when this tab opens. The scan runs the same engine as the Shares tab
    in small slices so the page stays responsive. */
-const SC_TOPS = [[25, 'Top 25'], [50, 'Top 50'], [100, 'Top 100'], [0, 'All']];
 let UNI = null;
 let uniLoading = null;
 let uniError = '';
@@ -2658,7 +2701,12 @@ function decodeUniverse(d) {
   }
   const market = funds[String(d.market)] || funds.SPY;
   if (!market || !shares.length) throw new Error('the file has no usable prices');
-  return { updated: String(d.updated || ''), source: String(d.source || ''), cal, market, sectors, funds, shares, bySym: new Map(shares.map((s) => [s.symbol, s])), errors: Object.keys(d.errors || {}) };
+  // each sector's fund, and how big each sector is in the S&P 500 (read from how SPY moves with them)
+  const secFunds = {};
+  sectors.forEach((sec) => { if (funds[sec.fund]) secFunds[sec.i] = funds[sec.fund]; });
+  const sw = E.sectorWeights(market, secFunds);
+  return { updated: String(d.updated || ''), source: String(d.source || ''), cal, market, sectors, funds, shares, bySym: new Map(shares.map((s) => [s.symbol, s])), errors: Object.keys(d.errors || {}),
+    secFunds, secShare: sw ? sw.weights : null, secFit: sw ? sw.fit : null };
 }
 
 /* `fresh`: load it again after an update, keeping the old prices on screen until the new ones arrive */
@@ -2723,8 +2771,7 @@ function runScan() {
       setTimeout(step, 0);
       return;
     }
-    scan.list = E.rank(scan.list);
-    scan.list.forEach((r, k) => { r.rank = r.error ? null : k + 1; });
+    scan.list.sort(byName);
     scan.running = false;
     if (S.view === 'scan') renderScan();
     else if (S.view === 'invest' && useSp()) renderInvest();
@@ -2770,13 +2817,16 @@ function renderScanTop() {
   const done = UNI && !scan.running && scan.key === scanKey();
   const all = done ? scan.list.filter((r) => !r.error) : [];
   if (!all.length) { $('finding').textContent = 'Scanning every share in the S&P 500 with your settings…'; $('figs').innerHTML = ''; return; }
-  const best = all[0];
   const lead = S.trade ? `At ${modeTxt().replace('held for', 'over')}` : `Held for ${HOR[S.hor][1]}`;
-  $('finding').textContent = `${lead}, ${best.symbol} has the best odds in the S&P 500: it made money in ${prob(best.mc.pProfit)} of simulated paths and beat the index in ${prob(best.mc.pBeat)}.`;
+  const med = midOf(all.map((r) => r.mc.median)), bad = midOf(all.map((r) => r.mc.p5));
+  const spy = scan.funds[UNI.market.symbol];
+  const spyOk = spy && !spy.error;
+  $('finding').textContent = `${lead}, S&P 500 shares typically end around ${sp(med)}, with a bad case (1 in 20) around ${sp(bad, 0)}.`
+    + (spyOk ? ` SPY, which holds all of them, comes out at ${sp(spy.mc.median)} typical and ${sp(spy.mc.p5, 0)} in a bad case.` : '');
   $('figs').innerHTML = [
-    [`${all.filter((r) => r.mc.pProfit > 0.5).length} of ${all.length}`, 'more likely to make money than not'],
-    [`${all.filter((r) => r.mc.pBeat > 0.5).length} of ${all.length}`, 'more likely than not to beat the S&P 500'],
-    [prob(all.reduce((a, r) => a + r.mc.pProfit, 0) / all.length), 'average chance of profit'],
+    [sp(med), 'typical result, middle share'],
+    [sp(bad, 0), 'bad case, 1 in 20, middle share'],
+    spyOk ? [sp(spy.mc.p5, 0), 'bad case for SPY, the whole index'] : [prob(avgOf(all.map((r) => r.mc.pProfit))), 'average chance of profit'],
   ].map(([v, l]) => `<div><div class="fig-n">${esc(v)}</div><div class="fig-l">${esc(l)}</div></div>`).join('');
 }
 
@@ -2784,39 +2834,34 @@ function renderScanBoard() {
   renderScanTop();
   const all = scan.list.filter((r) => !r.error);
   const n = all.length;
-  const topN = S.sc.top || n;
   const trading = tradingOn();
-  // the finding: how many make money, and which sectors the best ones come from
-  const winners = all.filter((r) => r.mc.pProfit > 0.5).length;
-  const counts = UNI.sectors.map(() => 0);
-  all.slice(0, topN).forEach((r) => { counts[r.sector]++; });
-  const lead = counts.map((c, i) => [c, i]).filter(([c]) => c > 0).sort((a, b) => b[0] - a[0]).slice(0, 2);
-  const leadTxt = topN < n && lead.length ? ` The top ${topN} come mostly from ${lead.map(([c, i]) => `${esc(secName(i).toLowerCase())} (${c})`).join(' and ')}.` : '';
-  $('scStatus').innerHTML = `<p><b>${winners} of ${n}</b> S&amp;P 500 shares made money in most simulated paths, ${esc(modeTxt().charAt(0).toLowerCase() + modeTxt().slice(1))}.${leadTxt}</p>`;
-  $('scSub').textContent = `Every share in the S&P 500, ranked by chance of making money. ${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns after trading costs; Beat S&P 500 compares each share with buying the SPY fund instead.`;
-  seg($('scTop'), SC_TOPS, S.sc.top, (v) => { S.sc.top = +v; save(); renderScanBoard(); });
+  const spy = scan.funds[UNI.market.symbol];
+  $('scStatus').innerHTML = spy && !spy.error
+    ? `<p>Spreading out narrows the bad case: the middle S&amp;P 500 share's is <b>${sp(midOf(all.map((r) => r.mc.p5)), 0)}</b>, the whole index's (SPY) is <b>${sp(spy.mc.p5, 0)}</b>, ${esc(modeTxt().charAt(0).toLowerCase() + modeTxt().slice(1))}.</p>` : '';
+  $('scSub').textContent = `Every share in the S&P 500, A to Z, with the range of outcomes. ${modeTxt()}, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''}. Returns after trading costs; Beat S&P 500 compares each share with buying the SPY fund instead.`;
   const sel = $('scSector');
   sel.innerHTML = `<option value="-1">All sectors (${n})</option>` + UNI.sectors.map((s) => `<option value="${s.i}">${esc(s.name)} (${all.filter((r) => r.sector === s.i).length})</option>`).join('');
   sel.value = String(S.sc.sector);
 
-  // sector odds, from each sector's own fund, held the same way
-  const secRows = UNI.sectors.map((s) => ({ s, r: scan.funds[s.fund] })).filter((x) => x.r && !x.r.error).sort((a, b) => b.r.mc.pProfit - a.r.mc.pProfit);
-  const mkt = scan.funds[UNI.market.symbol];
-  const best = secRows[0];
-  const secBody = `<p class="h4-sub">Each sector's chance of making money comes from its SPDR sector fund (XLK for technology, XLE for energy…), with the same settings. The last column counts its shares in your list. Pick a sector to list its shares.</p>
-    <div class="srow head" aria-hidden="true"><span>Sector</span><span>Chance of profit</span><span></span><span class="s-c">${topN < n ? `Top ${topN}` : 'All'}</span></div>
-    ${secRows.map(({ s, r }) => `<button type="button" class="srow" data-sec="${s.i}" aria-pressed="${S.sc.sector === s.i}"><span class="s-n">${esc(s.name)}<small>${esc(s.fund)}</small></span><span class="pb"><i style="width:${(r.mc.pProfit * 100).toFixed(1)}%"></i><b style="left:50%"></b></span><span class="s-v">${prob(r.mc.pProfit)}</span><span class="s-c">${counts[s.i]}</span></button>`).join('')}
-    ${mkt && !mkt.error ? `<p class="small">The whole S&amp;P 500 (SPY): ${prob(mkt.mc.pProfit)} chance of profit, typical result ${sp(mkt.mc.median)}.</p>` : ''}`;
-  $('scSectors').innerHTML = why('sc-sec', 'Sector odds', secBody, { open: true, note: best ? `best: ${esc(best.s.name.toLowerCase())} ${prob(best.r.mc.pProfit)}` : '' });
+  // sectors: how big each is in the S&P 500, and its fund's range with the same settings
+  const W = UNI.secShare;
+  const secRows = UNI.sectors.map((s) => ({ s, r: scan.funds[s.fund], w: W ? W[s.i] || 0 : null })).filter((x) => x.r && !x.r.error)
+    .sort((a, b) => (W ? b.w - a.w : 0) || a.s.name.localeCompare(b.s.name));
+  const maxW = Math.max(0.0001, ...secRows.map((x) => x.w || 0));
+  const big = W ? secRows[0] : null;
+  const secBody = `<p class="h4-sub">${W ? 'Size is how much of the S&amp;P 500 each sector is, estimated from how SPY moved with the SPDR sector funds (XLK for technology, XLE for energy…) over the last year. ' : ''}Then each sector fund's typical result and bad case with your settings. Pick a sector to list its shares.</p>
+    <div class="secs"><div class="srow head" aria-hidden="true"><span>Sector</span><span></span><span class="s-v">${W ? 'Size' : ''}</span><span class="s-c">Typical · bad case</span></div>
+    ${secRows.map(({ s, r, w }) => `<button type="button" class="srow" data-sec="${s.i}" aria-pressed="${S.sc.sector === s.i}"><span class="s-n">${esc(s.name)}<small>${esc(s.fund)}</small></span><span class="pb">${W ? `<i style="width:${(w / maxW * 100).toFixed(1)}%"></i>` : ''}</span><span class="s-v">${W ? Math.round(w * 100) + '%' : ''}</span><span class="s-c"><span class="${r.mc.median < 0 ? 'neg' : ''}">${sp(r.mc.median)}</span> · <span class="${r.mc.p5 < 0 ? 'neg' : ''}">${sp(r.mc.p5, 0)}</span></span></button>`).join('')}</div>
+    ${spy && !spy.error ? `<p class="small">The whole S&amp;P 500 (SPY): typical result ${sp(spy.mc.median)}, bad case ${sp(spy.mc.p5, 0)}, chance of profit ${prob(spy.mc.pProfit)}.</p>` : ''}`;
+  $('scSectors').innerHTML = why('sc-sec', 'Sectors', secBody, { open: true, note: big ? `largest: ${esc(big.s.name.toLowerCase())} ${Math.round(big.w * 100)}%` : '' });
 
-  // the ranked table
+  // the table, A to Z unless you sort it
   const q = ($('scQ').value || '').trim().toLowerCase();
-  const key = SORTS[S.sc.sort] && (S.sc.sort !== 'call' || trading) ? S.sc.sort : 'p';
+  const key = SORTS[S.sc.sort] && (S.sc.sort !== 'call' || trading) ? S.sc.sort : 'sym';
   const dir = S.sc.desc ? -1 : 1;
-  let rows = all.filter((r) => (S.sc.sector < 0 || r.sector === S.sc.sector) && (!q || r.symbol.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
-  rows.sort((a, b) => { const x = SORTS[key](a), y = SORTS[key](b); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.rank - b.rank; });
-  const matched = rows.length;
-  if (S.sc.top && !q) rows = rows.slice(0, S.sc.top);
+  const rows = all.filter((r) => (S.sc.sector < 0 || r.sector === S.sc.sector) && (!q || r.symbol.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+  rows.sort((a, b) => { const x = SORTS[key](a), y = SORTS[key](b); return (x < y ? -1 : x > y ? 1 : 0) * dir || byName(a, b); });
+  const scale = rangeScale(all);
   $('scTbl').classList.toggle('trade', trading);
   document.querySelectorAll('#scTbl th').forEach((th) => {
     const b = th.querySelector('button');
@@ -2826,18 +2871,17 @@ function renderScanBoard() {
   $('scRows').innerHTML = rows.map((r) => {
     const m = r.mc;
     return `<tr data-s="${esc(r.symbol)}" aria-selected="${r.symbol === S.sc.sel}" tabindex="0">
-      <td class="rk">${r.rank}</td>
-      <td class="l c-share"><span class="rk-m">${r.rank}</span><span class="sym">${esc(r.symbol)}</span><span class="tag">${esc(secName(r.sector))}</span>${shortYrs(r) ? `<span class="tag warn" title="Only ${shortYrs(r)} years of prices">${shortYrs(r)} yrs</span>` : ''}<span class="nm">${esc(r.name)}</span></td>
-      <td class="c-bar" aria-hidden="true"><div class="bar"><i style="width:${(m.pProfit * 100).toFixed(1)}%"></i><b></b></div></td>
-      <td class="c-p">${prob(m.pProfit)}</td>
-      <td class="c-beat" data-l="Beat S&amp;P 500">${prob(m.pBeat)}</td>
-      <td class="c-med${m.median < 0 ? ' neg' : ''}" data-l="Typical">${sp(m.median)}</td>
+      <td class="l c-share"><span class="sym">${esc(r.symbol)}</span><span class="tag">${esc(secName(r.sector))}</span>${shortYrs(r) ? `<span class="tag warn" title="Only ${shortYrs(r)} years of prices">${shortYrs(r)} yrs</span>` : ''}<span class="nm">${esc(r.name)}</span></td>
+      <td class="c-bar" aria-hidden="true">${rangeBar(m, scale)}</td>
+      <td class="c-typ${m.median < 0 ? ' neg' : ''}" data-l="Typical">${sp(m.median)}</td>
       <td class="c-p5${m.p5 < 0 ? ' neg' : ''}" data-l="Bad case">${sp(m.p5, 0)}</td>
+      <td class="c-pp" data-l="Chance of profit">${prob(m.pProfit)}</td>
+      <td class="c-beat" data-l="Beat S&amp;P 500">${prob(m.pBeat)}</td>
       <td class="c-call${m.pCall >= 0.1 ? ' risk' : ''}" data-l="Margin call">${prob(m.pCall)}</td>
       <td class="c-bt" data-l="Past win">${r.bt ? prob(r.bt.pProfit) : '–'}</td></tr>`;
-  }).join('') || `<tr class="err"><td colspan="9">No S&amp;P 500 share matches "${esc(q)}".</td></tr>`;
+  }).join('') || `<tr class="err"><td colspan="8">No S&amp;P 500 share matches "${esc(q)}".</td></tr>`;
   const where = S.sc.sector >= 0 ? ` in ${secName(S.sc.sector).toLowerCase()}` : '';
-  $('scNote').textContent = `Showing ${rows.length} of ${matched} shares${where}, # is the rank among all ${n}. Prices: Yahoo Finance daily closes${/Alpaca/.test(UNI.source) ? ', with the latest days from Alpaca,' : ''} to ${UNI.cal[UNI.cal.length - 1]}, members and sectors from the open S&P 500 list on GitHub.`
+  $('scNote').textContent = `Showing ${rows.length} of ${n} shares${where}. Bars run from the bad case to the good case (1 in 20 each end), orange below zero; the tick is the typical result. Prices: Yahoo Finance daily closes${/Alpaca/.test(UNI.source) ? ', with the latest days from Alpaca,' : ''} to ${UNI.cal[UNI.cal.length - 1]}, members and sectors from the open S&P 500 list on GitHub.`
     + (UNI.errors.length ? ` Left out (under a year of prices): ${UNI.errors.join(', ')}.` : '') + ' These are frequencies from past prices, not forecasts.';
 }
 
@@ -2904,33 +2948,34 @@ function renderScanDetail() {
     const [p, q] = pairTails(a, UNI.bySym.get(x.symbol).close, keep);
     return { r: x, c: E.coMovement(p, q, H) };
   });
+  mem.sort((p, q) => (q.c.pUpIfUp || 0) - (p.c.pUpIfUp || 0) || byName(p.r, q.r));
   const shownMem = S.sc.allMembers ? mem : mem.slice(0, 12);
   const memRows = shownMem.map(({ r: x, c }) => `<button type="button" class="srow" data-pick="${esc(x.symbol)}">
       <span class="s-n">${esc(x.symbol)}<small>${esc(x.name)}</small></span>
-      <span class="pb"><i style="width:${(x.mc.pProfit * 100).toFixed(1)}%"></i><b style="left:50%"></b></span>
-      <span class="s-v">${prob(x.mc.pProfit)}</span>
-      <span class="s-c">${prob(c.pUpIfUp)}</span></button>`).join('');
-  const memBody = `<p class="h4-sub">Ranked by their own chance of making money. The last column is how often each one rose in the ${per} periods when ${sym} rose.</p>
-    <div class="mms"><div class="srow head" aria-hidden="true"><span>Share</span><span>Chance of profit</span><span></span><span class="s-c">Rose with ${sym}</span></div>${memRows}</div>
-    ${mem.length > 12 ? `<button type="button" class="ghost more" data-allmem="1" style="min-height:40px">${S.sc.allMembers ? 'Show the top 12' : `Show all ${mem.length}`}</button>` : ''}`;
+      <span class="pb"><i style="width:${((c.pUpIfUp || 0) * 100).toFixed(1)}%"></i><b style="left:${((c.pUp || 0) * 100).toFixed(1)}%"></b></span>
+      <span class="s-v">${prob(c.pUpIfUp)}</span>
+      <span class="s-c ${x.mc.p5 < 0 ? 'neg' : ''}">${sp(x.mc.p5, 0)}</span></button>`).join('');
+  const memBody = `<p class="h4-sub">The ones that rose most often in the ${per} periods when ${sym} rose come first. The last column is each one's own bad case, 1 in 20.</p>
+    <div class="mms"><div class="srow head" aria-hidden="true"><span>Share</span><span>Rose with ${sym}</span><span></span><span class="s-c">Bad case</span></div>${memRows}</div>
+    ${mem.length > 12 ? `<button type="button" class="ghost more" data-allmem="1" style="min-height:40px">${S.sc.allMembers ? 'Show the first 12' : `Show all ${mem.length}`}</button>` : ''}`;
 
   const real = r.bt ? ` and in ${prob(r.bt.pProfit)} of real ${per} periods since ${since}` : '';
   const why1 = `<p>${trading ? `At ${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} for ${HOR[S.hor][1]}, ${sym} made money in <b>${prob(m.pProfit)}</b> of ${m.n.toLocaleString('en-US')} simulated paths${real}. It beat simply buying the S&amp;P 500 fund in ${prob(m.pBeat)}.</p>
     <ul class="bul">
       <li>The same engine as the Shares tab, learning from the last ${S.lb} year${S.lb > 1 ? 's' : ''} of daily closes, adjusted for dividends and splits.</li>
-      <li>Sector membership is the official GICS sector from the S&amp;P 500 list; sector odds come from the matching SPDR sector fund.</li>
+      <li>Sector membership is the official GICS sector from the S&amp;P 500 list; sector figures come from the matching SPDR sector fund.</li>
       <li>Prices are rounded to 0.01% a day to keep the file small, which moves results by well under a percentage point.</li>
       <li>These are frequencies from past prices, not a forecast.</li>
     </ul>`;
   el.innerHTML = `
     <div class="d-top"><h3>${sym}</h3><span class="d-px">USD ${esc(r.last.toLocaleString('en-US', { maximumFractionDigits: 2 }))}</span>
-      <p class="d-name">${esc(r.name)} · ${esc(secName(r.sector))}${r.industry ? ', ' + esc(r.industry) : ''} · rank ${r.rank} of ${ok.length}</p></div>
-    <div class="verdict"><div class="v-n ${m.pProfit < 0.5 ? 'neg' : ''}">${prob(m.pProfit)}</div>
-      <div class="v-t"><b>chance of making money</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}. Beat the S&amp;P 500 in ${prob(m.pBeat)}.</div></div>
+      <p class="d-name">${esc(r.name)} · ${esc(secName(r.sector))}${r.industry ? ', ' + esc(r.industry) : ''}</p></div>
+    <div class="verdict"><div class="v-n ${m.median < 0 ? 'neg' : ''}">${sp(m.median)}</div>
+      <div class="v-t"><b>typical result</b>${trading ? `${levTxt(S.lev)} ${S.dir > 0 ? 'long' : 'short'}, held` : 'Held'} ${HOR[S.hor][1]}. Good case, 1 in 20: ${sp(m.p95, 0)}.</div></div>
     <div class="kpis">
-      ${kpi(sp(m.median), 'typical result', m.median < 0 ? 'neg' : '')}
       ${kpi(sp(m.p5, 0), 'bad case, 1 in 20', m.p5 < 0 ? 'neg' : '')}
-      ${trading ? kpi(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : kpi(r.bt ? prob(r.bt.pProfit) : '–', `made money in real ${per} periods`)}
+      ${kpi(prob(m.pProfit), `chance of profit · ${prob(avgOf(ok.map((x) => x.mc.pProfit)))} on average`)}
+      ${trading ? kpi(prob(m.pCall), 'chance of a margin call', m.pCall >= 0.1 ? 'risk' : '') : kpi(prob(m.pDown20), 'chance of ending 20%+ down', m.pDown20 >= 0.1 ? 'risk' : '')}
     </div>
     ${shortYrs(r) ? `<div class="alertbox">Only <b>${shortYrs(r)} years</b> of prices: ${sym} listed recently, so these odds lean on one short stretch of its history.</div>` : ''}
     <div class="actions"><button type="button" class="addbtn" data-scopen="${sym}">Full analysis and charts</button></div>
@@ -2939,6 +2984,7 @@ function renderScanDetail() {
     ${fsec ? why('sc-mem', `Shares in ${esc(fsec.name.toLowerCase())}`, memBody, { open: true, note: `${members.length + (focus === s.sector ? 1 : 0)} in the S&amp;P 500` }) : ''}
     ${cxUsable() ? why('sc-co', 'Company and fundamentals', companyHTML(r.symbol, r), { note: `from ${esc(CX.provider.server)}` }) : ''}
     ${why('sc-why', 'Why these odds', why1, { note: r.bt ? `past win ${prob(r.bt.pProfit)}` : '' })}
+    ${why('sc-trust', 'How far to trust them', TRUST, { note: 'tested since 2018' })}
     </div>`;
 }
 

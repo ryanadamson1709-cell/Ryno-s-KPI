@@ -1,26 +1,35 @@
 # Share Odds
 
-Odds for everyday investors in **US shares**. For each share in a watchlist it
-answers three questions, learned from that share's own price history:
+Odds for everyday investors in **US shares**. For each share it answers three
+questions, learned from that share's own price history:
 
-1. What is the chance it makes money over the time I plan to hold it (1 week to 5 years)?
-2. What is the chance it beats simply buying the market index instead?
-3. How do those odds change the longer I hold?
+1. What could happen over the time I plan to hold it (1 week to 5 years): the typical
+   result, a bad case and a good case?
+2. How often does a share like this make money, and beat simply buying the index?
+3. How does that change the longer I hold?
+
+**Nothing is ranked by the odds.** A walk-forward test on every S&P 500 share since
+2018 ([research/CALIBRATION.md](research/CALIBRATION.md)) found the chance of profit
+right on average but no help in telling shares apart, while the range of outcomes held
+up. So lists run A to Z, each with a bar from its bad case to its good case, and the
+portfolio builder spreads money across the market the way the S&P 500 does.
 
 Leverage and short selling are available behind a switch for people who trade,
 but they are off by default.
 
 | Column | Meaning |
 | --- | --- |
-| Chance of profit | Share of 2,000 simulated paths that ended above the amount invested, after costs |
-| Beat index | Chance it did better than buying the S&P 500 index fund (SPY) on the same days |
+| Bad case to good case | A bar from the 1-in-20 worst result to the 1-in-20 best, orange below zero, with a tick at the typical result |
 | Typical | Median return |
 | Bad case | The 1-in-20 worst result |
+| Chance of profit | Share of 2,000 simulated paths that ended above the amount invested, after costs |
+| Beat index | Chance it did better than buying the S&P 500 index fund (SPY) on the same days |
 | Margin call | Only with leverage or shorting on: chance the broker closes the trade early |
 | Past win | Same investment checked against every real holding period in the history |
 
-Click a share to see its outcome spread, a chart of how its odds change with
-holding time, and dollar figures for the amount invested. With leverage on, a
+Click a share to see its typical result, bad and good case, its outcome spread, a
+chart of how its odds change with holding time, dollar figures for the amount invested,
+and "How far to trust them" (what the accuracy test found). With leverage on, a
 second chart shows how its odds change with leverage.
 
 ## Live prices
@@ -69,21 +78,22 @@ another provider.
 ## US scan (the whole S&P 500)
 
 The **US scan** tab runs the same odds for every share in the S&P 500 (about
-500) and ranks them. Show the top 25, 50, 100 or all of them, filter by
-sector, and sort by any column. It uses your settings: hold period, years to
+500) and lists them A to Z with the same range bars. Filter by sector or name,
+and sort by any column. It uses your settings: hold period, years to
 learn from, and leverage if it's on. A full scan takes a few seconds in the
 browser.
 
-- **Sector odds**: each of the 11 sectors' own chance of making money, from
-  its SPDR sector fund (XLK technology, XLF financials, XLE energy...), and how
-  many of its shares made your list. Pick one to list only its shares.
+- **Sectors**: how big each of the 11 sectors is in the S&P 500 (estimated from how
+  SPY moved with the SPDR sector funds over the last year: XLK technology, XLF
+  financials, XLE energy...) and its fund's typical result and bad case. Pick one to
+  list only its shares.
 - **When a share rises, these sectors rise too**: open a share to see, for
   every sector fund, how often it rose in the holding periods when that share
   rose, against how often it rose in general, and its average change in those
   periods. This is moving together, not cause and effect.
 - **Shares in that sector**: the share's own sector (or any sector you pick
-  above), ranked by chance of profit, with how often each rose when the chosen
-  share did.
+  above), the ones that most often rose when the chosen share did first, with each
+  one's bad case.
 - **Full analysis** opens the share in the Shares tab, with charts and "always
   include in my portfolio". With Twelve Data connected, the scan also shows each
   share's company facts.
@@ -118,6 +128,10 @@ data as the US scan:
 It starts on a paper account. It has a kill switch (`npm run bot:kill`) and a weekly
 report of how its odds held up. Set-up and every setting: [bot/README.md](bot/README.md).
 
+The bot still picks by chance of profit and sells when the odds turn, which the
+accuracy test ([research/CALIBRATION.md](research/CALIBRATION.md)) found no edge in.
+The app's builder has moved to spreading money like the S&P 500; the bot hasn't yet.
+
 ```
 npm run bot -- scan        # the portfolio it would build, places nothing (no keys needed)
 npm run bot:loop           # run it
@@ -149,13 +163,21 @@ The **Invest** tab holds two views, switched with the buttons at its top:
 It picks from all 500 companies in the S&P 500 (scanned in the page the first
 time), plus the US shares on the Shares tab.
 
-It then picks the shares and says how many of each to buy:
+It then spreads the money across the market the way the S&P 500 does, and says how
+many of each share to buy:
 
-- **Best chance of profit first**, using only shares that made money in more than
-  half the simulated paths over your hold period.
-- **Spread out**: at most 2 from one sector (more in bigger portfolios), and no
-  two shares that rose and fell together (weekly correlation of 0.75 or more
-  over two years). Index funds are left out.
+- **Sectors by size**: bigger sectors get more of the shares. Sizes are estimated
+  from how SPY moved with the 11 SPDR sector funds over the last year (technology
+  about a third at the end of 2026).
+- **The company closest to its sector**: in each sector, the share whose weekly
+  moves over the last two years stayed closest to its sector fund's goes first, so
+  a few shares stand in for the whole sector. No two shares that rose and fell
+  together (weekly correlation of 0.75 or more over two years). Index funds are
+  left out.
+- **The odds play no part.** In the accuracy test, the old rule (best chance of
+  profit first) trailed SPY by 3.8 points a year; this one kept level with it
+  (+16.4% against +16.8% a year with 10 shares). The "Tested against SPY" box shows
+  the figures.
 - **Split the money** equally, or **more in steadier shares** (by 1 / volatility).
 - **Whole shares only**: one share costing more than its slice of the money is
   passed over; each holding is rounded down, and what is left buys extra shares
@@ -165,46 +187,46 @@ It then picks the shares and says how many of each to buy:
   currency at the day's exchange rate (downloaded with the prices).
 
 Each row shows the number of shares to buy, the price, the cost in your money and
-the share's own odds. Tap **+** to put that share into **My positions** at that
+the share's own bad case. Tap **+** to put that share into **My positions** at that
 price and number of shares (it turns into a ✓ that opens My positions), or
 **Add all to My positions** for the whole list. Tap **×** to take a share out and
-let the next best take its place (tap it under "You took out" to put it back). On the Shares tab, **+ Always
-include in my portfolio** keeps a share in whatever its odds. "How the shares were
+let the next in its sector take its place (tap it under "You took out" to put it back). On the Shares tab, **+ Always
+include in my portfolio** keeps a share in, taking one of its sector's places. "How the shares were
 chosen" lists the rules and every share passed over, with the reason.
 
-The panel beside it shows the **whole portfolio's odds** for the hold period:
-chance of profit, chance of beating the same money in index funds, typical and
-bad-case results, together versus alone, holding longer, and how closely the
-holdings move together. Every holding is replayed on the same days, so they rise
+The panel beside it shows the **whole portfolio** for the hold period next to SPY:
+typical and bad-case results, chance of profit, the accuracy test's results for this
+way of building ("Tested against SPY"), together versus alone, holding longer, and
+how closely the holdings move together. Every holding is replayed on the same days, so they rise
 and fall together as they really did. Money is split once at the start and not
 rebalanced, and exchange-rate moves after you buy are not modelled. With
 leverage on (under Adjust), the money is treated as margin and the odds include
 the leverage. Link straight to it with `index.html#invest`.
 
-## My positions: buy, hold or sell
+## My positions: risk checks
 
-The **My positions** view (under Invest) checks the shares you hold and gives
-each one a signal, from its odds over your "Hold for" period and the price you
-bought at:
+The **My positions** view (under Invest) checks the shares you hold. Each card shows
+what could happen from today over your "Hold for" period: the typical change and the
+bad case (1 in 20), in your money. The panel leads with the bad case for all your
+holdings together, then lists **risk checks**, most urgent first:
 
-| Signal | When |
-| --- | --- |
-| **Sell** | It ends lower than today in more than half the simulated paths |
-| **Buy more** | It ends higher than today in 60% or more, and the price is at least 2% under what you paid |
-| **Hold** | Anything in between |
+- one share making up 30% or more of your holdings, or one sector making up half or
+  more (and well over its size in the S&P 500);
+- a gain you could protect with a Trailing Stop, or a position down on your price and
+  how often it got back;
+- with leverage: no Close at Loss, which order fires first, and the chance of a margin
+  close-out, with what would lower it.
 
-Short positions read the other way round (**Close** and **Add to it**). Each
-signal shows on the position's card and in a "Buy, hold or sell" list, with the
-reasoning: how far it is from your price, the odds, the price at which Buy more
-would show, and what selling now keeps or loses. These are odds from past
-prices, not advice.
+**There are no buy, hold or sell signals.** The rule this view used (sell when a fall
+was more likely than not, buy more on a dip with 60% odds) didn't predict what happened
+next in the accuracy test: over a year, the shares it would have sold fell 29% of the
+time, against 34% for all shares. A signal comes back only once a rule passes that test.
 
 Shares added with **+** from the builder **follow the latest price**: each time
-the prices update, the card's current price and exchange rate update with them,
-and so does its signal. Type a price on a card to fix it instead. Shares bought
-outright (Leverage: None) have no margin, close-out or overnight funding, so the
-headline is the chance your holdings end higher than today; with leverage set, it
-is the chance of a margin close-out.
+the prices update, the card's current price and exchange rate update with them.
+Type a price on a card to fix it instead. Shares bought outright (Leverage: None)
+have no margin, close-out or overnight funding; with leverage set, the headline is
+the chance of a margin close-out.
 
 Positions can also come from screenshots or be typed in:
 
@@ -220,8 +242,8 @@ Positions can also come from screenshots or be typed in:
 2. **Check the numbers** on each card. Exchange rates are worked out from the
    P/L the broker shows; positions with no price data are kept in the account
    at today's value.
-3. **See the odds** over the "Hold for" period: each position's signal, the
-   chance it ends in profit and which order fires first, and for leveraged
+3. **See the odds** over the "Hold for" period: each position's typical change and
+   bad case from today, the chance it ends in profit and which order fires first, and for leveraged
    positions the account's chance of a margin close-out (every position moving
    on the same days, close-out at 50% of margin), how big an all-round move
    triggers it, and suggestions with their probabilities: a Close at Loss where
@@ -251,14 +273,15 @@ leverage on: financing rate and close-out level) are under "Amount, costs and
 rules" on the page.
 
 **This is a statistics tool, not advice.** The odds describe what happened in
-the past; a share that rose for years ranks well because it rose. The page warns
+the past. Tested against what really happened, the range of outcomes held up but the
+chance of profit didn't tell winners from losers ([research/CALIBRATION.md](research/CALIBRATION.md)). The page warns
 when a holding period is long compared with the history behind it (10 years of
 prices hold only two separate 5-year periods). Currency and tax are not modelled.
 
 ## Layout
 
-Each result opens with its headline: the chance of profit (or, for a
-leveraged account, of a margin close-out) and three key numbers. The reasoning, full
+Each result opens with its headline: the typical result (for your positions, the bad
+case; for a leveraged account, the chance of a margin close-out) and three key numbers. The reasoning, full
 tables and extra charts sit in sections you can expand ("Why these odds",
 "Holding longer", "All the numbers" and so on), and stay open while you change
 settings. "Hold for" is always at the top; everything else is behind
@@ -277,7 +300,7 @@ npm run app            # then open http://localhost:8000
 With your Alpaca keys in `bot/.env` (the same keys as the trading bot, see
 [bot/README.md](bot/README.md); paper-account keys work), the **Update** button in
 the top bar downloads the latest prices and re-runs everything: the Shares tab, the
-US scan, the portfolio builder and the signals in My positions. The keys stay with
+US scan, the portfolio builder and My positions. The keys stay with
 `server.js` on your computer; the page never sees them. What one press does:
 
 - **Every share the page knows** (the watchlist, the S&P 500 and anything you hold)
@@ -345,8 +368,10 @@ figures with `npm run study`.
 true: every S&P 500 share at every month-end since Dec 2018, with the odds worked
 out from earlier prices only and checked against what happened. In short, the odds
 are right on average and the risk figures hold up, but the odds don't tell one share
-from another, so don't rank or pick by them. Run it again after any change to the
-model with `npm run calibrate`.
+from another, so the app doesn't rank or pick by them. It also tests the portfolio
+builder against SPY: the old rule (best odds first) trailed it, the new one (spread
+like the S&P 500) kept level. Run it again after any change to the model with
+`npm run calibrate`.
 
 ## Files
 

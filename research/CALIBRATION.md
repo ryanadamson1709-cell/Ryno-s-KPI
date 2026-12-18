@@ -4,8 +4,9 @@ A walk-forward test of Share Odds' odds on the S&P 500 file (500 shares, daily p
 from 16 Dec 2016 to 14 Dec 2026). Run it again with:
 
 ```
-npm run calibrate                         # all three hold periods, about 4 minutes
-node research/calibration.js --hold 1y    # one hold period: 1m, 3m or 1y
+npm run calibrate                            # all three hold periods, about 4 minutes
+node research/calibration.js --hold 1y       # one hold period: 1m, 3m or 1y
+node research/calibration.js --variants none # only the builders, about 30 seconds
 ```
 
 It writes every figure to `research/calibration.json`.
@@ -30,6 +31,11 @@ The risk figures hold up; the ranking does not.**
 - **The builder trailed the index over a year.** Its 10-share portfolio gained 13.0% on
   average against 16.8% for SPY, and beat SPY in 38% of starting months. Over 1 and
   3 months it was level with SPY.
+- **A builder that spreads money like the S&P 500 kept level with it.** Bigger sectors
+  get more of the holdings, each filled by the company that moves most like its sector.
+  With 10 shares it gained 16.4% a year against 16.8% for SPY, ahead in 51% of months,
+  and strayed from SPY about half as much as the old builder. The app now uses it (see
+  [the builder](#the-builder-best-odds-first-or-spread-like-the-sp-500)).
 - **"Sell" didn't predict falls.** Over a year, shares given under 50% fell 29% of the
   time, against 34% for all shares.
 - **The risk figures hold up.** Half the real results landed below the "typical"
@@ -67,8 +73,9 @@ Then it asks four questions:
   guess and below 0 is worse.
 - **Ranking:** did the shares with the best odds do better than those with the worst?
   Also the rank correlation between odds and what happened (0 = none).
-- **The builder:** the app's own 10-share portfolio, equal amounts, at most 2 per
-  sector and no twins, against buying SPY.
+- **The builder:** the app's own 10-share portfolio, equal amounts, against buying SPY.
+  Two rules: the old one (best odds first, at most 2 per sector, no twins) and the one
+  the app uses now (spread like the S&P 500, below).
 
 It also tests two changes to the model:
 
@@ -132,22 +139,107 @@ flat, and slightly downhill. Over a month and 3 months the pattern is the same.
 | 3 months | 50% | 6.6% | 5.7% |
 | 1 year | 53% | 8.3% | 5.9% |
 
-## What this means for Share Odds
+## The builder: best odds first, or spread like the S&P 500?
 
-1. **Read "chance of profit" as a description of the past, not a forecast that sets
-   shares apart.** Show it next to the rate for all shares ("most S&P 500 shares made
-   money in about two years out of three"), so a high number isn't read as an edge.
-2. **Don't rank or pick by it.** Judge the builder against SPY, show SPY beside its
-   result, and consider defaulting it to spreading money and risk across sectors
-   instead of chasing the highest odds.
-3. **Rethink Buy more and Sell.** Thresholds on the odds didn't predict what happened
-   next. Signals built on risk (how big a position is, how far a stop sits, how much of
-   the account is in one share) stand on firmer ground.
-4. **Lean on what works: risk.** The spread of outcomes and the bad case are close to
-   right. At 1 year the bad case should be wider, for example by weighting recent
-   volatility or making sure crash periods are drawn often enough.
-5. **Re-run this test after every change to the model.** Keep a change only if the
-   skill rises above 0 and the ranking and the builder don't get worse.
+The builder used to take the shares with the best chance of profit first. Since that
+trailed SPY, it now spreads the money the way the S&P 500 does
+(`buildPortfolio(…, { pick: 'spread' })` in `engine.js`):
+
+1. **Sector sizes, read from prices.** SPY is the sum of its sectors, so its daily return
+   is the 11 SPDR sector funds' returns mixed in proportion to their size. A
+   least-squares fit over the last year, with weights of 0 or more that add up to 1
+   (`sectorWeights()`), recovers that mix. It explained 97% to 99.9% of SPY's daily moves
+   at every test date, and tracks how the market changed: technology came out at 23% at
+   the end of 2018 and 34% at the end of 2026.
+2. **Seats by size.** Holdings go out one at a time to the sector with the highest
+   size ÷ (2 × holdings so far + 1), so bigger sectors get more of them.
+3. **The share that stays closest to its sector.** Within a sector, the company whose
+   weekly returns over the last two years strayed least from its sector fund's goes
+   first (the smallest spread of the gap between them). It skips a share that moved with
+   one already picked (correlation 0.75 or more) or costs more than its slice of the
+   money. Over the test it mostly chose large, familiar companies: Microsoft in 93 of
+   95 months, then Johnson & Johnson, JPMorgan, Apple, Accenture, PepsiCo.
+
+Each month-end, both rules built a portfolio from the prices known that day, equal
+amounts in each share, and were held against buying SPY with the same money:
+
+### Held 1 month (95 starting months)
+
+| Rule | Average return | SPY | Ahead of SPY | Within 5 points of SPY | Spread of the gap | Worst gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spread, 5 shares | +1.4% | +1.2% | 55% | 97% | 2.2 pts | −6.1% |
+| Spread, 10 shares | +1.2% | +1.2% | 49% | 99% | 1.8 pts | −3.9% |
+| Spread, 20 shares | +1.1% | +1.2% | 45% | 99% | 1.7 pts | −5.9% |
+| Best odds first, 10 shares (old) | +1.1% | +1.2% | 51% | 91% | 3.0 pts | −7.8% |
+| Spread, most correlated first, 10 shares (not used) | +1.8% | +1.2% | 59% | 94% | 2.5 pts | −6.8% |
+| Every share, equal amounts | +1.5% | +1.2% | 61% | 98% | 1.9 pts | −5.2% |
+
+### Held 3 months (93 starting months)
+
+| Rule | Average return | SPY | Ahead of SPY | Within 5 points of SPY | Spread of the gap | Worst gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spread, 5 shares | +4.5% | +4.0% | 57% | 85% | 4.1 pts | −15.7% |
+| Spread, 10 shares | +4.0% | +4.0% | 46% | 86% | 3.6 pts | −13.7% |
+| Spread, 20 shares | +3.8% | +4.0% | 46% | 90% | 3.0 pts | −9.5% |
+| Best odds first, 10 shares (old) | +4.1% | +4.0% | 58% | 68% | 5.2 pts | −12.2% |
+| Spread, most correlated first, 10 shares (not used) | +6.3% | +4.0% | 71% | 72% | 4.4 pts | −7.0% |
+| Every share, equal amounts | +4.4% | +4.0% | 53% | 90% | 2.9 pts | −6.9% |
+
+### Held 1 year (84 starting months)
+
+| Rule | Average return | SPY | Ahead of SPY | Within 5 points of SPY | Spread of the gap | Worst gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spread, 5 shares | +18.6% | +16.8% | 60% | 55% | 7.7 pts | −19.8% |
+| Spread, 10 shares | +16.4% | +16.8% | 51% | 61% | 6.2 pts | −20.8% |
+| Spread, 20 shares | +15.2% | +16.8% | 40% | 65% | 5.5 pts | −17.2% |
+| Best odds first, 10 shares (old) | +13.0% | +16.8% | 38% | 27% | 11.7 pts | −37.5% |
+| Spread, most correlated first, 10 shares (not used) | +27.0% | +16.8% | 83% | 29% | 13.7 pts | −20.4% |
+| Every share, equal amounts | +19.2% | +16.8% | 68% | 68% | 5.5 pts | −6.0% |
+
+What it shows:
+
+- **Spreading kept level with SPY at every hold.** With 10 shares: +1.2% against +1.2%
+  over a month, +4.0% against +4.0% over 3 months, +16.4% against +16.8% over a year.
+  The old rule trailed by 3.8 points a year.
+- **It strays from SPY about half as much.** Over a year, the gap to SPY had a spread
+  of 6.2 points against 11.7 for the old rule, and was at worst 21 points behind
+  against 38. More shares stray less: 7.7 points with 5 shares, 5.5 with 20.
+- **Ten shares are still not the index.** Over a year the spread portfolio ended within
+  5 points of SPY in only 61% of months. Buying SPY holds the whole market at once.
+- **Survivor bias flatters every rule against SPY.** Putting equal amounts in every
+  share in the file beat SPY by 2.4 points a year, mostly because the file holds only
+  today's members, which did well enough to stay in. So "level with SPY" here may mean
+  a little behind it in real life. Compare the rules with each other more than with SPY.
+- **Ranking by correlation instead looked better and wasn't used.** Taking the most
+  correlated share in each sector first gained 27.0% a year and beat SPY in 83% of
+  months, but strayed twice as far (13.7 points) and leaned on volatile shares. Volatile
+  shares that crashed dropped out of the index and are missing from the file, so this
+  is the result survivor bias would flatter most.
+
+## What changed in the app
+
+1. **Nothing is ranked by chance of profit.** The Shares and US scan lists are A to Z,
+   with a bar from the bad case to the good case and the typical result marked. The
+   headline is the typical result and the bad case; chance of profit sits next to the
+   average for all the shares listed, and each share has a "How far to trust them" box
+   with this test's findings.
+2. **The builder spreads money like the S&P 500**, shows the portfolio next to SPY with
+   the results above, and shows each holding's own bad case instead of its odds.
+3. **My positions has no buy, hold or sell signals.** Thresholds on the odds didn't
+   predict what happened next (above). It shows each position's typical and bad case
+   from today, and risk checks instead: one share or one sector making up too much of
+   the account, no Close at Loss, the margin close-out. A signal comes back only once a
+   rule passes this test.
+
+Still to do:
+
+- **Widen the 1-year bad case.** Real results fell below it 8.3% of the time against
+  the 5% it promises, for example by weighting recent volatility or making sure crash
+  periods are drawn often enough.
+- **Re-run this test after every change to the model.** Keep a change only if the
+  skill rises above 0 and the ranking and the builder don't get worse.
+- **The trading bot (`bot/`) still picks by odds** (`minChancePct`) and sells when the
+  odds turn (`exitIfChanceBelowPct`): both are rules this test found no edge in.
 
 ## Limits
 

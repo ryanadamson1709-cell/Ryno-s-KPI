@@ -905,6 +905,77 @@
     return (lo + hi) / 2;
   }
 
+  /* The closest point to v whose entries are all 0 or more and add up to 1. */
+  function projectToSimplex(v) {
+    const s = v.slice().sort(function (a, b) { return b - a; });
+    let sum = 0, theta = 0;
+    for (let i = 0; i < s.length; i++) {
+      sum += s[i];
+      const t = (sum - 1) / (i + 1);
+      if (s[i] - t > 0) theta = t;
+    }
+    return v.map(function (x) { return Math.max(0, x - theta); });
+  }
+
+  /*
+   * How big each sector is in the market, read from prices alone. A market fund like SPY is the sum
+   * of its sectors, so its daily return is the sector funds' returns mixed in proportion to their
+   * size. This finds that mix: weights of 0 or more that add to 1, fitted by least squares over the
+   * last `days` trading days that all the funds share.
+   * market: { dates, close }; funds: { key: { dates, close } }.
+   * Returns { weights: { key: w }, days, fit (R squared) }, or null with too little shared history.
+   */
+  function sectorWeights(market, funds, opts) {
+    const o = Object.assign({ days: 252, minDays: 60, iterations: 4000 }, opts || {});
+    const keys = Object.keys(funds || {}).filter(function (k) { return funds[k] && funds[k].close && funds[k].close.length > 1; });
+    if (!market || !keys.length) return null;
+    const al = alignMany([market].concat(keys.map(function (k) { return funds[k]; })));
+    const n = al.dates.length;
+    const take = Math.min(o.days, n - 1);
+    if (take < o.minDays) return null;
+    const m = keys.length;
+    const y = new Float64Array(take);
+    const X = keys.map(function () { return new Float64Array(take); });
+    for (let t = 0; t < take; t++) {
+      const i = n - take + t;
+      y[t] = al.closes[0][i] / al.closes[0][i - 1] - 1;
+      for (let j = 0; j < m; j++) X[j][t] = al.closes[j + 1][i] / al.closes[j + 1][i - 1] - 1;
+    }
+    const dot = function (a, b) { let s = 0; for (let t = 0; t < take; t++) s += a[t] * b[t]; return s; };
+    const G = X.map(function (a) { return X.map(function (b) { return dot(a, b); }); });
+    const g = X.map(function (a) { return dot(a, y); });
+    let L = 0;
+    for (let j = 0; j < m; j++) L += G[j][j];
+    if (!(L > 0)) return null;
+    // accelerated projected gradient on ½ wᵀGw − gᵀw over the weights that add to 1
+    let w = keys.map(function () { return 1 / m; });
+    let z = w.slice();
+    let tk = 1;
+    for (let it = 0; it < o.iterations; it++) {
+      const step = z.map(function (zj, j) {
+        let grad = -g[j];
+        for (let k = 0; k < m; k++) grad += G[j][k] * z[k];
+        return zj - grad / L;
+      });
+      const next = projectToSimplex(step);
+      const t2 = (1 + Math.sqrt(1 + 4 * tk * tk)) / 2;
+      z = next.map(function (x, j) { return x + ((tk - 1) / t2) * (x - w[j]); });
+      w = next;
+      tk = t2;
+    }
+    let ss = 0, sr = 0;
+    const my = dot(y, new Float64Array(take).fill(1)) / take;
+    for (let t = 0; t < take; t++) {
+      let fit = 0;
+      for (let j = 0; j < m; j++) fit += w[j] * X[j][t];
+      sr += (y[t] - fit) * (y[t] - fit);
+      ss += (y[t] - my) * (y[t] - my);
+    }
+    const weights = {};
+    keys.forEach(function (k, j) { weights[k] = w[j]; });
+    return { weights, days: take, fit: ss > 0 ? 1 - sr / ss : null };
+  }
+
   /* Ranks analysed shares: highest chance of profit first, then by average return. */
   function rank(results) {
     return results.slice().sort(function (a, b) {
@@ -920,9 +991,24 @@
    * cands: [{ symbol, market, sector?, price, vol, pProfit, share: { dates, close }, pinned? }]
    *   price is one share in the money's currency; vol is its yearly volatility.
    *   Pinned shares go in first, whatever their odds.
-   * opts: { funds, count, weighting: 'equal' | 'volatility', minChance (0.5), maxCorrelation (0.75),
-   *         perMarket, perSector, costPerSide }
-   * The rest go in best chance of profit first, skipping a share that:
+   * opts: { funds, count, pick: 'odds' | 'spread', weighting: 'equal' | 'volatility',
+   *         minChance (0.5), maxCorrelation (0.75), perMarket, perSector, costPerSide,
+   *         sectorWeights, sectorFunds, market, within: 'closest' | 'correlation' }
+   *
+   * pick 'spread' (what the app uses) follows the market instead of the odds, because the odds
+   * proved no help in telling shares apart (research/CALIBRATION.md):
+   *   - each sector gets holdings in line with its size: sectorWeights { sector: weight } (from
+   *     sectorWeights() below), or the number of candidates in it if none are given. Seats go out
+   *     one at a time to the sector with the highest weight / (2 x holdings so far + 1);
+   *   - within a sector, the company whose weekly returns over two years stayed closest to its
+   *     sector fund's goes first: the smallest spread of the gap between them (sectorFunds
+   *     { sector: { dates, close } }; or the market fund, `market`, for a share with no sector
+   *     fund). within: 'correlation' ranks by correlation instead, which picks swingier shares
+   *     and strays further from the market (see the test);
+   *   - skipping a share that costs more for one share than its slice ('dear') or moved with a
+   *     share already picked ('twin').
+   *
+   * pick 'odds' (the bot's default) goes best chance of profit first, skipping a share that:
    *   - made money in fewer than minChance of the paths ('odds'),
    *   - costs more for one share than its slice of the money ('dear'),
    *   - would give its market more than perMarket holdings ('market'; relaxed if slots are left),
@@ -934,7 +1020,7 @@
    * target, never more than 1.5 times it.
    */
   function buildPortfolio(cands, opts) {
-    const o = Object.assign({ funds: 0, count: 10, weighting: 'equal', minChance: 0.5, maxCorrelation: 0.75, costPerSide: 0 }, opts || {});
+    const o = Object.assign({ funds: 0, count: 10, pick: 'odds', within: 'closest', weighting: 'equal', minChance: 0.5, maxCorrelation: 0.75, costPerSide: 0 }, opts || {});
     const count = Math.max(1, Math.floor(o.count) || 1);
     const funds = Math.max(0, Number(o.funds) || 0);
     const budget = funds / (1 + Math.max(0, o.costPerSide));
@@ -968,6 +1054,16 @@
       }
       return correlation(ra, rb);
     }
+    /* how far apart two series' weekly returns run: the spread (sd) of the gap, a year's worth */
+    function gapTo(a, b) {
+      const ma = closesByDate(a), mb = closesByDate(b);
+      const days = [];
+      ma.forEach(function (_, d) { if (mb.has(d)) days.push(d); });
+      if (days.length < 60) return Infinity;
+      const g = [];
+      for (let i = 5; i < days.length; i += 5) g.push(Math.log(ma.get(days[i]) / ma.get(days[i - 5])) - Math.log(mb.get(days[i]) / mb.get(days[i - 5])));
+      return stdev(g) * Math.sqrt(52);
+    }
     const inMarket = function (m) { return picks.filter(function (p) { return p.market === m; }).length; };
     const inSector = function (s) { return picks.filter(function (p) { return p.sector === s; }).length; };
     function check(c, capMarkets) {
@@ -1000,9 +1096,84 @@
         else { picks.push(c); skipped.delete(c.symbol); }
       }
     }
+    const sectorKey = function (c) { return c.sector === undefined || c.sector === null ? '' : String(c.sector); };
+    const fits = new Map();
+    function fitOf(c) {
+      if (fits.has(c.symbol)) return fits.get(c.symbol);
+      const k = sectorKey(c);
+      const fund = o.sectorFunds && k !== '' && o.sectorFunds[k] ? { symbol: '#sector:' + k, share: o.sectorFunds[k] }
+        : o.market ? { symbol: '#market', share: o.market } : null;
+      const f = fund ? (o.within === 'correlation' ? corrWith(c, fund) : -gapTo(c, fund)) : 0;
+      fits.set(c.symbol, f);
+      return f;
+    }
+    let sectorShare = null;
+    function spread() {
+      const groups = new Map();
+      cands.forEach(function (c) {
+        if (c.pinned) return;
+        const k = sectorKey(c);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(c);
+      });
+      const wts = {};
+      groups.forEach(function (list, k) {
+        const w = o.sectorWeights ? Number(o.sectorWeights[k]) || 0 : list.length;
+        if (w > 0) wts[k] = w;
+      });
+      const sum = Object.keys(wts).reduce(function (a, k) { return a + wts[k]; }, 0);
+      sectorShare = {};
+      Object.keys(wts).forEach(function (k) { sectorShare[k] = wts[k] / sum; });
+      groups.forEach(function (list) {
+        list.sort(function (a, b) { return (fitOf(b) - fitOf(a)) || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0); });
+      });
+      const taken = {};
+      picks.forEach(function (p) { const k = sectorKey(p); taken[k] = (taken[k] || 0) + 1; });
+      const next = {};
+      const open = new Set(Object.keys(wts));
+      while (picks.length < count && open.size) {
+        let best = null, top = -1;
+        open.forEach(function (k) {
+          const v = wts[k] / (2 * (taken[k] || 0) + 1);
+          if (v > top) { top = v; best = k; }
+        });
+        const list = groups.get(best);
+        let i = next[best] || 0, chosen = null;
+        for (; i < list.length; i++) {
+          const c = list[i];
+          if (picks.some(function (p) { return p.symbol === c.symbol; })) continue;
+          let why = null;
+          if (!(c.price > 0)) why = { code: 'price' };
+          else if (c.price > slice) why = { code: 'dear', price: c.price, slice };
+          else {
+            for (const p of picks) {
+              const k = corrWith(c, p);
+              if (k >= o.maxCorrelation) { why = { code: 'twin', with: p.symbol, corr: k }; break; }
+            }
+          }
+          if (why) skipped.set(c.symbol, Object.assign({ symbol: c.symbol }, why));
+          else { chosen = c; i++; break; }
+        }
+        next[best] = i;
+        if (chosen) { picks.push(chosen); skipped.delete(chosen.symbol); taken[best] = (taken[best] || 0) + 1; }
+        else open.delete(best);
+      }
+    }
     pass(pinned, false);
-    pass(ranked, true);
-    if (picks.length < count) pass(ranked.filter(function (c) { const s = skipped.get(c.symbol); return s && s.code === 'market'; }), false);
+    if (o.pick === 'spread') spread();
+    else {
+      pass(ranked, true);
+      if (picks.length < count) pass(ranked.filter(function (c) { const s = skipped.get(c.symbol); return s && s.code === 'market'; }), false);
+    }
+    // how closely each pick follows its sector fund: correlation and the yearly spread of the gap
+    if (o.pick === 'spread') {
+      picks.forEach(function (p, i) {
+        const k = sectorKey(p);
+        const fund = o.sectorFunds && k !== '' && o.sectorFunds[k] ? { symbol: '#sector:' + k, share: o.sectorFunds[k] }
+          : o.market ? { symbol: '#market', share: o.market } : null;
+        picks[i] = Object.assign({}, p, fund ? { fundCorr: corrWith(p, fund), fundGap: gapTo(p, fund) } : {});
+      });
+    }
 
     // split the money, then whole shares
     const raw = picks.map(function (p) { return o.weighting === 'volatility' && p.vol > 0 ? 1 / p.vol : 1; });
@@ -1045,6 +1216,8 @@
       leftover: Math.max(0, funds - spent - fees),
       perMarket,
       perSector,
+      pick: o.pick,
+      sectorShare,
     };
   }
 
@@ -1111,6 +1284,8 @@
     backtestPortfolio,
     analyzePortfolio,
     buildPortfolio,
+    sectorWeights,
+    projectToSimplex,
     portfolioHorizonCurve,
     EXITS,
     closeOutMove,

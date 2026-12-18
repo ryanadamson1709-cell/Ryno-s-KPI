@@ -6,6 +6,7 @@
  *   npm run calibrate                          all three hold periods (a few minutes)
  *   node research/calibration.js --hold 1y     one hold period: 1m, 3m or 1y
  *   node research/calibration.js --paths 1000  more simulated paths per share (slower)
+ *   node research/calibration.js --variants none   only the spread builders (quick, no odds needed)
  *
  * A walk-forward test on the S&P 500 file (data/universe.json): at each month-end it works out
  * every share's odds using only the prices before that day, exactly as the app would have shown
@@ -15,7 +16,10 @@
  *   2. Skill: are the odds better than a know-nothing guess (the share of all past holding periods
  *      that made money, the same for every share)? Measured with the Brier score.
  *   3. Ranking: did the shares with the best odds do better than those with the worst?
- *   4. The builder: did its 10-share portfolio beat simply buying SPY?
+ *   4. The builder: did its 10-share portfolio beat simply buying SPY? Two rules are tested:
+ *      "odds" (best chance of profit first, the old rule and the bot's) and "spread" (what the
+ *      app uses now: each sector gets holdings in line with its size in SPY, filled with the
+ *      companies that move most like their sector fund), with 5, 10 and 20 shares.
  * It also tries two changes to the model, to see whether they would make the odds more honest:
  *   half    each share keeps its own swings, but its average growth is pulled halfway to the market's
  *   market  each share keeps its own swings and grows like the market on average
@@ -37,7 +41,9 @@ const STEP = Number(arg('step', 21));               // a test date every 21 trad
 const MIN_DAYS = Math.round(Number(arg('min-years', 2)) * 252);
 const LOOKBACK = Math.round(Number(arg('lookback', 10)) * 252);
 const COST = 0.001;
-const VARIANTS = String(arg('variants', 'asis,half,market')).split(',');
+const VARIANTS = String(arg('variants', 'asis,half,market')).split(',').filter((v) => v && v !== 'none');
+const SPREADS = [5, 10, 20];
+const WITHIN = String(arg('within', 'closest,correlation')).split(',');   // how the spread builder chooses inside a sector
 const OUT = arg('out', path.join(__dirname, 'calibration.json'));
 
 const u = U.load(arg('file'));
@@ -49,6 +55,10 @@ const mret = logs(M);                                 // mret[i] = return on cal
 const shares = u.shares.map((s) => ({ symbol: s.symbol, sector: s.sector, o: N - s.close.length, close: s.close, lr: logs(s.close) }));
 // index funds hold whatever is in the index at the time, so they have no survivor bias
 const funds = Object.values(u.funds).map((f) => ({ symbol: f.symbol, o: N - f.close.length, close: f.close, lr: logs(f.close) }));
+const fundBy = Object.fromEntries(funds.map((f) => [f.symbol, f]));
+const sd = (a) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+/* the last two years of a series up to and including day t (what was known that day) */
+const cut = (t, o, close) => { const from = Math.max(0, t - o - 504); return { dates: cal.slice(o + from, t + 1), close: close.slice(from, t - o + 1) }; };
 const mean = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : NaN; };
 const gain = (R) => R * (1 - COST) - COST - 1;       // a plain purchase, after costs both ways
 
@@ -94,6 +104,7 @@ function runHold(hold) {
   for (let t = MIN_DAYS; t + H < N; t += STEP) dates.push(t);
   const rows = Object.fromEntries(VARIANTS.map((v) => [v, []]));
   const periods = Object.fromEntries(VARIANTS.map((v) => [v, []]));
+  const spreadPeriods = [];
   const started = Date.now();
   dates.forEach((t, k) => {
     const Rm = M[t + H] / M[t];
@@ -147,13 +158,47 @@ function runHold(hold) {
         built, builtCount: b.picks.length, spy: gain(Rm),
       });
     }
+    // the spread builder doesn't use the odds, so it is tested once per date
+    const live = shares.filter((s) => t - s.o >= MIN_DAYS);
+    if (live.length >= 50) {
+      const sf = {};
+      u.sectors.forEach((sec, i) => { const f = fundBy[sec.fund]; if (f && t - f.o > 60) sf[i] = cut(t, f.o, f.close); });
+      const sw = E.sectorWeights(cut(t, 0, M), sf);
+      const cands = live.map((s) => ({ symbol: s.symbol, market: '', sector: s.sector, price: 1, share: cut(t, s.o, s.close) }));
+      const byS = new Map(live.map((s) => [s.symbol, s]));
+      const rec = { t, day: cal[t], spy: gain(Rm), all: mean(live.map((s) => gain(s.close[t + H - s.o] / s.close[t - s.o]))), weights: sw ? sw.weights : null, fit: sw ? sw.fit : null, built: {} };
+      for (const wi of WITHIN) for (const n of SPREADS) {
+        const b = E.buildPortfolio(cands, { funds: 1e7, count: n, pick: 'spread', within: wi, weighting: 'equal', costPerSide: COST, sectorWeights: sw ? sw.weights : null, sectorFunds: sf, market: cut(t, 0, M) });
+        const w = b.picks.reduce((a, p) => a + p.cost, 0);
+        rec.built[(wi === 'closest' ? '' : wi) + n] = { r: b.picks.reduce((a, p) => { const s = byS.get(p.symbol); return a + (p.cost / w) * gain(s.close[t + H - s.o] / s.close[t - s.o]); }, 0), picks: b.picks.map((p) => p.symbol) };
+      }
+      spreadPeriods.push(rec);
+    }
     if ((k + 1) % 10 === 0 || k === dates.length - 1) process.stderr.write(`  ${hold}: ${k + 1}/${dates.length} dates, ${((Date.now() - started) / 1000).toFixed(0)}s\n`);
   });
 
   const fb0 = brier(fundRows, 'base', 'profit'), fb1 = brier(fundRows, 'p', 'profit');
   const fundYears = {};
   for (const x of fundRows) { const y = cal[x.t].slice(0, 4); (fundYears[y] = fundYears[y] || []).push(x); }
+  const track = (pairs) => ({
+    periods: pairs.length,
+    built: mean(pairs.map((x) => x[0])), spy: mean(pairs.map((x) => x[1])),
+    beatSpy: mean(pairs.map((x) => (x[0] > x[1] ? 1 : 0))),
+    gapSd: sd(pairs.map((x) => x[0] - x[1])),
+    within5: mean(pairs.map((x) => (Math.abs(x[0] - x[1]) <= 0.05 ? 1 : 0))),
+    worstGap: Math.min(...pairs.map((x) => x[0] - x[1])),
+  });
+  const builders = {};
+  if (spreadPeriods.length) {
+    for (const k of Object.keys(spreadPeriods[0].built)) builders['spread' + k] = track(spreadPeriods.map((x) => [x.built[k].r, x.spy]));
+    builders.averageShare = track(spreadPeriods.map((x) => [x.all, x.spy]));
+  }
+  if (VARIANTS.includes('asis')) builders.odds10 = track(periods.asis.filter((x) => x.built !== null).map((x) => [x.built, x.spy]));
   const out = {
+    builders,
+    // picks are kept for the rule the app uses; the correlation variant keeps only its return
+    spreadPeriods: spreadPeriods.map((x) => ({ day: x.day, spy: x.spy, all: x.all, fit: x.fit, weights: x.weights,
+      built: Object.fromEntries(Object.entries(x.built).map(([k, v]) => [k, /correlation/.test(k) ? { r: v.r } : v])) })),
     funds: {
       tests: fundRows.length, said: mean(fundRows.map((x) => x.p)), happened: mean(fundRows.map((x) => (x.profit ? 1 : 0))),
       baseRate: mean(fundRows.map((x) => x.base)), brier: fb1, brierBase: fb0, skill: 1 - fb1 / fb0,
@@ -213,10 +258,16 @@ for (const h of holds) {
   console.error(`Testing ${h} holds…`);
   result.holds[h] = runHold(h);
 }
-fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
+const round = (k, v) => (typeof v === 'number' && !Number.isInteger(v) ? +v.toPrecision(5) : v);
+fs.writeFileSync(OUT, JSON.stringify(result, round, 1));
 
 for (const [h, res] of Object.entries(result.holds)) {
+  console.log(`\n## Builders, held ${h}: average return per period, against SPY\n`);
+  console.log('| Builder | Periods | Built | SPY | Beat SPY | Within 5 points of SPY | Spread of the gap (sd) | Worst gap |');
+  console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const [name, x] of Object.entries(res.builders)) console.log(`| ${name} | ${x.periods} | ${sp(x.built)} | ${sp(x.spy)} | ${pct(x.beatSpy)} | ${pct(x.within5)} | ${(x.gapSd * 100).toFixed(1)} pts | ${sp(x.worstGap)} |`);
   const a = res.asis || res[VARIANTS[0]];
+  if (!a) continue;
   console.log(`\n## Held ${h}: ${a.tests.toLocaleString('en-US')} tests on ${a.dates} dates, ${a.first} to ${a.last} (about ${a.independentPeriods} separate periods)\n`);
   console.log('| Model | Said (avg chance) | Happened | Brier skill vs base rate | Top 10% vs bottom 10% (avg return) | Rank correlation | Builder vs SPY (avg) | Builder beat SPY |');
   console.log('| --- | --- | --- | --- | --- | --- | --- | --- |');
