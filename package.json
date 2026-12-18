@@ -11,6 +11,7 @@
     "fetch": "python3 scripts/fetch_prices.py",
     "fetch:scan": "python3 scripts/fetch_universe.py",
     "study": "node research/leverage_study.js",
+    "calibrate": "node research/calibration.js",
     "bot": "node bot/run.js",
     "bot:loop": "node bot/run.js loop",
     "bot:kill": "node bot/run.js kill"

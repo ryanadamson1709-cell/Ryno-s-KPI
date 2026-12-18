@@ -341,6 +341,13 @@ this for you.
 diversify leveraged trades to limit losses, using this watchlist. Re-run the
 figures with `npm run study`.
 
+[`research/CALIBRATION.md`](research/CALIBRATION.md) tests whether the odds come
+true: every S&P 500 share at every month-end since Dec 2018, with the odds worked
+out from earlier prices only and checked against what happened. In short, the odds
+are right on average and the risk figures hold up, but the odds don't tell one share
+from another, so don't rank or pick by them. Run it again after any change to the
+model with `npm run calibrate`.
+
 ## Files
 
 - `index.html`: the app
@@ -354,4 +361,4 @@ figures with `npm run study`.
 - `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)
 - `bot/`: the Alpaca trading bot (see `bot/README.md`)
 - `test/engine.test.js`, `test/connectors.test.js`, `test/bot.test.js`, `test/update.test.js`: tests, run with `npm test`
-- `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures)
+- `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures) and the accuracy test (`CALIBRATION.md`, `calibration.js`)

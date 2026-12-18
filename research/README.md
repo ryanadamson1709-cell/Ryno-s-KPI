@@ -13,6 +13,9 @@ figures change when the price data is refreshed. Re-run with:
 node research/leverage_study.js
 ```
 
+> **Does the chance of profit come true?** See [CALIBRATION.md](CALIBRATION.md): a
+> walk-forward test on the whole S&P 500 (`npm run calibrate`).
+
 ## Summary
 
 **No extra data reliably raises the win rate by much. The data that pays off is
