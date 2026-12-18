@@ -39,6 +39,8 @@ update.
 - **Inside Claude:** the page watches a shared record in its own storage and
   updates the moment new prices are written there. Claude writes them when
   asked, or on a schedule if you set one up.
+- **On your computer (`npm run app`):** the **Update** button in the top bar gets
+  them from Alpaca. See "On your computer, with prices from Alpaca" below.
 - **In My positions (under Invest),** "Use live prices" sets each position's current
   price to the latest one.
 
@@ -265,9 +267,44 @@ settings. "Hold for" is always at the top; everything else is behind
 
 ## Use it
 
+**On your computer, with prices from Alpaca** (Node 18+ and Python 3):
+
+```
+npm run fetch:scan     # once: 10 years of S&P 500 prices (a few minutes)
+npm run app            # then open http://localhost:8000
+```
+
+With your Alpaca keys in `bot/.env` (the same keys as the trading bot, see
+[bot/README.md](bot/README.md); paper-account keys work), the **Update** button in
+the top bar downloads the latest prices and re-runs everything: the Shares tab, the
+US scan, the portfolio builder and the signals in My positions. The keys stay with
+`server.js` on your computer; the page never sees them. What one press does:
+
+- **Every share the page knows** (the watchlist, the S&P 500 and anything you hold)
+  gets each trading day since the last full download, adjusted for splits and
+  dividends like the history it extends. While the US market is open it also gets
+  today's price so far. These go in `data/live.json`.
+- **The S&P 500 file** (`data/universe.json`, also used by the trading bot) gets each
+  finished trading day added, so the scan and the builder stay current without the
+  10-year download.
+- **AUD/USD** comes from Yahoo Finance, since Alpaca has no exchange rates. If that
+  fails, the last downloaded rate stays.
+- It only reads prices: it never places or changes an order.
+
+Daily prices come from all US exchanges when your Alpaca plan allows (the free plan
+does for anything older than 15 minutes), otherwise from the IEX exchange alone;
+today's price comes from the feed in `bot/limits.json` (`dataFeed`, IEX by default).
+`npm run update` does the same from the terminal, for example on a schedule. Run
+`npm run fetch:scan` again now and then (once a month is plenty) to pick up changes to
+the S&P 500's members.
+
+The app only answers this computer (it listens on 127.0.0.1) and serves only the
+site's own files. The button doesn't appear inside Claude or on the GitHub Pages site,
+which can't reach Alpaca without the keys.
+
 **In a browser**: open `index.html`. It works straight from disk, no server needed,
-except the US scan, which loads a data file: for that, run
-`python3 -m http.server` in the folder and open http://localhost:8000.
+except the US scan, which loads a data file: for that, use `npm run app` above, or
+run `python3 -m http.server` in the folder and open http://localhost:8000.
 
 **As a website that updates itself**: in the repo's
 **Settings → Pages**, set **Source** to **GitHub Actions**. Once this code is on
@@ -312,7 +349,9 @@ figures with `npm run study`.
 - `cli.js`: terminal ranking
 - `scripts/fetch_prices.py`: price and exchange-rate downloader (Python standard library only)
 - `scripts/fetch_universe.py`: S&P 500 downloader for the US scan (writes `data/universe.json`)
+- `server.js`: runs the site on your computer (`npm run app`), with the Update button
+- `scripts/alpaca_update.js`: the Alpaca price update behind the button (`npm run update`)
 - `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)
 - `bot/`: the Alpaca trading bot (see `bot/README.md`)
-- `test/engine.test.js`, `test/connectors.test.js`, `test/bot.test.js`: tests, run with `npm test`
+- `test/engine.test.js`, `test/connectors.test.js`, `test/bot.test.js`, `test/update.test.js`: tests, run with `npm test`
 - `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures)

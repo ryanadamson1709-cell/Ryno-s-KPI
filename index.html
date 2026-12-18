@@ -51,6 +51,17 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x
 .fresh{font-size:13px;font-weight:600;border:1.5px solid color-mix(in srgb,var(--band-ink) 40%,transparent);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .fresh.old{background:var(--band-ink);color:var(--band);border-color:var(--band-ink)}
 .fresh{display:inline-flex;align-items:center;gap:6px}
+.ab-r{display:flex;align-items:center;gap:8px;flex:none}
+.upd{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--text);color:var(--band);background:var(--band-ink);border:0;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer}
+.upd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.upd:disabled{opacity:.7;cursor:progress}
+.upd:disabled svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:440px){.upd{padding:6px 10px;min-width:40px;justify-content:center}.upd #updTxt{display:none}}
+@media(prefers-reduced-motion:reduce){.upd:disabled svg{animation:none}}
+.upd-msg{font-size:14px;margin:10px 0 0;color:var(--band-ink);max-width:70ch}
+.upd-msg.warn{font-weight:600}
+.upd-msg code{font-size:13px}
 .fresh .dot{width:8px;height:8px;border-radius:50%;background:var(--band-ink);animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.fresh .dot{animation:none}}
@@ -492,8 +503,12 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 <header class="appbar">
   <div class="wrap ab-in">
     <h1 class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8"/><path d="M8 22l5-6 4 3 7-9"/><circle cx="24" cy="10" r="2.2"/></svg>Share Odds</h1>
-    <span class="fresh" id="fresh"></span>
+    <div class="ab-r">
+      <span class="fresh" id="fresh"></span>
+      <button type="button" class="upd" id="upd" hidden aria-label="Update prices from Alpaca" title="Download the latest prices from Alpaca and re-run the odds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span id="updTxt">Update</span></button>
+    </div>
   </div>
+  <div class="wrap"><p class="upd-msg" id="updMsg" role="status" hidden></p></div>
 </header>
 
 <section class="band top" aria-label="Summary">
@@ -1502,7 +1517,7 @@ function renderInvest() {
     : `${fm(I.funds)} buys ${n} share${n > 1 ? 's' : ''}`;
   const days = b.picks.map((p) => p.day).sort();
   $('invSum').textContent = `${lead}${sectorsIn > 1 ? ` across ${sectorsIn} sectors` : ''}: ${fm(b.spent)} of shares, about ${fm(b.fees)} in trading costs and ${fm(b.leftover)} left in cash. `
-    + `Prices are the latest close${days.length ? ' (' + dshort(days[days.length - 1]) + ')' : ''}${b.picks.some((p) => p.currency && (pence(p.currency) ? 'GBP' : p.currency) !== I.currency) ? ', turned into ' + I.currency + ' at the day\'s exchange rate' : ''}, so check them before you buy.`;
+    + `Prices are the latest${days.length ? ', from ' + dshort(days[days.length - 1]) : ''}${b.picks.some((p) => p.currency && (pence(p.currency) ? 'GBP' : p.currency) !== I.currency) ? ', turned into ' + I.currency + ' at the day\'s exchange rate' : ''}, so check them before you buy.`;
   const notes = [];
   if (n < I.count) {
     const dear = b.skipped.filter((x) => x.code === 'dear').length;
@@ -2420,6 +2435,11 @@ function applyLive(doc) {
     changed++;
   }
   if (!changed) return false;
+  // the Alpaca update brings today's AUD/USD too
+  if (doc.fx && doc.fx.usdPer && typeof doc.fx.usdPer === 'object') {
+    for (const [c, v] of Object.entries(doc.fx.usdPer)) if (c in FX && Number(v) > 0) FX[c] = Number(v);
+    if (DATA.fx && /^\d{4}-\d{2}-\d{2}$/.test(String(doc.fx.date || ''))) DATA.fx.date = doc.fx.date;
+  }
   LIVE = { updated: doc.updated, source: doc.source || 'Yahoo Finance' };
   if (typeof renderSources === 'function') renderSources();
   dataVer++;
@@ -2464,6 +2484,54 @@ if (!(window.claude && typeof window.claude.use === 'function') && /^https?:$/.t
   poll();
   setInterval(poll, 60000);
 }
+
+/* ---------- on your computer (npm run app): Update prices from Alpaca ----------
+   server.js downloads them with the keys in bot/.env, so the keys never reach the page. */
+const LOCAL_APP = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && /^https?:$/.test(location.protocol) && !(window.claude && typeof window.claude.use === 'function');
+let updTimer = 0;
+function updMsg(html, kind) {
+  const m = $('updMsg');
+  clearTimeout(updTimer);
+  m.hidden = !html;
+  m.innerHTML = html || '';
+  m.className = 'upd-msg ' + (kind || '');
+  if (kind === 'ok') updTimer = setTimeout(() => { m.hidden = true; }, 12000);
+}
+if (LOCAL_APP) {
+  fetch('api/status', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((st) => {
+    if (!st || st.app !== 'share-odds') return;
+    $('upd').hidden = false;
+    if (!st.alpaca) $('upd').title = 'Add your Alpaca keys to bot/.env to download prices from Alpaca';
+  }).catch(() => {});
+}
+async function updatePrices() {
+  const b = $('upd');
+  if (b.disabled) return;
+  b.disabled = true;
+  $('updTxt').textContent = 'Updating…';
+  updMsg('Getting the latest prices from Alpaca…');
+  try {
+    const r = await fetch('api/update', { method: 'POST', headers: { 'X-Share-Odds': 'update' }, cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.summary) {
+      if (j.code === 'NO_KEYS') { updMsg('No Alpaca keys yet. Put <code>APCA_API_KEY_ID</code> and <code>APCA_API_SECRET_KEY</code> in <code>bot/.env</code> (see <code>bot/.env.example</code>), then press Update again. Paper-account keys work.', 'warn'); return; }
+      throw new Error(j.error || `the app server said ${r.status}`);
+    }
+    const s = j.summary;
+    onLive(j.live);
+    if (s.universe && s.universe.added) loadUniverse(true);
+    const parts = [`Prices to ${esc(dshort(s.latestDay))}${s.sessionOpen ? ' (today so far: the market is open)' : ''}, from ${esc(s.source)}.`];
+    if (s.universe && s.universe.added) parts.push(`The S&amp;P 500 prices gained ${s.universe.added} day${s.universe.added > 1 ? 's' : ''}; the scan and the builder re-run.`);
+    if (s.missing && s.missing.length) parts.push(`No prices for ${s.missing.length} share${s.missing.length > 1 ? 's' : ''} (${esc(s.missing.slice(0, 5).join(', '))}${s.missing.length > 5 ? '…' : ''}).`);
+    updMsg('Updated. ' + parts.join(' '), 'ok');
+  } catch (e) {
+    updMsg(`Couldn't update: ${esc((e && e.message) || String(e))}`, 'warn');
+  } finally {
+    b.disabled = false;
+    $('updTxt').textContent = 'Update';
+  }
+}
+$('upd').addEventListener('click', updatePrices);
 
 /* ---------- stocks added at runtime (Claude writes them into the page's storage) ---------- */
 const EXTRA = new Set();
@@ -2593,12 +2661,13 @@ function decodeUniverse(d) {
   return { updated: String(d.updated || ''), source: String(d.source || ''), cal, market, sectors, funds, shares, bySym: new Map(shares.map((s) => [s.symbol, s])), errors: Object.keys(d.errors || {}) };
 }
 
-function loadUniverse() {
-  if (UNI || uniLoading) return;
+/* `fresh`: load it again after an update, keeping the old prices on screen until the new ones arrive */
+function loadUniverse(fresh) {
+  if ((UNI && !fresh) || uniLoading) return;
   uniError = '';
   uniGot = 0;
   uniLoading = (async () => {
-    const res = await fetch('data/universe.json');
+    const res = await fetch('data/universe.json' + (fresh ? '?t=' + Date.now() : ''), fresh ? { cache: 'no-store' } : undefined);
     if (!res.ok) throw new Error(res.status === 404 ? 'missing' : 'HTTP ' + res.status);
     let text;
     if (res.body && res.body.getReader) {
@@ -2610,6 +2679,7 @@ function loadUniverse() {
         parts.push(value);
         uniGot += value.length;
         const msg = scProgress(`Loading 10 years of prices for the S&amp;P 500… ${(uniGot / 1e6).toFixed(1)} MB`, null);
+        if (fresh) continue;
         if (S.view === 'scan') $('scStatus').innerHTML = msg;
         else if (S.view === 'invest' && useSp()) $('invStatus').innerHTML = msg;
       }
@@ -2767,7 +2837,7 @@ function renderScanBoard() {
       <td class="c-bt" data-l="Past win">${r.bt ? prob(r.bt.pProfit) : '–'}</td></tr>`;
   }).join('') || `<tr class="err"><td colspan="9">No S&amp;P 500 share matches "${esc(q)}".</td></tr>`;
   const where = S.sc.sector >= 0 ? ` in ${secName(S.sc.sector).toLowerCase()}` : '';
-  $('scNote').textContent = `Showing ${rows.length} of ${matched} shares${where}, # is the rank among all ${n}. Prices: Yahoo Finance daily closes to ${UNI.cal[UNI.cal.length - 1]}, members and sectors from the open S&P 500 list on GitHub.`
+  $('scNote').textContent = `Showing ${rows.length} of ${matched} shares${where}, # is the rank among all ${n}. Prices: Yahoo Finance daily closes${/Alpaca/.test(UNI.source) ? ', with the latest days from Alpaca,' : ''} to ${UNI.cal[UNI.cal.length - 1]}, members and sectors from the open S&P 500 list on GitHub.`
     + (UNI.errors.length ? ` Left out (under a year of prices): ${UNI.errors.join(', ')}.` : '') + ' These are frequencies from past prices, not forecasts.';
 }
 

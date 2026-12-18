@@ -4,7 +4,9 @@
   "description": "Ranks shares by their chance of making money, with adjustable leverage.",
   "private": true,
   "scripts": {
-    "test": "node --test test/engine.test.js test/connectors.test.js test/bot.test.js",
+    "test": "node --test test/engine.test.js test/connectors.test.js test/bot.test.js test/update.test.js",
+    "app": "node server.js",
+    "update": "node scripts/alpaca_update.js",
     "rank": "node cli.js",
     "fetch": "python3 scripts/fetch_prices.py",
     "fetch:scan": "python3 scripts/fetch_universe.py",

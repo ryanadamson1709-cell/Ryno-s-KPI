@@ -159,6 +159,64 @@ function createAlpaca(opts) {
       }
       return out;
     },
+    /*
+     * Daily closes, adjusted for splits and dividends, as { SYM: [[yyyy-mm-dd, close], ...] } (New York dates).
+     * `end` is a time; the consolidated (SIP) feed is tried first, since the free plan allows it
+     * for anything older than 15 minutes, then the IEX feed.
+     */
+    async dailyBars(symbols, start, end, feed) {
+      const out = {};
+      const list = Array.from(new Set(symbols));
+      let use = feed || 'sip';
+      for (let i = 0; i < list.length; i += 200) {
+        const chunk = list.slice(i, i + 200);
+        let token = null;
+        for (let page = 0; page < 1000; page++) {
+          const params = { symbols: chunk.join(','), timeframe: '1Day', start, end, adjustment: 'all', feed: use, limit: '10000', sort: 'asc' };
+          if (token) params.page_token = token;
+          let j;
+          try {
+            j = await req('GET', `${DATA}/v2/stocks/bars?${q(params)}`);
+          } catch (e) {
+            // the plan doesn't allow this feed: ask again on IEX, from the first page
+            if (use === 'sip' && !token && (e.status === 403 || e.status === 422)) { use = 'iex'; page--; continue; }
+            throw e;
+          }
+          for (const [sym, bars] of Object.entries((j && j.bars) || {})) {
+            const acc = out[sym] || (out[sym] = []);
+            for (const b of bars || []) if (num(b.c) > 0 && b.t) acc.push([etDay(b.t), num(b.c)]);
+          }
+          token = (j && j.next_page_token) || null;
+          if (!token) break;
+        }
+      }
+      for (const sym of Object.keys(out)) {
+        const byDay = new Map(out[sym]);
+        out[sym] = [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+      }
+      return { bars: out, feed: use };
+    },
+    /* Latest trade, today's bar and the previous day's bar per symbol (not adjusted: today's prices). */
+    async snapshots(symbols) {
+      const out = {};
+      const list = Array.from(new Set(symbols));
+      for (let i = 0; i < list.length; i += 100) {
+        const chunk = list.slice(i, i + 100);
+        const j = await req('GET', `${DATA}/v2/stocks/snapshots?${q({ symbols: chunk.join(','), feed: o.feed })}`);
+        const map = (j && j.snapshots) || j || {};
+        for (const sym of chunk) {
+          const s = map[sym];
+          if (!s) continue;
+          const bar = (b) => (b && num(b.c) > 0 && b.t ? { d: etDay(b.t), c: num(b.c) } : null);
+          out[sym] = {
+            trade: s.latestTrade && num(s.latestTrade.p) > 0 && s.latestTrade.t ? { p: num(s.latestTrade.p), t: s.latestTrade.t } : null,
+            day: bar(s.dailyBar),
+            prev: bar(s.prevDailyBar),
+          };
+        }
+      }
+      return out;
+    },
   };
 }
 

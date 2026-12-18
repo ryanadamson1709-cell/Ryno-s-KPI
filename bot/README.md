@@ -121,6 +121,11 @@ trades called at 70% really won about 70% of the time.
 You can try steps 4 to 6 without an account: `npm run bot -- scan` works without keys,
 and adding `--sim` to any command uses a pretend broker.
 
+The same keys work the **Update** button of the site on your computer (`npm run app`,
+see the main README). It adds each finished trading day from Alpaca to
+`data/universe.json`, so the bot's S&P 500 prices stay current too; the bot then skips
+its own download while the file is under 12 hours old.
+
 ## Run it
 
 ```
