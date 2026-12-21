@@ -222,6 +222,37 @@ was more likely than not, buy more on a dip with 60% odds) didn't predict what h
 next in the accuracy test: over a year, the shares it would have sold fell 29% of the
 time, against 34% for all shares. A signal comes back only once a rule passes that test.
 
+### What to close, and what to buy instead
+
+Under your positions, this section suggests trades that spread your shares like the
+S&P 500. Pick how many shares to spread over (5, 8, 10, 15 or 20) and it lists:
+
+- **Close or trim.** Each sector gets holdings in line with its size in the S&P 500.
+  In each sector your biggest holdings keep its places and the rest close. A share
+  you keep is trimmed to an equal slice when it's more than a quarter over.
+- **Buy instead.** Each empty place goes to the company that moved most like its
+  sector's fund, skipping shares that move with one you keep. Buying never spends
+  more than the selling frees.
+- **Bad case before and after.** Both are replayed on the same past days, each share
+  with its own swings but growing like the S&P 500 on average. A share's own past
+  growth didn't carry forward in the accuracy test.
+
+It works on buy positions in S&P 500 shares. Sell positions, shares outside the file
+and positions whose prices and P/L don't agree yet are left as they are.
+
+**It doesn't pick shares that will earn more.** In a test on past prices
+([research/REBALANCE.md](research/REBALANCE.md)), random portfolios of 3 to 6 shares
+were rebalanced to 10 this way, using only prices known at the time. Over a year:
+
+- the typical result rose from +14.2% to +17.3%;
+- the bad case halved, from −20.4% to −11.0%;
+- fewer portfolios lost money: 16% instead of 26%;
+- the average dipped from +19.4% to +18.0%, because a few concentrated portfolios
+  caught a huge winner;
+- the rebalanced portfolio ended ahead 53% of the time.
+
+Rebalanced portfolios behaved much like SPY. Tax on gains isn't included.
+
 Shares added with **+** from the builder **follow the latest price**: each time
 the prices update, the card's current price and exchange rate update with them.
 Type a price on a card to fix it instead. Shares bought outright (Leverage: None)

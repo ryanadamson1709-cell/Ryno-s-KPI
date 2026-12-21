@@ -15,6 +15,10 @@ node research/leverage_study.js
 
 > **Does the chance of profit come true?** See [CALIBRATION.md](CALIBRATION.md): a
 > walk-forward test on the whole S&P 500 (`npm run calibrate`).
+>
+> **Does closing some shares and buying others help?** See [REBALANCE.md](REBALANCE.md):
+> the test behind "What to close, and what to buy instead" in My positions
+> (`npm run test:rebalance`).
 
 ## Summary
 

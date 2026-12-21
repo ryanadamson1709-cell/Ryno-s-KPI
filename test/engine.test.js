@@ -468,3 +468,55 @@ test('the spread builder skips twins and shares dearer than their slice', () => 
   assert.equal(b.skipped.find((x) => x.symbol === 'DEAR').code, 'dear');
   assert.equal(b.skipped.find((x) => x.symbol === 'TWIN').code, 'twin');
 });
+
+test('seats go to sectors by size, and a share can be made to grow like the market', () => {
+  assert.deepEqual(E.sectorSeats({ a: 0.7, b: 0.3 }, 3), { a: 2, b: 1 });
+  assert.deepEqual(E.sectorSeats({ a: 0.7, b: 0.3, c: 0 }, 1), { a: 1, b: 0 });
+  const g = E.marketGrowth(Float64Array.from([0.03, 0.01, 0.02]), Float64Array.from([0.001, -0.001, 0.003]));
+  close(g.reduce((a, x) => a + x, 0) / 3, 0.001);
+  close(g[0] - g[1], 0.02, 1e-12);
+});
+
+test('rebalance closes the extra holdings in a crowded sector and buys into the missing one', () => {
+  const f1 = walk(41), f2 = walk(42);
+  const s = (symbol, sector, base, seed, noise, extra = {}) => Object.assign({ symbol, market: '', sector, price: 10, share: follow(base, seed, noise) }, extra);
+  const held = [
+    s('BIG1', 1, f1, 1, 0.01, { units: 500, value: 5000 }),
+    s('MID1', 1, f1, 2, 0.01, { units: 150, value: 1500 }),
+    s('SMALL1', 1, f1, 3, 0.01, { units: 100, value: 1000 }),
+    s('FUND', undefined, f1, 4, 0.001, { units: 10, value: 100 }),
+  ];
+  const cands = [s('NEAR2', 2, f2, 5, 0.002), s('FAR2', 2, f2, 6, 0.03), s('OTHER1', 1, f1, 7, 0.002)];
+  const opts = { count: 3, sectorWeights: { 1: 0.7, 2: 0.3 }, sectorFunds: { 1: f1, 2: f2 }, maxCorrelation: 0.999 };
+  const r = E.rebalance(held, cands, opts);
+  assert.equal(r.total, 7500, 'the holding with no sector is left out');
+  assert.deepEqual(r.outside, ['FUND']);
+  assert.deepEqual(r.seats, { 1: 2, 2: 1 });
+  const sell = Object.fromEntries(r.sells.map((x) => [x.symbol, x]));
+  const buy = Object.fromEntries(r.buys.map((x) => [x.symbol, x]));
+  assert.equal(sell.SMALL1.why, 'sector', 'the smallest of three in a two-seat sector closes');
+  assert.equal(sell.SMALL1.all, true);
+  assert.equal(sell.BIG1.why, 'trim');
+  assert.equal(sell.BIG1.units, 250);
+  assert.equal(buy.MID1.why, 'top');
+  assert.equal(buy.MID1.units, 100);
+  assert.equal(buy.NEAR2.why, 'new', 'the share closest to its sector fund fills the empty seat');
+  assert.equal(buy.NEAR2.units, 250);
+  assert.ok(!buy.OTHER1 && !buy.FAR2);
+  close(r.freed, 3500);
+  close(r.spent, 3500);
+  close(r.before[1], 1);
+  close(r.afterShare[1], 2 / 3);
+  close(r.afterShare[2], 1 / 3);
+});
+
+test('rebalance leaves holdings near their slice alone and never spends more than it frees', () => {
+  const f1 = walk(51), f2 = walk(52);
+  const s = (symbol, sector, base, seed, noise, extra = {}) => Object.assign({ symbol, market: '', sector, price: 10, share: follow(base, seed, noise) }, extra);
+  const held = [s('A', 1, f1, 1, 0.01, { units: 120, value: 1200 }), s('B', 1, f1, 2, 0.01, { units: 100, value: 1000 })];
+  const r = E.rebalance(held, [s('C', 2, f2, 3, 0.002)], { count: 2, sectorWeights: { 1: 0.5, 2: 0.5 }, sectorFunds: { 1: f1, 2: f2 } });
+  assert.deepEqual(r.keeps.map((x) => x.symbol), ['A'], 'A is within a quarter of its slice, so it stays as it is');
+  assert.deepEqual(r.sells.map((x) => [x.symbol, x.why]), [['B', 'sector']]);
+  assert.deepEqual(r.buys.map((x) => [x.symbol, x.units]), [['C', 100]], 'cut from 110 shares to what selling B pays for');
+  assert.ok(r.spent <= r.freed + 1e-9);
+});

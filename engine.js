@@ -1221,6 +1221,130 @@
     };
   }
 
+  /* Seats for `count` holdings across sectors in line with their weights, handed out one at a time
+     to the sector with the highest weight / (2 x seats so far + 1), as the spread builder does. */
+  function sectorSeats(weights, count) {
+    const keys = Object.keys(weights || {}).filter(function (k) { return Number(weights[k]) > 0; });
+    const seats = {};
+    keys.forEach(function (k) { seats[k] = 0; });
+    for (let n = 0; n < count && keys.length; n++) {
+      let best = null, top = -1;
+      keys.forEach(function (k) { const v = Number(weights[k]) / (2 * seats[k] + 1); if (v > top) { top = v; best = k; } });
+      seats[best]++;
+    }
+    return seats;
+  }
+
+  /* Each share's own day-to-day swings, but growing like the market on average (`bench` on the same days):
+     the test found a share's own past growth didn't carry forward, while its swings did. */
+  function marketGrowth(rets, bench) {
+    let a = 0, b = 0;
+    for (let i = 0; i < rets.length; i++) a += rets[i];
+    for (let i = 0; i < bench.length; i++) b += bench[i];
+    const shift = a / Math.max(1, rets.length) - b / Math.max(1, bench.length);
+    return Float64Array.from(rets, function (x) { return x - shift; });
+  }
+
+  /*
+   * What to close and what to buy instead, to move the shares you hold toward the spread the builder
+   * makes with the same money (count holdings, each sector in line with its size, equal amounts):
+   *   - each sector's seats go to the biggest of your holdings in it; the rest close ('sector');
+   *   - a holding you keep is trimmed or topped up to an equal slice, unless it is within
+   *     `tolerance` (a quarter) of the slice already;
+   *   - empty seats are filled as the builder fills them: the company that moves most like its
+   *     sector fund, skipping twins of what you keep and shares that cost more than a slice.
+   * held:  [{ symbol, sector, price, units, value, share: { dates, close } }]  price and value in the money's currency
+   *        (a holding with no sector, or no value, is left alone and kept out of the sums)
+   * cands: the shares it may buy, as for buildPortfolio
+   * opts:  { count, cash (more money to put in, 0), sectorWeights, sectorFunds, market, costPerSide,
+   *          maxCorrelation, tolerance }
+   * Returns { total, count, slice, seats, sells, buys, keeps, outside, target, before, after, freed, spent, fees, leftover }
+   *   sells: [{ symbol, sector, units, value, all, why: 'sector' | 'dear' | 'trim' }]
+   *   buys:  [{ symbol, sector, units, value, why: 'new' | 'top', share?, fundGap? }]
+   */
+  function rebalance(held, cands, opts) {
+    const o = Object.assign({ count: 10, cash: 0, costPerSide: 0, tolerance: 0.25, maxCorrelation: 0.75 }, opts || {});
+    const key = function (c) { return c.sector === undefined || c.sector === null ? '' : String(c.sector); };
+    const inSpread = held.filter(function (h) { return key(h) !== '' && h.value > 0 && h.price > 0 && h.units > 0; });
+    const outside = held.filter(function (h) { return inSpread.indexOf(h) < 0; }).map(function (h) { return h.symbol; });
+    const total = inSpread.reduce(function (a, h) { return a + h.value; }, 0) + Math.max(0, Number(o.cash) || 0);
+    const count = Math.max(1, Math.floor(o.count) || 1);
+    let weights = o.sectorWeights;
+    if (!weights) {
+      weights = {};
+      cands.concat(inSpread).forEach(function (c) { const k = key(c); if (k !== '') weights[k] = (weights[k] || 0) + 1; });
+    }
+    const seats = sectorSeats(weights, count);
+    // per sector, the biggest holdings keep its seats
+    const bySec = new Map();
+    inSpread.forEach(function (h) { const k = key(h); if (!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(h); });
+    const keep = [], closing = new Set();
+    bySec.forEach(function (list, k) {
+      list.sort(function (a, b) { return (b.value - a.value) || (a.symbol < b.symbol ? -1 : 1); });
+      list.forEach(function (h, i) { if (i < (seats[k] || 0)) keep.push(h); else closing.add(h.symbol); });
+    });
+    const heldSet = new Set(inSpread.map(function (h) { return h.symbol; }));
+    const pool = keep.map(function (h) { return Object.assign({ market: '' }, h, { pinned: true }); })
+      .concat(cands.filter(function (c) { return !heldSet.has(c.symbol); }));
+    const b = buildPortfolio(pool, { funds: total, count, pick: 'spread', weighting: 'equal', costPerSide: o.costPerSide,
+      sectorWeights: weights, sectorFunds: o.sectorFunds, market: o.market, maxCorrelation: o.maxCorrelation });
+    const pick = new Map(b.picks.map(function (p) { return [p.symbol, p]; }));
+    const dear = new Set(b.skipped.filter(function (s) { return s.code === 'dear'; }).map(function (s) { return s.symbol; }));
+    const slice = total / count;
+    const round = function (x) { return Math.round(x * 1e4) / 1e4; };
+    const sells = [], buys = [], keeps = [];
+    inSpread.forEach(function (h) {
+      const p = pick.get(h.symbol);
+      if (!p) { sells.push({ symbol: h.symbol, sector: key(h), units: h.units, value: h.value, all: true, why: closing.has(h.symbol) ? 'sector' : dear.has(h.symbol) ? 'dear' : 'sector' }); return; }
+      const d = round(p.qty - h.units);
+      if (!d || Math.abs(d * h.price) < o.tolerance * slice) { keeps.push({ symbol: h.symbol, sector: key(h), units: h.units, value: h.value }); return; }
+      if (d < 0) sells.push({ symbol: h.symbol, sector: key(h), units: -d, value: -d * h.price, all: false, why: 'trim' });
+      else buys.push({ symbol: h.symbol, sector: key(h), units: d, value: d * h.price, why: 'top' });
+    });
+    b.picks.forEach(function (p) {
+      if (heldSet.has(p.symbol)) return;
+      buys.push({ symbol: p.symbol, sector: key(p), units: p.qty, value: p.qty * p.price, why: 'new', fundGap: p.fundGap, share: p.share, price: p.price });
+    });
+    buys.forEach(function (x) { if (x.why === 'top') x.price = x.value / x.units; });
+    // buys never cost more than the sales free up (plus any cash): a holding kept a little over its
+    // slice leaves less for the rest, so the biggest buys give up whole shares until it fits
+    const cost = Math.max(0, o.costPerSide);
+    const freedNow = sells.reduce(function (a, x) { return a + x.value; }, 0) * (1 - cost) + Math.max(0, Number(o.cash) || 0);
+    let need = buys.reduce(function (a, x) { return a + x.value; }, 0) * (1 + cost) - freedNow;
+    while (need > 1e-9) {
+      let big = null;
+      buys.forEach(function (x) { if (x.units >= 1 && (!big || x.value > big.value)) big = x; });
+      if (!big) break;
+      big.units = round(big.units - 1);
+      big.value = big.units * big.price;
+      need -= big.price * (1 + cost);
+    }
+    for (let i = buys.length - 1; i >= 0; i--) if (!(buys[i].units > 0)) buys.splice(i, 1);
+    // what you would hold afterwards: kept holdings as they stand, trims and top-ups applied, new buys added
+    const after = [];
+    inSpread.forEach(function (h) {
+      const s = sells.find(function (x) { return x.symbol === h.symbol; });
+      const t = buys.find(function (x) { return x.symbol === h.symbol; });
+      const units = round(h.units - (s ? s.units : 0) + (t ? t.units : 0));
+      if (units > 0) after.push({ symbol: h.symbol, sector: key(h), units, value: units * h.price, share: h.share });
+    });
+    buys.forEach(function (x) { if (x.why === 'new') after.push({ symbol: x.symbol, sector: x.sector, units: x.units, value: x.value, share: x.share }); });
+    const shareBy = function (list) {
+      const sum = list.reduce(function (a, x) { return a + x.value; }, 0) || 1;
+      const out = {};
+      list.forEach(function (x) { out[x.sector] = (out[x.sector] || 0) + x.value / sum; });
+      return out;
+    };
+    const freed = sells.reduce(function (a, x) { return a + x.value; }, 0);
+    const spent = buys.reduce(function (a, x) { return a + x.value; }, 0);
+    const fees = (freed + spent) * Math.max(0, o.costPerSide);
+    return {
+      total, count, slice, seats, sells, buys, keeps, outside, target: b.picks, after,
+      before: shareBy(inSpread), afterShare: shareBy(after),
+      freed, spent, fees, leftover: total - after.reduce(function (a, x) { return a + x.value; }, 0) - fees,
+    };
+  }
+
   /*
    * Buy more, hold or sell, from what you paid and the odds from today's price.
    * pos: { direction, open, current, pBetterThanNow (ends better than today), pProfit (ends above the open price) }
@@ -1267,6 +1391,9 @@
     simulate,
     backtest,
     shareStats,
+    sectorSeats,
+    marketGrowth,
+    rebalance,
     leverageCurve,
     horizonCurve,
     alignTo,

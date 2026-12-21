@@ -457,6 +457,22 @@ details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
 .shot-view .sv-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--rule)}
 .shot-view .sv-head .ghost{min-height:40px}
 .shot-view img{display:block;width:100%;height:auto}
+.rb{border-top:1px solid var(--rule);margin-top:22px}
+.rb-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 12px}
+.rb-l{font:600 14px var(--text)}
+.rb-ctl .seg button{min-height:40px;min-width:44px}
+.rb-list{list-style:none;margin:6px 0 14px;padding:0}
+.rb-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--rule)}
+.rb-act{font:700 12.5px var(--text);border-radius:999px;padding:2px 9px;white-space:nowrap;align-self:center}
+.rb-act.out{background:color-mix(in srgb,var(--hot) 18%,var(--bg));color:var(--hot-ink)}
+.rb-act.in{background:var(--lead-soft);color:var(--ink)}
+.rb-sym{font:600 15px var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb-sym span{font-weight:400;color:var(--muted)}
+.rb-amt{font:600 15px var(--text);font-variant-numeric:tabular-nums;text-align:right}
+.rb-why{grid-column:2/-1;font-size:13.5px;color:var(--muted);line-height:1.4}
+.rb h4{font:600 15px var(--text);margin:14px 0 0}
+.rb .verdict{background:var(--panel)}
+@media(max-width:520px){.rb-list li{grid-template-columns:minmax(0,1fr) auto}.rb-act{grid-column:1/-1;justify-self:start}.rb-why{grid-column:1/-1}}
 @media(max-width:760px){
 body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
@@ -736,6 +752,12 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
       <p class="small" id="psLive" hidden><button type="button" class="ghost" id="psUseLive" style="min-height:40px">Use live prices</button> <span id="psLiveTxt"></span></p>
       <div id="psList"></div>
       <button type="button" class="addbtn" id="psAdd">+ Add a position</button>
+      <section class="rb" aria-labelledby="rbTitle">
+        <h3 class="pf-h" id="rbTitle">What to close, and what to buy instead</h3>
+        <p class="sub">Trades that spread your shares like the S&amp;P 500: each sector in line with its size, equal amounts in each share. It doesn't pick shares that will earn more, because nothing here can. It makes your result depend less on any one share or sector, which in our test raised the typical result and halved the bad case.</p>
+        <div class="rb-ctl"><span class="rb-l" id="rbCountL">Spread over</span><div class="seg alt" id="rbCount" role="group" aria-labelledby="rbCountL"></div><span class="rb-l">shares</span></div>
+        <div id="rbOut" aria-live="polite"></div>
+      </section>
       <h3 class="pf-h">History</h3>
       <p class="sub" id="psHistSub"></p>
       <div class="chart short" id="psChart" hidden></div>
@@ -1985,7 +2007,7 @@ function renderPosResults() {
     if (!el) return;
     el.innerHTML = x.sim ? `<span>Next ${esc(h)}, from today: typical <b class="${x.typ < 0 ? 'neg' : ''}">${amt(x.typ, true)}</b>, bad case (1 in 20) <b class="${x.bad < 0 ? 'neg' : ''}">${amt(x.bad, true)}</b>.</span>` : '';
   });
-  if (R.error) { det.innerHTML = `<div class="empty">${esc(R.error)}</div>`; return; }
+  if (R.error) { det.innerHTML = `<div class="empty">${esc(R.error)}</div>`; renderRebalance(R); return; }
   const A = R.acct;
   // each suggestion: level, title, headline number, reasoning, a stable key for its open state
   const recs = [];
@@ -2021,7 +2043,7 @@ function renderPosResults() {
     const share = big.value / R.exposure;
     if (share >= 0.3) {
       add('mid', 'rec-big', `${esc(big.it.sym || big.it.name || 'One position')} is ${Math.round(share * 100)}% of your holdings`, 'one share',
-        `<p>A position this size sets most of your result.${big.sim ? ` Its bad case alone over the next ${h} is ${amt(big.bad, true)}.` : ''} The same money spread over more shares narrows the bad case: see Build a portfolio.</p>`);
+        `<p>A position this size sets most of your result.${big.sim ? ` Its bad case alone over the next ${h} is ${amt(big.bad, true)}.` : ''} The same money spread over more shares narrows the bad case: see "What to close, and what to buy instead" under your positions.</p>`);
     }
     if (UNI) {
       const bySec = new Map();
@@ -2030,11 +2052,11 @@ function renderPosResults() {
       const w = top && UNI.secShare ? UNI.secShare[top[0]] : null;
       if (top && top[1] / R.exposure >= 0.5 && (w === null || top[1] / R.exposure > w + 0.15)) {
         add('mid', 'rec-sector', `${Math.round((top[1] / R.exposure) * 100)}% of your holdings are in ${esc(sectorName(top[0]).toLowerCase())}`, 'one sector',
-          `<p>Shares in one sector tend to rise and fall together, because the same news moves them.${w !== null ? ` In the S&amp;P 500, ${esc(sectorName(top[0]).toLowerCase())} is about ${Math.round(w * 100)}%.` : ''}</p>`);
+          `<p>Shares in one sector tend to rise and fall together, because the same news moves them.${w !== null ? ` In the S&amp;P 500, ${esc(sectorName(top[0]).toLowerCase())} is about ${Math.round(w * 100)}%.` : ''} "What to close, and what to buy instead", under your positions, suggests trades that bring it in line.</p>`);
       }
     }
   } else if (R.valid.length === 1) {
-    add('', 'rec-one', 'Everything is in one share', 'one share', '<p>Your result is that share\'s result. The same money spread over more shares narrows the bad case: see Build a portfolio.</p>');
+    add('', 'rec-one', 'Everything is in one share', 'one share', '<p>Your result is that share\'s result. The same money spread over more shares narrows the bad case: see "What to close, and what to buy instead" under your positions.</p>');
   }
   const order = { high: 0, mid: 1, '': 2 };
   recs.sort((a, b) => order[a.lvl] - order[b.lvl]);
@@ -2090,8 +2112,163 @@ function renderPosResults() {
     </div>
     <div class="save-row"><button type="button" class="addbtn" id="psSave" style="margin:0">Save this check</button><span class="small" id="psSaved" style="margin:0"></span></div>`;
   det._last = R;
+  renderRebalance(R);
   $('psSaved').textContent = STORE ? 'Saved privately to your account in this page.' : 'Saved in this browser.';
 }
+
+/* ---------- what to close, and what to buy instead ---------- */
+const RB_COUNTS = [5, 8, 10, 15, 20];
+const RB_URL = 'https://github.com/ryanadamson1709-cell/Ryno-s-KPI/blob/claude/optimistic-planck-85r3lo/research/REBALANCE.md';
+// research/rebalance.js: 50 random portfolios of 3 to 6 shares a month, 2018 to 2026, held as they were or rebalanced to 10
+const RB_TEST = [
+  ['1 month', '+1.8%', '+1.9%', '−9.3%', '−5.9%', '37%', '34%'],
+  ['3 months', '+4.3%', '+4.9%', '−15.4%', '−10.3%', '33%', '24%'],
+  ['1 year', '+14.2%', '+17.3%', '−20.4%', '−11.0%', '26%', '16%'],
+];
+let rbCache = { key: '', res: null };
+let rbSimCache = { key: '', res: null };
+const rbCount = (held) => (RB_COUNTS.includes(S.pos.rbCount) ? S.pos.rbCount : RB_COUNTS.find((c) => c >= Math.max(10, held)) || 20);
+function rbTestHTML() {
+  return `<p>We tried this rule on past prices before adding it. At each month-end since 2018, 50 random portfolios of 3 to 6 S&amp;P 500 shares in uneven amounts were either held as they were or rebalanced to 10 shares as this section suggests, using only prices known that day and 0.1% trading cost each way.</p>
+    <div class="scroll"><table class="ptbl"><thead><tr><th>Held for</th><th>Typical, as held</th><th>Typical, rebalanced</th><th>Bad case, as held</th><th>Bad case, rebalanced</th><th>Lost money, as held</th><th>Lost money, rebalanced</th></tr></thead><tbody>${
+      RB_TEST.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <ul class="bul">
+      <li><b>The average didn't rise.</b> Over a year it was +19.4% as held and +18.0% rebalanced: a few concentrated portfolios caught a huge winner. The rebalanced one ended ahead only 53% of the time.</li>
+      <li>Rebalanced portfolios behaved much like SPY (typical +17.5%, bad case −11.6% over a year). Buying SPY itself does about the same in one trade.</li>
+      <li>The test only knows today's S&amp;P 500 companies, not the ones that crashed and dropped out, which flatters holding a few shares. It traded 74% of the money on average and doesn't include tax.</li>
+    </ul>
+    <p><a href="${RB_URL}" target="_blank" rel="noopener">The full test</a></p>`;
+}
+function rbCandidates(cur) {
+  const k = fxRate('USD', cur);
+  if (!k || !UNI) return [];
+  return UNI.shares.map((u) => ({ symbol: u.symbol, name: u.name, market: '', sector: u.sector, price: u.close[u.close.length - 1] * k, share: u }));
+}
+/* now and after, replayed on the same days: each share's own swings, growing like the S&P 500 on average */
+function rbSim(before, after) {
+  const syms = [...new Set(before.concat(after).map((x) => x.symbol))];
+  const series = syms.map((sym) => DATA.shares[sym] || uniEntry(sym));
+  if (!after.length || series.some((x) => !x) || !UNI) return null;
+  const al = E.alignMany(series.concat([UNI.market]));
+  const keep = Math.round(S.lb * 252) + 1;
+  const closes = al.closes.map((c) => c.slice(-keep));
+  if (closes[0].length < 250) return null;
+  const mk = E.logReturns(closes[closes.length - 1]);
+  const rets = new Map(syms.map((sym, i) => [sym, E.marketGrowth(E.logReturns(closes[i]), mk)]));
+  const H = HOR[S.hor][0];
+  const run = (list) => {
+    const sum = list.reduce((a, x) => a + x.value, 0);
+    return E.simulatePortfolio(list.map((x) => rets.get(x.symbol)), list.map((x) => x.value / sum), null, null, { horizon: H, costPerSide: 0 }, { paths: S.paths, block: 10, seed: E.hashString('rebalance|' + H) });
+  };
+  return { now: run(before), after: run(after), years: closes[0].length / 252 };
+}
+function renderRebalance(R) {
+  const box = $('rbOut');
+  if (!box) return;
+  const rows = R && R.valid ? R.valid : [];
+  // long positions in S&P 500 shares take part; everything else is left as it is
+  const left = [];
+  const bySym = new Map();
+  rows.forEach((x) => {
+    const sym = x.it.sym || x.it.name || 'A position';
+    const u = x.it.sym ? uniEntry(x.it.sym) : null;
+    if (x.dir < 0) left.push([sym, 'a sell (short) position']);
+    else if (x.clash) left.push([sym, 'its prices and P/L don\'t agree yet']);
+    else if (!u) left.push([sym, x.sh ? 'not in the S&P 500 file' : 'no price data']);
+    else {
+      const h = bySym.get(x.it.sym) || { symbol: x.it.sym, sector: u.sector, units: 0, value: 0, share: u, lev: false };
+      h.units += x.units; h.value += x.value; h.lev = h.lev || x.mr < 1;
+      bySym.set(x.it.sym, h);
+    }
+  });
+  const held = [...bySym.values()].map((h) => Object.assign(h, { price: h.value / h.units }));
+  const n = rbCount(held.length);
+  $('rbCount').innerHTML = RB_COUNTS.map((c) => `<button type="button" data-rb="${c}" aria-pressed="${c === n}">${c}</button>`).join('');
+  const leftTxt = left.length ? `<p class="small">Left as they are: ${left.map(([sym, why]) => `${esc(sym)} (${esc(why)})`).join(', ')}.</p>` : '';
+  if (!UNI) {
+    if (!uniLoading && !uniError) loadUniverse();
+    box.innerHTML = `<p class="small">${uniError ? 'This needs the S&amp;P 500 file (data/universe.json), which couldn\'t be loaded here.' : 'Loading the S&amp;P 500 file this needs…'}</p>`;
+    return;
+  }
+  if (!held.length) { box.innerHTML = `<div class="empty">Add buy positions in S&amp;P 500 shares above to see what to close and what to buy instead.</div>${leftTxt}`; return; }
+  const cur = S.pos.currency || 'USD';
+  const key = JSON.stringify([held.map((h) => [h.symbol, +h.units.toFixed(4), Math.round(h.value)]), n, cur, UNI.updated, S.cost]);
+  if (rbCache.key !== key) {
+    const cands = rbCandidates(cur);
+    rbCache = { key, res: cands.length ? E.rebalance(held, cands, { count: n, sectorWeights: UNI.secShare, sectorFunds: UNI.secFunds, market: UNI.market, costPerSide: S.cost / 100 }) : null };
+  }
+  const r = rbCache.res;
+  if (!r) { box.innerHTML = `<p class="small">No exchange rate from US dollars to ${esc(cur)} in the data, so the S&amp;P 500 shares can't be priced.</p>${leftTxt}`; return; }
+  const skey = key + '|' + S.hor + '|' + S.lb + '|' + S.paths;
+  if (rbSimCache.key !== skey) rbSimCache = { key: skey, res: rbSim(held, r.after) };
+  const sim = rbSimCache.res;
+  const h = HOR[S.hor][1];
+  const name = (sym) => (DATA.shares[sym] && DATA.shares[sym].name) || (uniEntry(sym) && uniEntry(sym).name) || sym;
+  const un = (v) => v.toLocaleString('en-US', { maximumFractionDigits: Number.isInteger(v) ? 0 : 2 });
+  const pctOf = (k) => (UNI.secShare && Number.isFinite(UNI.secShare[k]) ? `${Math.round(UNI.secShare[k] * 100)}% of the S&amp;P 500` : '');
+  const secN = (k) => esc(sectorName(k));
+  const mine = (k) => held.filter((x) => String(x.sector) === String(k)).length;
+  const nothing = !r.sells.length && !r.buys.length;
+  const sellRow = (x) => {
+    const had = bySym.get(x.symbol);
+    const seats = r.seats[x.sector] || 0;
+    const why = x.why === 'trim' ? `Brings it down to an equal slice, about ${amt(r.slice)}.`
+      : x.why === 'dear' ? `One share costs more than an equal slice (${amt(r.slice)}).`
+      : seats === 0 ? `${secN(x.sector)} is ${pctOf(x.sector) || 'a small part of the market'}, too small for one of ${n} holdings.`
+      : `${secN(x.sector)} is ${pctOf(x.sector)}, which makes ${seats} of ${n} holdings. You have ${mine(x.sector)} there; your biggest ${seats === 1 ? 'one stays' : seats + ' stay'}.`;
+    return `<li><span class="rb-act out">${x.all ? `Close all ${un(had.units)}` : `Sell ${un(x.units)} of ${un(had.units)}`}</span><span class="rb-sym">${esc(x.symbol)} <span>· ${esc(name(x.symbol))}</span></span><span class="rb-amt">${amt(x.value)}</span><span class="rb-why">${why}</span></li>`;
+  };
+  const buyRow = (x) => {
+    const u = uniEntry(x.symbol);
+    const px = u ? ` About US$${esc(fmtPx(u.close[u.close.length - 1]))} a share.` : '';
+    const why = x.why === 'top' ? `Brings it up to an equal slice, about ${amt(r.slice)}.${px}`
+      : `${secN(x.sector)} is ${pctOf(x.sector)}, which makes ${r.seats[x.sector] || 1} of ${n} holdings, and ${mine(x.sector) ? `you have ${mine(x.sector)} there` : 'you have nothing in it'}. ${esc(x.symbol)} moved most like the sector's fund over the past two years.${px}`;
+    return `<li><span class="rb-act in">${x.why === 'top' ? 'Add' : 'Buy'} ${un(x.units)}</span><span class="rb-sym">${esc(x.symbol)} <span>· ${esc(name(x.symbol))}</span></span><span class="rb-amt">${amt(x.value)}</span><span class="rb-why">${why}</span></li>`;
+  };
+  const total = r.total, afterSum = r.after.reduce((a, x) => a + x.value, 0);
+  const badNow = sim ? total * sim.now.p5 : null, badAfter = sim ? afterSum * sim.after.p5 - r.fees : null;
+  const typNow = sim ? total * sim.now.median : null, typAfter = sim ? afterSum * sim.after.median - r.fees : null;
+  const head = nothing
+    ? `<div class="verdict"><div class="v-n">✓</div><div class="v-t"><b>Nothing to change at ${n} shares</b>Every share you hold is within a quarter of an equal slice, and each sector has its share of holdings.</div></div>`
+    : sim
+    ? `<div class="verdict"><div class="v-n ${badAfter < 0 ? 'neg' : ''}">${amtC(badAfter, true)}</div><div class="v-t"><b>bad case after these trades, 1 in 20</b>on the ${amtC(total)} in these shares over the next ${h}, against ${amtC(badNow, true)} as you hold them now. Typically ${amtC(typAfter, true)}, against ${amtC(typNow, true)}.</div></div>
+      <p class="small" style="margin:-4px 0 10px">Both replay each share's own swings, growing like the S&amp;P 500 on average, so they differ from the account check, which uses each share's own past growth.</p>`
+    : `<div class="verdict"><div class="v-n">${r.sells.length + r.buys.length}</div><div class="v-t"><b>trades to spread your shares like the market</b>There isn't enough shared price history to replay them together.</div></div>`;
+  const secKeys = [...new Set(Object.keys(r.before).concat(Object.keys(r.afterShare)).concat(Object.keys(UNI.secShare || {}).filter((k) => UNI.secShare[k] >= 0.01)))]
+    .sort((a, b) => ((UNI.secShare || {})[b] || 0) - ((UNI.secShare || {})[a] || 0));
+  const pc0 = (v) => (v > 0 ? Math.round(v * 100) + '%' : '–');
+  const secTable = `<div class="scroll"><table class="ptbl"><thead><tr><th>Sector</th><th>Now</th><th>After</th><th>S&amp;P 500</th></tr></thead><tbody>${
+    secKeys.map((k) => `<tr><td>${secN(k)}</td><td>${pc0(r.before[k])}</td><td>${pc0(r.afterShare[k])}</td><td>${pc0((UNI.secShare || {})[k])}</td></tr>`).join('')}</tbody></table></div>`;
+  const howTxt = `<ul class="bul">
+      <li>It works on the ${amt(total)} in your buy positions in S&amp;P 500 shares. Each sector gets holdings in line with its size in the S&amp;P 500, worked out from how SPY moves with the 11 sector funds.</li>
+      <li>In each sector your biggest holdings keep its places; the others close. A share you keep is trimmed or topped up to an equal slice (about ${amt(r.slice)}), unless it's within a quarter of that already.</li>
+      <li>An empty place goes to the company whose price moved most like its sector's fund over two years, skipping shares that move with one you keep and shares that cost more than a slice.</li>
+      <li>Buying never spends more than the selling frees up. Trading costs (${S.cost}% each way, under "Adjust") are taken off.</li>
+      <li>Now and after are replayed on the same past days, each share with its own day-to-day swings but growing like the S&amp;P 500 on average, because a share's own past growth didn't carry forward in <a href="${TEST_URL}" target="_blank" rel="noopener">our accuracy test</a>.</li>
+      <li>Closing a position in profit can mean capital gains tax, which isn't included. These are frequencies from past prices, not advice.</li>
+    </ul>`;
+  box.innerHTML = `${head}
+    ${nothing ? '' : `<div class="kpis">
+      ${kpi(amtC(r.freed), 'freed by closing and trimming')}
+      ${kpi(amtC(r.spent), 'spent on buying')}
+      ${kpi(amtC(r.fees + Math.max(0, r.leftover)), `trading costs${r.leftover > 1 ? ' and cash left' : ''}`)}
+    </div>`}
+    ${r.sells.length ? `<h4>Close or trim</h4><ul class="rb-list">${r.sells.map(sellRow).join('')}</ul>` : ''}
+    ${r.buys.length ? `<h4>Buy instead</h4><ul class="rb-list">${r.buys.map(buyRow).join('')}</ul>` : ''}
+    ${r.keeps.length ? `<p class="small">Keep as they are: ${r.keeps.map((x) => esc(x.symbol)).join(', ')}.</p>` : ''}
+    ${held.some((x) => x.lev) ? '<p class="small">With leverage, these amounts are position sizes; the margin is a fraction of them.</p>' : ''}
+    ${leftTxt}
+    <div class="whys" style="margin-top:12px">
+      ${why('rb-test', 'Tested on past data', rbTestHTML(), { note: 'typical up, bad case halved', open: false })}
+      ${why('rb-secs', 'Sectors now and after', secTable)}
+      ${why('rb-how', 'How it chooses', howTxt)}
+    </div>
+    <p class="small">After trading, add new screenshots of your positions; remove any you closed with the × on its card.</p>`;
+}
+$('rbCount').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rb]');
+  if (b) changePos({ rbCount: +b.dataset.rb });
+});
 
 /* ---------- history ---------- */
 function checkBody(R) {
@@ -2979,7 +3156,7 @@ function loadUniverse(fresh) {
   })().catch((e) => { uniError = String((e && e.message) || e); }).finally(() => {
     uniLoading = null;
     const held = UNI ? holdPositionShares() : false;
-    if (S.view === 'scan') renderScan(); else if (S.view === 'invest') renderInvest(); else if (S.view === 'positions' && held) renderPositions();
+    if (S.view === 'scan') renderScan(); else if (S.view === 'invest') renderInvest(); else if (S.view === 'positions') { if (held) renderPositions(); else schedulePos(); }
   });
 }
 
