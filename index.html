@@ -442,6 +442,21 @@ details.rec .why-b{padding:0 12px 12px;font-size:14.5px}
 .ghost{font:600 15px var(--text);background:var(--bg);border:1.5px solid var(--rule);color:var(--ink);border-radius:999px;min-height:48px;padding:0 18px;cursor:pointer}
 .primary:focus-visible,.ghost:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .reading .tray{opacity:.55}
+.thumb .t-open{all:unset;display:block;width:100%;height:100%;cursor:zoom-in}
+.thumb .t-open:focus-visible{outline:3px solid var(--lead);outline-offset:-3px}
+.thumb.done{border-color:var(--lead)}
+.thumb .x.sure{background:var(--hot);color:#111}
+.thumb figcaption .t-ok,.thumb figcaption .t-new{font-weight:600}
+.pc-note{font-size:13.5px;line-height:1.4;margin:-2px 0 10px;padding:8px 10px;border-radius:8px;background:var(--panel);color:var(--ink)}
+.pc-note.warn{background:color-mix(in srgb,var(--hot) 14%,var(--bg));border-left:4px solid var(--hot)}
+.pc-note .linkish,.pc-src .linkish{font-size:inherit}
+.pc-src{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+.pos-card.clash{border-color:var(--hot)}
+.shot-view{border:1px solid var(--rule);border-radius:14px;padding:0;background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:92vh;overflow:auto}
+.shot-view::backdrop{background:rgba(0,0,0,.6)}
+.shot-view .sv-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--rule)}
+.shot-view .sv-head .ghost{min-height:40px}
+.shot-view img{display:block;width:100%;height:auto}
 @media(max-width:760px){
 body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;background:var(--bg);border-top:1px solid var(--rule);border-bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));overflow:visible}
@@ -693,9 +708,9 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
   <div class="wrap main-grid" id="viewPos" role="tabpanel" aria-labelledby="tabInv" hidden>
     <section class="board" aria-labelledby="psTitle">
       <h2 id="psTitle">Check my positions</h2>
-      <p class="sub">Add a screenshot of your open positions (Plus500 or any broker), or type them in. Check the numbers, then see the odds for each position and for the whole account, worked out the same way as the rest of the page.</p>
+      <p class="sub">Add screenshots of your open positions (Plus500 or any broker), or type them in. Screenshots stay here and each new one adds to your positions, so your whole portfolio is checked together. Check the numbers, then see the odds for each position and for the whole account.</p>
       <div class="attach" id="psDrop" hidden>
-        <div class="att-head"><b>Add screenshots of your positions</b><span class="hint" id="psHint">Several at once is fine if your positions run over more than one screen.</span></div>
+        <div class="att-head"><b>Add screenshots of your positions</b><span class="hint" id="psHint">Add a screenshot of each screen your positions run over. They stay here, and new ones add to the positions you have.</span></div>
         <div class="att-btns">
           <label class="abtn" for="psFile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>Photos</label>
           <input type="file" id="psFile" accept="image/*" multiple class="vh" tabindex="-1">
@@ -707,7 +722,7 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
         <div class="tray" id="psTray"></div>
         <div class="att-act" id="psAct" hidden>
           <button type="button" class="primary" id="psRead">Read screenshot</button>
-          <button type="button" class="ghost" id="psClearTray">Clear</button>
+          <button type="button" class="ghost" id="psClearTray">Remove all screenshots</button>
           <button type="button" class="ghost" id="psStop" hidden>Stop</button>
         </div>
       </div>
@@ -728,6 +743,10 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     </section>
     <aside class="detail" id="psDetail" aria-live="polite"></aside>
   </div>
+  <dialog class="shot-view" id="psView" aria-labelledby="psViewT">
+    <div class="sv-head"><b id="psViewT">Screenshot</b><button type="button" class="ghost" id="psViewClose">Close</button></div>
+    <img id="psViewImg" alt="Your screenshot, full size">
+  </dialog>
 </main>
 
 <section class="band how" aria-labelledby="howT">
@@ -1394,7 +1413,7 @@ function addToPositions(picks) {
     holdShare(p.symbol);
     const px = +p.px.toPrecision(6);
     items.push({ name: p.name, sym: p.symbol, dir: S.trade && S.dir < 0 ? -1 : 1, units: p.qty, open: px, current: px, pnl: null,
-      fx: fx5(p.currency || 'USD', cur), tp: null, sl: null, tr: 0, lev: S.trade ? S.lev : 1, follow: true, bought: today });
+      fx: fx5(p.currency || 'USD', cur), tp: null, sl: null, tr: 0, lev: S.trade ? S.lev : 1, follow: true, bought: today, pxc: 1 });
     added.push(p.symbol);
   }
   const patch = { items, example: false };
@@ -1725,6 +1744,8 @@ let IMG_TYPES = [];
 let STORE = null;           // { db, uid } private storage inside Claude
 let checks = [];            // saved checks, newest first
 let readCtl = null;
+let shots = [];             // screenshots on this device: { id, file, url, at, read, found }
+let SHOT_KEEP = false;      // true once screenshots can be kept on this device between visits
 const sdev = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
 const amt = (x, signed) => !Number.isFinite(x) ? '–' : `${signed && x > 0 ? '+' : x < 0 ? '−' : ''}${esc(S.pos.currency || '')} ${Math.round(Math.abs(x)).toLocaleString('en-US')}`;
 /* short money for headline tiles: "+A$12.4k" */
@@ -1757,10 +1778,40 @@ function inferFx(it) {
   return fx > 0 && fx < 1e4 ? +fx.toPrecision(4) : null;
 }
 
+/* ---------- open, current and the broker's P/L must agree ---------- */
+// latest price of a share: the live one if there is one, else the last close
+const lastPx = (sym) => { const sh = sym && DATA.shares[sym]; return sh ? (sh.live && sh.live.p > 0 ? sh.live.p : sh.close[sh.close.length - 1]) : null; };
+// the P/L shown says up and the prices say down, or the other way round
+function pnlClash(it) {
+  const u = posNum(it.units), o = posNum(it.open), c = posNum(it.current), pnl = posNum(it.pnl);
+  if (!(u > 0 && o > 0 && c > 0) || !pnl || Math.abs(c - o) / o < 0.003) return false;
+  return (it.dir < 0 ? -1 : 1) * (c - o) * pnl < 0;
+}
+/* A misread usually puts the open price where the current price goes, and the other way round.
+   When the P/L shown disagrees with the prices, swap them, unless today's market price says the
+   current price was read right: then the card asks for a check instead. */
+function fixPrices(it) {
+  if (!pnlClash(it)) return it;
+  const o = posNum(it.open), c = posNum(it.current), last = lastPx(it.sym);
+  if (last && Math.abs(Math.log(c / last)) <= Math.abs(Math.log(o / last))) return it;
+  const out = Object.assign({}, it, { open: c, current: o, fix: 'swap' });
+  out.fx = inferFx(out) ?? out.fx;
+  return out;
+}
+// the current price, from the open price and the P/L shown, when the screenshot has no current price
+function currentFromPnl(it, fx) {
+  const u = posNum(it.units), o = posNum(it.open), pnl = posNum(it.pnl);
+  if (!(u > 0 && o > 0 && fx > 0) || pnl === null) return null;
+  const c = o + pnl / ((it.dir < 0 ? -1 : 1) * u * fx);
+  return c > 0 ? (c >= 1 ? Math.round(c * 100) / 100 : +c.toPrecision(4)) : null;
+}
+
 /* positions added from the builder follow the latest price (and exchange rate) */
 function syncFollow() {
-  let changed = false;
+  let changed = false, swapped = false;
   S.pos.items = S.pos.items.map((it) => {
+    // positions read before prices were checked against the P/L shown get that check once, when their prices are in
+    if (!it.pxc && !it.follow && !(it.sym && !DATA.shares[it.sym])) { changed = true; it = Object.assign(fixPrices(it), { pxc: 1 }); if (it.fix === 'swap') swapped = true; }
     const sh = it.follow && it.sym && DATA.shares[it.sym];
     if (!sh) return it;
     const current = +sh.close[sh.close.length - 1].toPrecision(6);
@@ -1770,6 +1821,7 @@ function syncFollow() {
     return Object.assign({}, it, { current, fx });
   });
   if (changed) save();
+  return swapped;
 }
 function renderPositions() {
   syncFollow();
@@ -1792,9 +1844,22 @@ function renderPosCards() {
     + syms.map((sym) => `<option value="${esc(sym)}" ${sym === sel ? 'selected' : ''}>${esc(sym)} · ${esc(DATA.shares[sym].name)}</option>`).join('');
   const v = (x) => (x === null || x === undefined || x === '' ? '' : esc(x));
   $('psList').innerHTML = P.items.map((it, i) => {
-    const shCur = it.sym && DATA.shares[it.sym] ? DATA.shares[it.sym].currency : '';
-    return `<div class="pos-card" data-i="${i}">
+    const sh = it.sym && DATA.shares[it.sym] ? DATA.shares[it.sym] : null;
+    const shCur = sh ? sh.currency : '';
+    const clash = pnlClash(it);
+    const bad = (f) => (clash && (f === 'open' || f === 'current' || f === 'pnl') ? ' class="bad-field"' : '');
+    const buy = it.dir < 0 ? 'a Sell' : 'a Buy';
+    // which of the screenshots on this device it was read from, so it can be checked against them
+    const from = (it.shots || []).map((id) => shots.findIndex((s) => s.id === id)).filter((k) => k >= 0).sort((a, b) => a - b);
+    let note = '';
+    if (clash) note = `<p class="pc-note warn">These don't agree: the P/L shown is <b>${amt(it.pnl, true)}</b>, but ${buy} opened at ${esc(fmtPx(it.open))} and now at ${esc(fmtPx(it.current))} is ${it.pnl > 0 ? 'a loss' : 'a profit'}. Check the prices, the direction and the P/L against your screen. <button type="button" class="linkish" data-swap="${i}">Swap open and current</button></p>`;
+    else if (it.fix === 'swap') note = `<p class="pc-note">The open and current prices were the wrong way round for the P/L shown (${amt(it.pnl, true)}), so they've been swapped. <button type="button" class="linkish" data-swap="${i}">Undo</button></p>`;
+    else if (it.fix === 'pnl') note = '<p class="pc-note">The current price wasn\'t on your screenshot, so it\'s worked out from the open price and the P/L shown.</p>';
+    else if (it.fix === 'data' && sh) note = `<p class="pc-note">The current price wasn't on your screenshot, so it's the latest price in the data (${esc(fmtPx(sh.close[sh.close.length - 1]))} on ${esc(sh.dates[sh.dates.length - 1])}).</p>`;
+    if (from.length) note += `<p class="pc-src">From screenshot ${from.map((k) => `<button type="button" class="linkish" data-view-shot="${esc(shots[k].id)}" aria-label="View screenshot ${k + 1}">${k + 1}</button>`).join(' and ')}</p>`;
+    return `<div class="pos-card${clash ? ' clash' : ''}" data-i="${i}">
       <div class="pc-head"><input class="pc-name" data-f="name" value="${v(it.name)}" aria-label="Instrument as shown by the broker"><button type="button" class="x" data-rm-pos="${i}" aria-label="Remove this position">×</button></div>
+      ${note}
       <div class="pc-sig" id="psSig-${i}"></div>
       <div class="pc-grid">
         <label>Price data<select data-f="sym">${options(it.sym)}</select></label>
@@ -1802,10 +1867,10 @@ function renderPosCards() {
           <button type="button" data-v="1" aria-pressed="${it.dir >= 0}">Buy</button><button type="button" data-v="-1" aria-pressed="${it.dir < 0}">Sell</button></div></div>
         <label>Units<input type="number" data-f="units" value="${v(it.units)}" min="0" step="any" inputmode="decimal"></label>
         <label>Leverage<select data-f="lev">${[...new Set([1, 2, 5, 10, 20, 30, +it.lev || 1])].sort((a, b) => a - b).map((l) => `<option value="${l}" ${(+it.lev || 1) === l ? 'selected' : ''}>${l === 1 ? 'None' : levTxt(l).replace('×', ':1')}</option>`).join('')}</select></label>
-        <label>Bought at (open price)<input type="number" data-f="open" value="${v(it.open)}" min="0" step="any" inputmode="decimal">${it.bought ? `<small>Added ${esc(dshort(it.bought))}</small>` : ''}</label>
-        <label>Current price<input type="number" data-f="current" value="${v(it.current)}" min="0" step="any" inputmode="decimal">${it.follow ? '<small>Follows the latest price. Type one to fix it.</small>' : ''}</label>
+        <label>Bought at (open price)<input type="number" data-f="open"${bad('open')} value="${v(it.open)}" min="0" step="any" inputmode="decimal">${it.bought ? `<small>Added ${esc(dshort(it.bought))}</small>` : ''}</label>
+        <label>Current price<input type="number" data-f="current"${bad('current')} value="${v(it.current)}" min="0" step="any" inputmode="decimal">${it.follow ? '<small>Follows the latest price. Type one to fix it.</small>' : ''}</label>
         <label>Exchange rate<input type="number" data-f="fx" value="${v(it.fx)}" min="0" step="any" inputmode="decimal"><small>${esc(P.currency || 'account')} per 1 ${esc(shCur || 'unit of price')}</small></label>
-        <label>P/L shown<input type="number" data-f="pnl" value="${v(it.pnl)}" step="any" inputmode="decimal"><small>Optional; sets the exchange rate</small></label>
+        <label>P/L shown<input type="number" data-f="pnl"${bad('pnl')} value="${v(it.pnl)}" step="any" inputmode="decimal"><small>Optional; checks the prices and sets the exchange rate</small></label>
         <label>Close at Profit<input type="number" data-f="tp" value="${v(it.tp)}" min="0" step="any" inputmode="decimal" placeholder="none"></label>
         <label>Close at Loss<input type="number" data-f="sl" value="${v(it.sl)}" min="0" step="any" inputmode="decimal" placeholder="none"></label>
         <label>Trailing Stop, %<input type="number" data-f="tr" value="${v(it.tr || '')}" min="0" max="100" step="0.5" inputmode="decimal" placeholder="none"></label>
@@ -1845,7 +1910,7 @@ function analysePositions() {
     const ok = units > 0 && open > 0 && current > 0 && fx > 0;
     const value = ok ? units * current * fx : null;
     const mr = 1 / (posNum(it.lev) || P.lev || 5);
-    return { i, it, sh, dir, units, open, current, fx, ok, value, mr, pnl: ok ? dir * units * (current - open) * fx : null, move: ok ? dir * (current / open - 1) : null };
+    return { i, it, sh, dir, units, open, current, fx, ok, value, mr, clash: pnlClash(it), pnl: ok ? dir * units * (current - open) * fx : null, move: ok ? dir * (current / open - 1) : null };
   });
   const valid = rows.filter((x) => x.ok);
   if (!(equity > 0)) return { rows, error: 'Enter the account equity to see the odds.' };
@@ -1904,7 +1969,7 @@ function analysePositions() {
 }
 
 function renderPosResults() {
-  syncFollow();
+  if (syncFollow()) renderPosCards();
   const R = analysePositions();
   const det = $('psDetail');
   const cur = S.pos.currency || '';
@@ -1912,7 +1977,7 @@ function renderPosResults() {
     const el = $('psVal-' + x.i);
     if (!el) return;
     if (!x.ok) { el.textContent = 'Needs units, open price, current price and an exchange rate.'; return; }
-    el.innerHTML = `Value <b>${amt(x.value)}</b> · P/L <b class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</b> (${sp(x.move)})${x.mr < 1 ? ` · margin ${amt(x.value * x.mr)}` : ''}${x.sh ? '' : ' · <span class="neg">no price data: held still in the account check</span>'}`;
+    el.innerHTML = `Value <b>${amt(x.value)}</b> · P/L <b class="${x.pnl < 0 ? 'neg' : ''}">${amt(x.pnl, true)}</b> (${sp(x.move)})${x.clash ? ` · <span class="neg">your screen shows ${amt(x.it.pnl, true)}</span>` : ''}${x.mr < 1 ? ` · margin ${amt(x.value * x.mr)}` : ''}${x.sh ? '' : ' · <span class="neg">no price data: held still in the account check</span>'}`;
   });
   const h = HOR[S.hor][1];
   R.rows.forEach((x) => {
@@ -1935,6 +2000,7 @@ function renderPosResults() {
   R.valid.forEach((x) => {
     const sym = esc(x.it.sym || x.it.name || 'This position');
     const k = 'rec-' + (x.it.sym || x.i);
+    if (x.clash) add('high', k + '-clash', `${sym}: prices and P/L don't agree`, 'check its card', `<p>Your screen shows a P/L of <b>${amt(x.it.pnl, true)}</b>, but ${x.dir < 0 ? 'a Sell' : 'a Buy'} opened at ${esc(fmtPx(x.open))} and now at ${esc(fmtPx(x.current))} comes to ${amt(x.pnl, true)}. The odds use the prices, so fix whichever was misread on its card. When the open and current prices are simply the wrong way round, "Swap open and current" fixes it.</p>`, true);
     if (!x.sh) { add('', k + '-nodata', `${esc(x.it.name || 'A position')}: no price history`, 'not simulated', '<p>It is counted in the account at today\'s value but not simulated. Pick its share under "Price data" on its card, or add its ticker to watchlist.json.</p>'); return; }
     if (!x.sim) return;
     if (Math.abs(x.priceGap) > 0.15) add('high', k + '-px', `${sym}: check the current price`, `${sp(x.priceGap, 0)} vs data`, `<p>It is ${sp(x.priceGap, 0)} away from the last close in the data (${fmtPx(x.sh.close[x.sh.close.length - 1], x.sh.currency)} on ${x.sh.dates[x.sh.dates.length - 1]}). Either the price moved a lot since then, or the screenshot was misread.</p>`, true);
@@ -1998,6 +2064,7 @@ function renderPosResults() {
       <li>Each position is simulated forward from today's price; its Close at Profit, Close at Loss and Trailing Stop close it at their level.</li>
       <li>The account check moves every position on the same days, so they rise and fall together as they really did${R.cash ? '' : `, and applies the broker's close-out at ${S.close}% of margin to the whole account`}.</li>
       <li>No buy or sell signals. The rule this page used (sell when a fall was more likely than not) didn't predict falls in <a href="${TEST_URL}" target="_blank" rel="noopener">our test</a>: over a year, the shares it would have sold fell 29% of the time, against 34% for all shares. A signal comes back only once a rule passes that test.</li>
+      <li>Each position's open and current prices are checked against the P/L shown on your screen. When they disagree and today's market price says the two were read the wrong way round, they're swapped; otherwise the position is flagged at the top of the risk checks.</li>
       <li>Prices are checked once a day, so swings within a day that would trigger an order or a close-out sooner are missed.</li>
       ${R.fixedCount ? `<li>${R.fixedCount} position${R.fixedCount > 1 ? 's have' : ' has'} no price data and ${R.fixedCount > 1 ? 'are' : 'is'} held at today's value.</li>` : ''}
       <li>These are odds from past prices, not a forecast or advice.</li>
@@ -2098,25 +2165,62 @@ function drawEquity(el, pts) {
 const psRO = new ResizeObserver(() => { if (!$('psChart').hidden && checks.length > 1) drawEquity($('psChart'), checks.filter((c) => Number.isFinite(c.equity)).slice(0, 60).reverse()); });
 psRO.observe($('psChart'));
 
-/* ---------- reading a screenshot with Claude ---------- */
+/* ---------- reading screenshots with Claude ---------- */
 function extractionPrompt(count) {
   const known = Object.entries(DATA.shares).map(([sym, sh]) => `${sym} = ${sh.name}`).join('; ');
   return `${count > 1 ? `The ${count} images are screenshots of the same trading account's open positions, possibly overlapping parts of one scrolled list: combine them and list each position once.` : 'The image is a screenshot of a trading account\'s open positions.'} It is most likely from Plus500 (it may be another broker, a phone or a desktop view), or a photo of a screen.
 Read every open position and the account figures that are visible. Reply with only JSON in exactly this shape:
 {"account":{"currency":"AUD","equity":12345.67,"balance":null,"available":null,"margin":null},
- "positions":[{"instrument":"name exactly as shown","ticker":"9984.T","direction":"buy","units":100,"open":3435,"current":3754,"pnl":512.3,"takeProfit":null,"stopLoss":null}]}
+ "positions":[{"instrument":"name exactly as shown","ticker":"NVDA","direction":"buy","units":100,"open":3435,"current":3754,"pnl":512.3,"takeProfit":null,"stopLoss":null,"images":[1]}]}
 Rules:
 - Numbers are plain JSON numbers: no currency symbols, no thousands separators, minus sign for losses.
 - Use null for anything that is not visible. Never guess or calculate a value that is not on screen.
 - direction is "sell" for a short position, otherwise "buy".
 - units is the position size or amount as shown (number of shares or contracts).
-- open and current are prices of the instrument; pnl is the profit or loss shown, in the account currency.
+- open is the price the position was opened at (Plus500: "Open Rate" or "Open Price"). current is the instrument's latest price (Plus500: "Current Rate", "Rate" or "Close Rate"). Keep each in its own field: never put the open price in current or the current price in open. If one of them is not shown, use null rather than another number.
+- To tell the two price columns apart: a buy position in profit has its current price above its open price, and a sell position in profit has it below. Still copy each number exactly as shown.
+- pnl is the profit or loss shown, in the account currency. It is negative for a loss, even when the screen shows a loss only by red colour or brackets.
 - takeProfit and stopLoss are the prices of any Close at Profit / Close at Loss (limit / stop) orders shown on a position.
+- images: the numbers of the images (1 is the first) that show this position.
 - currency is the account currency (for example AUD, USD, EUR, GBP) if shown.
 - ticker: the Yahoo Finance symbol. Prefer one of these when the instrument matches: ${known}. Otherwise give the US ticker as Yahoo Finance writes it (BRK-B for share classes), or null if it is not a US share.
 - Ignore account numbers, names, email addresses and anything else personal.`;
 }
-let shots = [];               // screenshots waiting to be read: { id, file, url }
+
+/* Screenshots stay on this device (the browser's own storage), so more can be added later and
+   the whole portfolio read across them. Claude sees them only when Read is tapped. */
+const SHOT_DB = (() => {
+  let opened = null;
+  const db = () => opened || (opened = new Promise((res) => {
+    try {
+      const rq = indexedDB.open('shareOdds', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('shots', { keyPath: 'id' });
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => res(null);
+      rq.onblocked = () => res(null);
+    } catch (e) { res(null); }
+  }));
+  const run = (mode, fn) => db().then((d) => d && new Promise((res) => {
+    try {
+      const t = d.transaction('shots', mode);
+      const rq = fn(t.objectStore('shots'));
+      t.oncomplete = () => res(rq ? rq.result : true);
+      t.onerror = () => res(null);
+      t.onabort = () => res(null);
+    } catch (e) { res(null); }
+  }));
+  const rec = (sh) => ({ id: sh.id, file: sh.file, at: sh.at, read: Boolean(sh.read), found: sh.found || 0 });
+  return {
+    all: () => run('readonly', (s) => s.getAll()),
+    put: (sh) => run('readwrite', (s) => s.put(rec(sh))),
+    del: (id) => run('readwrite', (s) => s.delete(id)),
+  };
+})();
+const SHOT_MAX = 12;
+const shotNote = () => (SHOT_KEEP
+  ? 'Claude reads the screenshots; you check the numbers. Your screenshots stay on this device so you can add more later, and Claude sees them only when you tap Read.'
+  : 'Claude reads the screenshots; you check the numbers. Your screenshots stay here until you leave the page.');
+
 let IMG_MAX = 5, IMG_BYTES = 20e6;
 /* Screenshots the platform can't take as they are (iPhone HEIC photos, huge images) are redrawn as JPEG. */
 async function prepImage(file) {
@@ -2141,73 +2245,173 @@ async function addShots(files) {
   if (!list.length) { status.textContent = 'That isn\'t an image. Take a screenshot of your positions and add that.'; return; }
   let skipped = 0, bad = 0;
   for (const f of list) {
-    if (shots.length >= IMG_MAX) { skipped++; continue; }
+    if (shots.length >= SHOT_MAX) { skipped++; continue; }
     const ready = await prepImage(f);
     if (!ready) { bad++; continue; }
-    shots.push({ id: 'shot' + Date.now() + Math.random().toString(36).slice(2, 6), file: ready, url: URL.createObjectURL(ready) });
+    const sh = { id: 'shot' + Date.now() + Math.random().toString(36).slice(2, 6), file: ready, url: URL.createObjectURL(ready), at: Date.now(), read: false, found: 0 };
+    shots.push(sh);
+    SHOT_DB.put(sh);
   }
   renderTray();
+  const fresh = shots.filter((s) => !s.read).length;
   status.textContent = (bad ? `${bad} image${bad > 1 ? 's' : ''} couldn't be opened here; try a PNG or JPEG screenshot. ` : '')
-    + (skipped ? `Up to ${IMG_MAX} screenshots at a time. ` : '')
-    + (shots.length ? `${shots.length} ready. Tap "${$('psRead').textContent}" when you've added them all.` : '');
+    + (skipped ? `Up to ${SHOT_MAX} screenshots can be kept: remove one to add another. ` : '')
+    + (fresh ? `${fresh} new. Tap "${$('psRead').textContent}" when you've added them all; their positions are added to the ones you have.` : '');
 }
 function renderTray() {
-  $('psTray').innerHTML = shots.map((sh, i) => `<figure class="thumb"><img src="${sh.url}" alt="Screenshot ${i + 1}"><button type="button" class="x" data-rm-img="${sh.id}" aria-label="Remove screenshot ${i + 1}">×</button><figcaption>${i + 1}</figcaption></figure>`).join('');
+  const fresh = shots.filter((s) => !s.read).length;
+  const anyRead = shots.some((s) => s.read);
+  $('psTray').innerHTML = shots.map((sh, i) => `<figure class="thumb${sh.read ? ' done' : ''}"><button type="button" class="t-open" data-view-shot="${sh.id}" aria-label="View screenshot ${i + 1} larger"><img src="${sh.url}" alt=""></button><button type="button" class="x" data-rm-img="${sh.id}" aria-label="Remove screenshot ${i + 1}${sh.read && sh.found ? ` and the ${sh.found} position${sh.found === 1 ? '' : 's'} read from it` : ''}">×</button><figcaption>${i + 1}${sh.read ? `<span class="t-ok" title="${sh.found} position${sh.found === 1 ? '' : 's'} read from it"> · ${sh.found} read</span>` : '<span class="t-new"> · new</span>'}</figcaption></figure>`).join('');
   $('psAct').hidden = !shots.length;
-  $('psRead').textContent = shots.length > 1 ? `Read ${shots.length} screenshots` : 'Read screenshot';
+  $('psRead').hidden = !fresh;
+  $('psRead').textContent = !anyRead ? (fresh > 1 ? `Read ${fresh} screenshots` : 'Read screenshot') : fresh > 1 ? `Read the ${fresh} new screenshots` : 'Read the new screenshot';
+  $('psClearTray').textContent = shots.length > 1 ? 'Remove all screenshots' : 'Remove screenshot';
 }
 function clearTray() {
-  shots.forEach((sh) => URL.revokeObjectURL(sh.url));
+  shots.forEach((sh) => { URL.revokeObjectURL(sh.url); SHOT_DB.del(sh.id); });
   shots = [];
   renderTray();
+  if (S.view === 'positions') { renderPosCards(); schedulePos(); }
+}
+/* a read screenshot takes the positions that came only from it with it */
+function removeShot(id) {
+  const sh = shots.find((x) => x.id === id);
+  if (!sh) return 0;
+  URL.revokeObjectURL(sh.url);
+  SHOT_DB.del(id);
+  shots = shots.filter((x) => x.id !== id);
+  let gone = 0;
+  const items = [];
+  S.pos.items.forEach((it) => {
+    if (!Array.isArray(it.shots) || !it.shots.includes(id)) { items.push(it); return; }
+    const left = it.shots.filter((x) => x !== id);
+    if (left.length) items.push(Object.assign({}, it, { shots: left }));
+    else gone++;
+  });
+  renderTray();
+  changePos({ items }, true);
+  return gone;
+}
+function viewShot(id) {
+  const k = shots.findIndex((x) => x.id === id);
+  if (k < 0) return;
+  const dlg = $('psView');
+  $('psViewImg').src = shots[k].url;
+  $('psViewT').textContent = `Screenshot ${k + 1} of ${shots.length}`;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+}
+
+/* one position as Claude read it, with its prices checked against the P/L shown */
+function posFromRead(x, accCur, batch) {
+  x = x && typeof x === 'object' ? x : {};
+  const sym = matchShare(x.ticker, x.instrument);
+  const sh = sym ? DATA.shares[sym] : null;
+  const ids = Array.isArray(x.images) ? x.images.map((n) => batch[Math.round(+n) - 1]).filter(Boolean).map((s) => s.id) : [];
+  let it = {
+    name: String(x.instrument || sym || 'Position').slice(0, 80), sym, dir: String(x.direction).toLowerCase() === 'sell' ? -1 : 1,
+    units: posNum(x.units), open: posNum(x.open), current: posNum(x.current), pnl: posNum(x.pnl),
+    tp: posNum(x.takeProfit), sl: posNum(x.stopLoss), tr: 0, lev: S.pos.lev,
+    shots: ids.length ? [...new Set(ids)] : batch.map((s) => s.id), pxc: 1,
+  };
+  const fxMkt = sh ? fx5(sh.currency || 'USD', accCur) : null;
+  if (!(it.current > 0)) {
+    // no current price on screen: work it out from the P/L when that fits today's price, else follow the latest price
+    const c = currentFromPnl(it, fxMkt), last = lastPx(sym);
+    if (c && (!last || Math.abs(Math.log(c / last)) < 0.5)) Object.assign(it, { current: c, fix: 'pnl' });
+    else if (last) Object.assign(it, { current: +last.toPrecision(6), follow: true, fix: 'data' });
+  } else it = fixPrices(it);
+  it.fx = (it.follow ? null : inferFx(it)) ?? fxMkt ?? (sh && sh.currency === accCur ? 1 : null);
+  return it;
+}
+/* the same position read again (an overlapping screenshot, or a newer one): same share, direction, size and open price */
+function samePos(a, b) {
+  if ((a.dir < 0) !== (b.dir < 0)) return false;
+  const key = (p) => p.sym || String(p.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!key(a) || key(a) !== key(b)) return false;
+  const near = (p, q, tol) => p > 0 && q > 0 && Math.abs(p / q - 1) <= tol;
+  return near(posNum(a.units), posNum(b.units), 0.01) && near(posNum(a.open), posNum(b.open), a.follow ? 0.03 : 0.005);
+}
+/* add what was read to the positions you have: a match is updated with the newer numbers, the rest are added */
+function mergeRead(have, read) {
+  const items = have.slice();
+  let added = 0, updated = 0;
+  read.forEach((it) => {
+    const k = items.findIndex((p) => samePos(p, it));
+    if (k < 0) { items.push(it); added++; return; }
+    const old = items[k];
+    items[k] = Object.assign({}, old, it, {
+      name: old.name || it.name, sym: old.sym || it.sym, lev: old.lev, tr: old.tr, bought: old.bought, follow: Boolean(it.follow), fix: it.fix || null,
+      tp: it.tp ?? old.tp, sl: it.sl ?? old.sl,
+      shots: [...new Set([...(old.shots || []), ...it.shots])],
+    });
+    updated++;
+  });
+  return { items, added, updated };
 }
 async function readShots() {
-  if (!SAMPLE || !shots.length || readCtl) return;
+  const fresh = shots.filter((s) => !s.read);
+  if (!SAMPLE || !fresh.length || readCtl) return;
   const status = $('psStatus');
   readCtl = new AbortController();
   $('psStop').hidden = false;
   $('psRead').disabled = true;
   $('psDrop').classList.add('reading');
-  status.textContent = `Reading ${shots.length > 1 ? shots.length + ' screenshots' : 'the screenshot'}… Claude asks for permission the first time; this can take up to a minute.`;
+  let added = 0, updated = 0, swapped = 0, done = 0, eqSeen = false;
   try {
-    const res = await SAMPLE.json(extractionPrompt(shots.length), { images: shots.map((sh) => sh.file), signal: readCtl.signal });
-    const list = Array.isArray(res && res.positions) ? res.positions : [];
-    if (!list.length) { status.textContent = 'No open positions were found. Try a screenshot of the positions list itself.'; return; }
-    const acct = (res && res.account) || {};
-    const accCur = typeof acct.currency === 'string' && /^[A-Za-z]{3}$/.test(acct.currency.trim()) ? acct.currency.trim().toUpperCase() : S.pos.currency;
-    const items = list.slice(0, 20).map((x) => {
-      const sym = matchShare(x && x.ticker, x && x.instrument);
-      const sh = sym ? DATA.shares[sym] : null;
-      const it = {
-        name: String((x && x.instrument) || sym || 'Position').slice(0, 80), sym, dir: String(x && x.direction).toLowerCase() === 'sell' ? -1 : 1,
-        units: posNum(x && x.units), open: posNum(x && x.open), current: posNum(x && x.current) ?? (sh ? sh.close[sh.close.length - 1] : null),
-        pnl: posNum(x && x.pnl), tp: posNum(x && x.takeProfit), sl: posNum(x && x.stopLoss), tr: 0, lev: S.pos.lev,
-      };
-      it.fx = inferFx(it) ?? (sh && sh.currency === accCur ? 1 : null);
-      return it;
-    });
-    const eq = posNum(acct.equity) ?? posNum(acct.balance);
-    changePos({ items, currency: accCur, equity: eq ?? S.pos.equity, example: false }, true);
-    clearTray();
-    const missing = items.filter((it) => !it.fx).length;
-    status.textContent = `Read ${items.length} position${items.length === 1 ? '' : 's'}. Check each card against your screen before relying on the numbers.` + (missing ? ` ${missing} need${missing === 1 ? 's' : ''} an exchange rate.` : '') + (eq ? '' : ' Enter the account equity.');
+    for (let b = 0; b < fresh.length; b += IMG_MAX) {
+      const batch = fresh.slice(b, b + IMG_MAX);
+      status.textContent = `Reading ${fresh.length > IMG_MAX ? `screenshots ${b + 1} to ${b + batch.length} of ${fresh.length}` : fresh.length > 1 ? fresh.length + ' screenshots' : 'the screenshot'}… Claude asks for permission the first time; this can take up to a minute.`;
+      const res = await SAMPLE.json(extractionPrompt(batch.length), { images: batch.map((sh) => sh.file), signal: readCtl.signal });
+      const list = Array.isArray(res && res.positions) ? res.positions : [];
+      const acct = (res && res.account) || {};
+      const accCur = typeof acct.currency === 'string' && /^[A-Za-z]{3}$/.test(acct.currency.trim()) ? acct.currency.trim().toUpperCase() : S.pos.currency;
+      const read = list.slice(0, 30).map((x) => posFromRead(x, accCur, batch));
+      swapped += read.filter((it) => it.fix === 'swap').length;
+      const m = mergeRead(S.pos.example ? [] : S.pos.items, read);
+      added += m.added; updated += m.updated;
+      const eq = posNum(acct.equity) ?? posNum(acct.balance);
+      if (eq) eqSeen = true;
+      batch.forEach((sh) => { sh.read = true; sh.found = read.filter((it) => it.shots.includes(sh.id)).length; SHOT_DB.put(sh); });
+      done += batch.length;
+      changePos({ items: m.items.slice(0, 60), currency: accCur, equity: eq ?? S.pos.equity, example: false }, true);
+      renderTray();
+    }
+    const total = added + updated;
+    const needFx = S.pos.items.filter((it) => !(posNum(it.fx) > 0)).length;
+    status.textContent = !total ? 'No open positions were found. Try a screenshot of the positions list itself.'
+      : `Read ${done > 1 ? done + ' screenshots' : 'the screenshot'}: ${added ? `${added} position${added === 1 ? '' : 's'} added` : ''}${added && updated ? ', ' : ''}${updated ? `${updated} already here updated` : ''}. You now have ${S.pos.items.length}. Check each card against your screen before relying on the numbers.`
+        + (swapped ? ` ${swapped} had the open and current prices the wrong way round for the P/L shown, so they were swapped: see ${swapped === 1 ? 'its card' : 'their cards'}.` : '')
+        + (needFx ? ` ${needFx} need${needFx === 1 ? 's' : ''} an exchange rate.` : '') + (eqSeen ? '' : ' Check the account equity.');
   } catch (e) {
     const code = e && e.code;
-    status.textContent = code === 'cancelled' ? 'Stopped. Your screenshots are still here.'
+    const kept = done ? ` The first ${done} were read and their positions added.` : '';
+    status.textContent = (code === 'cancelled' ? 'Stopped. Your screenshots are still here.'
       : code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable' ? 'Reading screenshots isn\'t allowed for this page, so type the positions in instead.'
       : code === 'rate_limited' ? 'Claude is busy or your usage limit is reached. Try again later.'
       : code === 'image_rejected' ? 'One of the images couldn\'t be used. Remove it, or try a smaller PNG or JPEG screenshot.'
       : code === 'invalid_json' ? 'Couldn\'t read positions from those images. Try clearer screenshots of the positions list.'
       : code === 'refused' ? 'Claude declined to read those images.'
-      : 'Something went wrong reading them. Try again.';
-    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable') { SAMPLE = null; $('psDrop').hidden = true; clearTray(); }
+      : 'Something went wrong reading them. Try again.') + kept;
+    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'images_unavailable') { SAMPLE = null; $('psDrop').hidden = true; }
   } finally {
     $('psStop').hidden = true;
     $('psRead').disabled = false;
     $('psDrop').classList.remove('reading');
     readCtl = null;
+    renderTray();
   }
 }
+/* bring back the screenshots kept on this device */
+SHOT_DB.all().then((recs) => {
+  if (!Array.isArray(recs)) return;
+  SHOT_KEEP = true;
+  const have = new Set(shots.map((s) => s.id));
+  const back = recs.filter((r) => r && r.id && r.file instanceof Blob && !have.has(r.id)).map((r) => Object.assign({}, r, { url: URL.createObjectURL(r.file) }));
+  shots = back.concat(shots).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-SHOT_MAX);
+  renderTray();
+  if (SAMPLE) $('psStatus').textContent = shotNote();
+  if (S.view === 'positions' && back.length) { renderPosCards(); schedulePos(); }
+});
 
 /* ---------- wiring ---------- */
 $('psCur').addEventListener('change', (e) => { changePos({ currency: e.target.value.trim().toUpperCase().slice(0, 4) }); syncFollow(); renderPosCards(); });
@@ -2224,7 +2428,7 @@ $('psUseLive').addEventListener('click', () => {
   changePos({ items, example: S.pos.example }, true);
   $('psLiveTxt').textContent = n ? `Updated ${n} current price${n === 1 ? '' : 's'}.` : 'None of these positions has a live price.';
 });
-$('psAdd').addEventListener('click', () => changePos({ items: (S.pos.example ? [] : S.pos.items).concat({ name: '', sym: '', dir: 1, units: null, open: null, current: null, pnl: null, fx: fx5('USD', S.pos.currency) ?? 1, tp: null, sl: null, tr: 0, lev: S.pos.lev }), example: false }, true));
+$('psAdd').addEventListener('click', () => changePos({ items: (S.pos.example ? [] : S.pos.items).concat({ name: '', sym: '', dir: 1, units: null, open: null, current: null, pnl: null, fx: fx5('USD', S.pos.currency) ?? 1, tp: null, sl: null, tr: 0, lev: S.pos.lev, pxc: 1 }), example: false }, true));
 $('psExample').addEventListener('click', (e) => { if (e.target.closest('#psClear')) changePos({ items: [], example: false }, true); });
 $('psList').addEventListener('click', (e) => {
   const rm = e.target.closest('[data-rm-pos]');
@@ -2233,9 +2437,23 @@ $('psList').addEventListener('click', (e) => {
   if (b) {
     const i = +b.closest('[data-dir]').dataset.dir;
     const items = S.pos.items.slice();
-    items[i] = Object.assign({}, items[i], { dir: +b.dataset.v });
+    items[i] = Object.assign({}, items[i], { dir: +b.dataset.v, fix: null, pxc: 1 });
     changePos({ items, example: false }, true);
+    return;
   }
+  // swap the open and current prices (or undo the swap made when the screenshot was read)
+  const sw = e.target.closest('[data-swap]');
+  if (sw) {
+    const i = +sw.dataset.swap;
+    const items = S.pos.items.slice();
+    const it = Object.assign({}, items[i], { open: items[i].current, current: items[i].open, follow: false, fix: null, pxc: 1 });
+    it.fx = inferFx(it) ?? it.fx;
+    items[i] = it;
+    changePos({ items, example: false }, true);
+    return;
+  }
+  const vs = e.target.closest('[data-view-shot]');
+  if (vs) viewShot(vs.dataset.viewShot);
 });
 $('psList').addEventListener('change', (e) => {
   const el = e.target.closest('[data-f]');
@@ -2245,6 +2463,8 @@ $('psList').addEventListener('change', (e) => {
   const items = S.pos.items.slice();
   const it = Object.assign({}, items[i]);
   it[f] = f === 'name' || f === 'sym' ? el.value : posNum(el.value);
+  it.pxc = 1;
+  if (f === 'open' || f === 'current' || f === 'pnl' || f === 'units' || f === 'sym') it.fix = null;
   if (f === 'current' || f === 'fx' || f === 'sym') it.follow = f === 'sym' ? it.follow && Boolean(DATA.shares[it.sym]) : false;
   if (f === 'sym' && it.sym && DATA.shares[it.sym]) { const sh = DATA.shares[it.sym]; if (!(it.current > 0)) it.current = sh.close[sh.close.length - 1]; if (!it.name) it.name = sh.name; }
   if (f === 'pnl' || f === 'open' || f === 'current' || f === 'units') { const fx = inferFx(it); if (fx) it.fx = fx; }
@@ -2263,15 +2483,33 @@ $('psHist').addEventListener('click', (e) => {
 });
 $('psStop').addEventListener('click', () => { if (readCtl) readCtl.abort(); });
 $('psRead').addEventListener('click', readShots);
-$('psClearTray').addEventListener('click', () => { clearTray(); $('psStatus').textContent = 'Cleared.'; });
+$('psClearTray').addEventListener('click', () => {
+  const n = shots.length;
+  clearTray();
+  $('psStatus').textContent = `Removed ${n === 1 ? 'the screenshot' : 'the screenshots'}. Your positions are kept; remove any you've closed with the × on its card.`;
+});
 $('psTray').addEventListener('click', (e) => {
+  const vs = e.target.closest('[data-view-shot]');
+  if (vs) { viewShot(vs.dataset.viewShot); return; }
   const b = e.target.closest('[data-rm-img]');
   if (!b) return;
-  const sh = shots.find((x) => x.id === b.dataset.rmImg);
-  if (sh) URL.revokeObjectURL(sh.url);
-  shots = shots.filter((x) => x.id !== b.dataset.rmImg);
-  renderTray();
+  const k = shots.findIndex((x) => x.id === b.dataset.rmImg);
+  if (k < 0) return;
+  const sh = shots[k];
+  const own = S.pos.items.filter((it) => Array.isArray(it.shots) && it.shots.length === 1 && it.shots[0] === sh.id).length;
+  // a screenshot whose positions would go with it asks once more
+  if (own && !b.dataset.sure) {
+    b.dataset.sure = '1';
+    b.classList.add('sure');
+    $('psStatus').textContent = `Tap × again to remove screenshot ${k + 1} and the ${own} position${own === 1 ? '' : 's'} read only from it.`;
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.classList.remove('sure'); } }, 4000);
+    return;
+  }
+  const gone = removeShot(sh.id);
+  $('psStatus').textContent = `Removed screenshot ${k + 1}${gone ? ` and ${gone} position${gone === 1 ? '' : 's'}` : ''}.`;
 });
+$('psViewClose').addEventListener('click', () => { const d = $('psView'); if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); });
+$('psView').addEventListener('click', (e) => { if (e.target === $('psView') && typeof $('psView').close === 'function') $('psView').close(); });
 ['psFile', 'psCam'].forEach((id) => $(id).addEventListener('change', (e) => { const f = [...(e.target.files || [])]; e.target.value = ''; addShots(f); }));
 const drop = $('psDrop');
 drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
@@ -2318,9 +2556,10 @@ if (window.claude && typeof window.claude.use === 'function') {
       IMG_TYPES = lim.images.mediaTypes || [];
       IMG_MAX = Math.max(1, lim.images.maxCount || 5);
       IMG_BYTES = lim.images.maxInputBytes || IMG_BYTES;
-      $('psHint').textContent = `Up to ${IMG_MAX} at once, if your positions run over more than one screen.`;
+      $('psHint').textContent = `Add a screenshot of each screen your positions run over, up to ${SHOT_MAX}. They stay here, and new ones add to the positions you have.`;
       $('psDrop').hidden = false;
-      $('psStatus').textContent = 'Claude reads the screenshots; you check the numbers. The images themselves are not saved.';
+      $('psStatus').textContent = shotNote();
+      renderTray();
     } else $('psStatus').textContent = 'Reading screenshots isn\'t available here. Type the positions in below.';
   }).catch(() => { $('psStatus').textContent = 'Type the positions in below.'; });
   window.claude.use('db').then((db) => {

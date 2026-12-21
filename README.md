@@ -234,14 +234,36 @@ Positions can also come from screenshots or be typed in:
    is open in Claude: pick them from **Photos** (several at once if the list
    runs over more than one screen), take one with the **Camera** on a phone,
    **Paste** a copied screenshot (long-press the Paste box on a phone, or
-   Ctrl/⌘+V on a computer), or drop image files in. They wait as thumbnails
-   until you tap **Read**. iPhone HEIC photos and very large images are
-   converted first. Claude reads each instrument, direction, units, open and
-   current price, P/L and any Close at Profit / Close at Loss levels. Outside
-   Claude, type the positions in. The images themselves are not stored.
-2. **Check the numbers** on each card. Exchange rates are worked out from the
-   P/L the broker shows; positions with no price data are kept in the account
-   at today's value.
+   Ctrl/⌘+V on a computer), or drop image files in. iPhone HEIC photos and very
+   large images are converted first. Claude reads each instrument, direction,
+   units, open and current price, P/L and any Close at Profit / Close at Loss
+   levels. Outside Claude, type the positions in.
+   - **Screenshots stay.** They're kept on this device (in the browser's own
+     storage, up to 12) and come back next time. Claude sees them only when
+     you tap **Read**, and only the new ones are sent.
+   - **New screenshots add to what you have**, so a portfolio that runs over
+     several screens, or screenshots taken on different days, are checked
+     together. A position read again (same share, direction, size and open
+     price) is updated with the newer numbers instead of added twice.
+   - Each card says which screenshot it came from; tap the number to see the
+     screenshot full size and check the card against it. Removing a screenshot
+     also removes the positions read only from it (it asks first). **Remove
+     all screenshots** keeps your positions.
+2. **Check the numbers** on each card. The open price, current price and the
+   P/L the broker shows must agree:
+   - If the P/L says up but the prices say down (or the other way round), the
+     open and current prices were most likely read the wrong way round. When
+     today's market price agrees, they're swapped and the card says so, with
+     **Undo**. Positions read before this check get it once.
+   - If the market price says the current price was read right, nothing is
+     changed: the card turns orange, the fields to check are marked, and the
+     position goes to the top of the risk checks until it's fixed. **Swap
+     open and current** fixes the common case in one tap.
+   - If the screenshot has no current price, it's worked out from the open
+     price and the P/L shown; failing that, it follows the latest price.
+
+   Exchange rates are worked out from the P/L the broker shows; positions with
+   no price data are kept in the account at today's value.
 3. **See the odds** over the "Hold for" period: each position's typical change and
    bad case from today, the chance it ends in profit and which order fires first, and for leveraged
    positions the account's chance of a margin close-out (every position moving
