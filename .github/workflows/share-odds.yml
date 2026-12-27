@@ -86,8 +86,11 @@ jobs:
 
       - name: Assemble site
         run: |
-          mkdir -p _site/data
+          mkdir -p _site/data _site/vendor
           cp index.html engine.js connectors.js _site/
+          # accounts and daily prices on Supabase (see SUPABASE.md); only the public key is in config.js
+          if [ -f config.js ]; then cp config.js _site/; fi
+          cp vendor/supabase-js-*.js vendor/supabase-js.LICENSE _site/vendor/
           cp data/prices.js _site/data/
           if [ -f data/live.json ]; then cp data/live.json _site/data/; fi
           if [ -f data/universe.json ]; then cp data/universe.json _site/data/; fi

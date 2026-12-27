@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { ROOT, loadKeys } = require('./bot/config');
 
-const SERVE = /^(index\.html|engine\.js|connectors\.js|data\/(prices\.js|universe\.json|live\.json)|research\/[A-Za-z0-9_\-]+\.(md|html|svg|png))$/;
+const SERVE = /^(index\.html|engine\.js|connectors\.js|config\.js|vendor\/supabase-js-[0-9.]+\.js|data\/(prices\.js|universe\.json|live\.json)|research\/[A-Za-z0-9_\-]+\.(md|html|svg|png))$/;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 

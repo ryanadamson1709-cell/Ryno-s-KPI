@@ -213,7 +213,10 @@ test('the server serves only the site, and only its own page can ask for an upda
   let updates = 0;
   let keys = true;
   const root = tempSite().dir;
-  for (const f of ['index.html', 'engine.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(root, f));
+  for (const f of ['index.html', 'engine.js', 'config.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(root, f));
+  fs.mkdirSync(path.join(root, 'vendor'));
+  fs.writeFileSync(path.join(root, 'vendor', 'supabase-js-2.120.0.js'), '/* supabase-js */');
+  fs.writeFileSync(path.join(root, 'vendor', 'other.js'), '/* not the site */');
   fs.mkdirSync(path.join(root, 'bot'));
   fs.writeFileSync(path.join(root, 'bot', '.env'), 'APCA_API_SECRET_KEY=secret\n');
   const server = createServer({ root, hasKeys: () => keys, update: async () => { updates++; return { summary: { shares: 3, latestDay: '2026-12-17', universe: { added: 1 } }, live: { updated: 'now', quotes: {} } }; } });
@@ -226,7 +229,10 @@ test('the server serves only the site, and only its own page can ask for an upda
     assert.match(home.headers['content-type'], /text\/html/);
     assert.equal((await request(port, { path: '/engine.js', headers: H })).status, 200);
     assert.equal((await request(port, { path: '/data/live.json', headers: H })).status, 204, 'no live prices yet');
-    for (const p of ['/bot/.env', '/bot/.env.example', '/bot/state/records.json', '/../bot/.env', '/%2e%2e/bot/.env', '/data/../bot/.env', '/package.json', '/.git/config', '/server.js']) {
+    // the Supabase project's public settings and supabase-js, for signing in on the website
+    assert.equal((await request(port, { path: '/config.js', headers: H })).status, 200);
+    assert.equal((await request(port, { path: '/vendor/supabase-js-2.120.0.js', headers: H })).status, 200);
+    for (const p of ['/vendor/other.js', '/supabase/functions/update-prices/index.ts', '/bot/.env', '/bot/.env.example', '/bot/state/records.json', '/../bot/.env', '/%2e%2e/bot/.env', '/data/../bot/.env', '/package.json', '/.git/config', '/server.js']) {
       assert.equal((await request(port, { path: p, headers: H })).status, 404, p);
     }
     // a page elsewhere, through a look-alike address

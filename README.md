@@ -55,6 +55,23 @@ update.
 
 Run `python3 scripts/live_quotes.py` to fetch them by hand.
 
+## Accounts and daily prices (Supabase)
+
+On the website, a **Sign in** button in the top bar keeps your positions, the portfolio
+builder's settings and your saved checks in your own account, so they follow you to every
+device you sign in on. You sign in with your email: a link or a code, no password. Only you
+can see your data (row-level security in `supabase/migrations/`). Screenshots stay on the device
+you added them on. Without signing in, everything stays in your browser as before.
+
+Signed in or not, the site also adds the **daily closes from Alpaca** that a job in Supabase
+saves each weekday after the US close, for all 513 shares and funds. The odds, the US scan and
+the builder then run to the latest close even if the price files fall behind. **Data sources**
+shows when it last ran.
+
+Setup, the steps only you can do (your Alpaca keys, the sign-in addresses, the code in the
+email), and how to move the site to your own domain: **[SUPABASE.md](SUPABASE.md)**. Inside
+Claude none of this loads; the Claude version keeps its own storage.
+
 ## Adding any stock
 
 The **Add any stock** card on the Shares tab takes any US ticker as Yahoo
@@ -437,6 +454,9 @@ like the S&P 500) kept level. Run it again after any change to the model with
 - `server.js`: runs the site on your computer (`npm run app`), with the Update button
 - `scripts/alpaca_update.js`: the Alpaca price update behind the button (`npm run update`)
 - `data/prices.js`: price snapshot the app loads (dates stored compactly, expanded on load)
+- `config.js`: the Supabase project the website signs in to (its address and publishable key, both public)
+- `vendor/supabase-js-2.120.0.js`: supabase-js, the browser library for it (unchanged, MIT licence)
+- `supabase/`: the database tables (`migrations/`) and the daily Alpaca price job (`functions/update-prices/`), see SUPABASE.md
 - `bot/`: the Alpaca trading bot (see `bot/README.md`)
 - `test/engine.test.js`, `test/connectors.test.js`, `test/bot.test.js`, `test/update.test.js`: tests, run with `npm test`
 - `research/`: leverage and diversification study (`README.md` write-up, `leverage_study.js` figures) and the accuracy test (`CALIBRATION.md`, `calibration.js`)

@@ -58,6 +58,22 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x
 .upd:disabled svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:440px){.upd{padding:6px 10px;min-width:40px;justify-content:center}.upd #updTxt{display:none}}
+.acct{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--text);color:var(--band-ink);background:none;border:1.5px solid color-mix(in srgb,var(--band-ink) 40%,transparent);border-radius:999px;padding:5px 12px;min-height:36px;cursor:pointer}
+.acct svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.acct.on{border-color:var(--band-ink)}
+.acct.on svg{fill:currentColor;fill-opacity:.25}
+@media(max-width:440px){.acct{padding:5px 9px;min-width:40px;justify-content:center}.acct #acctTxt{display:none}}
+.acct-dlg{border:1px solid var(--rule);border-radius:14px;padding:0;background:var(--bg);color:var(--ink);width:min(440px,94vw);max-height:92vh;overflow:auto}
+.acct-dlg::backdrop{background:rgba(0,0,0,.55)}
+.acct-dlg .ad-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--rule)}
+.acct-dlg .ad-head .ghost{min-height:40px}
+.acct-dlg .ad-b{padding:4px 16px 16px}
+.acct-dlg .ad-b p{margin:12px 0 0}
+.acct-dlg label{display:block;font-size:14px;font-weight:600;margin:14px 0 0}
+.acct-dlg input{font:16px var(--text);color:var(--ink);background:var(--field);border:1.5px solid var(--ink);border-radius:8px;padding:10px;width:100%;margin-top:6px}
+.acct-dlg .addbtn{margin:12px 0 0;width:100%}
+.acct-dlg .ad-msg{font-size:14px}
+.acct-dlg .ad-msg.warn{color:var(--hot);font-weight:600}
 @media(prefers-reduced-motion:reduce){.upd:disabled svg{animation:none}}
 .upd-msg{font-size:14px;margin:10px 0 0;color:var(--band-ink);max-width:70ch}
 .upd-msg.warn{font-weight:600}
@@ -536,10 +552,15 @@ body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
     <div class="ab-r">
       <span class="fresh" id="fresh"></span>
       <button type="button" class="upd" id="upd" hidden aria-label="Update prices from Alpaca" title="Download the latest prices from Alpaca and re-run the odds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span id="updTxt">Update</span></button>
+      <button type="button" class="acct" id="acct" hidden aria-haspopup="dialog" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg><span id="acctTxt">Sign in</span></button>
     </div>
   </div>
   <div class="wrap"><p class="upd-msg" id="updMsg" role="status" hidden></p></div>
 </header>
+<dialog class="acct-dlg" id="acctDlg" aria-labelledby="acctT">
+  <div class="ad-head"><b id="acctT">Your account</b><button type="button" class="ghost" id="acctClose">Close</button></div>
+  <div class="ad-b" id="acctBody"></div>
+</dialog>
 
 <section class="band top" aria-label="Summary">
   <div class="wrap">
@@ -863,7 +884,15 @@ delete S.sc.top;
 // the accuracy test found the odds don't pick winners, so lists start A to Z (once; your own sort is kept after that)
 if (S.order !== 'az') { S.sort = 'sym'; S.desc = false; S.sc.sort = 'sym'; S.sc.desc = false; S.order = 'az'; }
 const TEST_URL = 'https://github.com/ryanadamson1709-cell/Ryno-s-KPI/blob/claude/optimistic-planck-85r3lo/research/CALIBRATION.md';
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+// signed in on the website, positions and the builder's settings follow you (see "accounts" below)
+const syncDoc = () => JSON.stringify({ pos: S.pos, inv: S.inv });
+const SYNC = { last: null, timer: 0, push: null };
+const save = () => {
+  const doc = syncDoc();
+  if (SYNC.last === null) SYNC.last = doc;
+  else if (doc !== SYNC.last) { SYNC.last = doc; S.cloudAt = Date.now(); if (SYNC.push) SYNC.push(); }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+};
 
 const prob = (x) => x === null || !Number.isFinite(x) ? '–' : x > 0 && x < 0.005 ? '<1%' : x < 1 && x > 0.995 ? '>99%' : Math.round(x * 100) + '%';
 const an = (t) => (/^(8|11%|18%|11\d%|18\d%)/.test(t) ? 'an ' : 'a ') + t;
@@ -1764,6 +1793,8 @@ const m0 = (n) => n.toLocaleString('en-US');
 let SAMPLE = null;          // ask-Claude function, when this page runs inside Claude and may send images
 let IMG_TYPES = [];
 let STORE = null;           // { db, uid } private storage inside Claude
+let SB = null;              // the Supabase client, on the website when config.js names a project
+let CLOUD = null;           // { uid, email } while signed in there
 let checks = [];            // saved checks, newest first
 let readCtl = null;
 let shots = [];             // screenshots on this device: { id, file, url, at, read, found }
@@ -2113,7 +2144,7 @@ function renderPosResults() {
     <div class="save-row"><button type="button" class="addbtn" id="psSave" style="margin:0">Save this check</button><span class="small" id="psSaved" style="margin:0"></span></div>`;
   det._last = R;
   renderRebalance(R);
-  $('psSaved').textContent = STORE ? 'Saved privately to your account in this page.' : 'Saved in this browser.';
+  $('psSaved').textContent = savedHint();
 }
 
 /* ---------- what to close, and what to buy instead ---------- */
@@ -2278,6 +2309,9 @@ function checkBody(R) {
     summary: { pnl: R.pnl, exposure: R.exposure, margin: R.margin, closeMove: R.closeMove, pCall: R.acct ? R.acct.pCall : null, pUp: R.acct ? R.acct.pProfit : null, median: R.acct ? R.acct.median : null },
   };
 }
+function savedHint() {
+  return STORE ? 'Saved privately to your account in this page.' : CLOUD ? 'Saves to your account, on every device you sign in on.' : SB ? 'Saves in this browser. Sign in to keep checks on every device.' : 'Saved in this browser.';
+}
 function localChecks() { try { return JSON.parse(localStorage.getItem('shareOdds.checks') || '[]'); } catch (e) { return []; } }
 async function saveCheck() {
   const R = $('psDetail')._last;
@@ -2289,6 +2323,11 @@ async function saveCheck() {
       await STORE.db.collection('data/users/' + STORE.uid).doc('check-' + Date.now()).set(body);
       note.textContent = 'Saved. It is private to you.';
     } catch (e) { note.textContent = e && e.code === 'quota_exceeded' ? 'Storage is full: delete some old checks first.' : 'Could not save just now. Try again in a moment.'; }
+  } else if (CLOUD) {
+    const id = 'check-' + Date.now();
+    const { error } = await SB.from('checks').insert({ user_id: CLOUD.uid, id, at: body.at, body });
+    if (error) note.textContent = 'Could not save just now. Try again in a moment.';
+    else { checks = [Object.assign({ id }, body)].concat(checks).slice(0, 100); renderHistory(); $('psSaved').textContent = 'Saved to your account.'; }
   } else {
     const list = localChecks();
     list.unshift(Object.assign({ id: 'check-' + Date.now() }, body));
@@ -2299,7 +2338,10 @@ async function saveCheck() {
 }
 async function deleteCheck(id) {
   if (STORE) { try { await STORE.db.collection('data/users/' + STORE.uid).doc(id).delete(); } catch (e) {} }
-  else {
+  else if (CLOUD) {
+    const { error } = await SB.from('checks').delete().eq('user_id', CLOUD.uid).eq('id', id);
+    if (!error) { checks = checks.filter((c) => c.id !== id); renderHistory(); }
+  } else {
     try { localStorage.setItem('shareOdds.checks', JSON.stringify(localChecks().filter((c) => c.id !== id))); } catch (e) {}
     checks = localChecks();
     renderHistory();
@@ -2308,7 +2350,7 @@ async function deleteCheck(id) {
 function renderHistory() {
   const box = $('psHist');
   if (!box) return;
-  $('psHistSub').textContent = (STORE ? 'Checks you save are kept privately to your Claude account in this page.' : 'Checks you save are kept in this browser.') + ' Load one to see it again with today\'s settings.';
+  $('psHistSub').textContent = (STORE ? 'Checks you save are kept privately to your Claude account in this page.' : CLOUD ? 'Checks you save are kept in your account, on every device you sign in on.' : 'Checks you save are kept in this browser.') + ' Load one to see it again with today\'s settings.';
   if (!checks.length) { box.innerHTML = '<p class="small">No saved checks yet.</p>'; $('psChart').hidden = true; return; }
   box.innerHTML = `<table class="hist"><thead><tr><th>Saved</th><th>Equity</th><th>Open P/L</th><th class="opt">Exposure</th><th>Close-out risk</th><th class="opt">Positions</th><th></th></tr></thead><tbody>${
     checks.map((c) => {
@@ -3090,6 +3132,7 @@ function openShare(sym) {
    only fetched when this tab opens. The scan runs the same engine as the Shares tab
    in small slices so the page stays responsive. */
 let UNI = null;
+let CLOSES = null;      // daily closes from the Supabase price job: { updated, source, bars }
 let uniLoading = null;
 let uniError = '';
 let uniGot = 0;
@@ -3125,6 +3168,40 @@ function decodeUniverse(d) {
     secFunds, secShare: sw ? sw.weights : null, secFit: sw ? sw.fit : null };
 }
 
+/* Days the Supabase price job saved after the file's last day join the end of every series,
+   tied on at the file's last day: each share moves by its own change in the saved closes.
+   Returns how many days were added. */
+function extendUni(u, c) {
+  if (!u || !c || !c.bars || u.cloudFrom === c.updated) return 0;
+  u.cloudFrom = c.updated;
+  const last = u.cal[u.cal.length - 1];
+  const mkt = c.bars[u.market.symbol] || [];
+  const newDays = mkt.map((b) => b[0]).filter((d) => d > last).sort();
+  // the saved closes must reach back to the file's last day to join up
+  if (!newDays.length || !mkt.some(([d]) => d <= last)) return 0;
+  const extend = (s) => {
+    const bars = c.bars[s.symbol] || [];
+    const by = new Map(bars);
+    let prev = null;
+    for (const [d, x] of bars) if (d <= last && x > 0) prev = x;
+    let px = s.close[s.close.length - 1];
+    for (const d of newDays) {
+      const x = by.get(d);
+      if (prev > 0 && x > 0) { px *= x / prev; prev = x; }
+      s.dates.push(d);
+      s.close.push(px);
+    }
+  };
+  Object.values(u.funds).forEach(extend);
+  u.shares.forEach(extend);
+  u.cal.push(...newDays);
+  const sw = E.sectorWeights(u.market, u.secFunds);
+  if (sw) { u.secShare = sw.weights; u.secFit = sw.fit; }
+  u.updated = `${u.updated}; to ${newDays[newDays.length - 1]} from ${c.source}`;
+  if (!/Alpaca/.test(u.source)) u.source = `${u.source}; days since the last download from Alpaca`;
+  return newDays.length;
+}
+
 /* `fresh`: load it again after an update, keeping the old prices on screen until the new ones arrive */
 function loadUniverse(fresh) {
   if ((UNI && !fresh) || uniLoading) return;
@@ -3153,6 +3230,7 @@ function loadUniverse(fresh) {
       text = new TextDecoder().decode(all);
     } else text = await res.text();
     UNI = decodeUniverse(JSON.parse(text));
+    if (CLOSES && extendUni(UNI, CLOSES)) dataVer++;
   })().catch((e) => { uniError = String((e && e.message) || e); }).finally(() => {
     uniLoading = null;
     const held = UNI ? holdPositionShares() : false;
@@ -3552,6 +3630,10 @@ function renderSources() {
       ? `<div class="ds-item"><div><b>Updates from Claude</b><div class="ds-t">${liveTxt || 'None yet.'} Say "refresh prices" or "add PLTR" in the chat.</div></div><span class="ds-state ${LIVE ? 'on' : ''}">${LIVE ? 'On' : 'Waiting'}</span></div>`
       : `<div class="ds-item"><div><b>Live price file</b><div class="ds-t">${liveTxt || 'Checked every minute on the website.'}</div></div><span class="ds-state ${LIVE ? 'on' : ''}">${LIVE ? 'On' : 'Off'}</span></div>`,
   ];
+  if (SB) {
+    const n2 = CLOSES ? Object.keys(CLOSES.bars).length : 0;
+    rows.push(`<div class="ds-item"><div><b>Daily prices from Alpaca</b><div class="ds-t">${CLOSES ? `${n2} shares, saved ${esc(atTxt(CLOSES.updated))} by the price job in Supabase.` : 'Saved each weekday after the US close by the price job in Supabase; none yet.'}</div></div><span class="ds-state ${CLOSES ? 'on' : ''}">${CLOSES ? 'On' : 'Waiting'}</span></div>`);
+  }
   const name = (CX && CX.provider && CX.provider.server) || 'Twelve Data';
   const st = CXS.state;
   let txt = '', badge = '', ctl = '';
@@ -3643,6 +3725,261 @@ if (CXS.state === 'checking') {
     if (S.cxEvery) cxSoonRefresh();
   }).catch(() => { CXS = { state: 'unavailable' }; renderSources(); });
 }
+/* ---------- accounts and daily prices on Supabase (the website only) ----------
+   config.js names the Supabase project and vendor/ holds supabase-js; neither loads inside
+   Claude or from a file on disk. Signed in, your positions, the builder's settings and your
+   saved checks are kept in your account (supabase/migrations: each person can reach only their
+   own rows) and follow you to every device you sign in on. Signed in or not, the daily closes
+   the price job saves from Alpaca join the price history. Screenshots stay on their device. */
+const CLOUD_SITE = !(window.claude && typeof window.claude.use === 'function') && /^https?:$/.test(location.protocol);
+const SB_JS = 'vendor/supabase-js-2.120.0.js';
+let cloudState = '';        // '', 'saving', 'saved', 'error'
+let cloudPulledAt = 0;
+let acctStep = { email: '', sent: false, msg: '', warn: false, busy: false };
+const loadScript = (src) => new Promise((ok, no) => {
+  const el = document.createElement('script');
+  el.src = src;
+  el.async = true;
+  el.onload = () => ok();
+  el.onerror = () => no(new Error('could not load ' + src));
+  document.head.appendChild(el);
+});
+const atTxt = (iso) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+function acctLabel() {
+  const b = $('acct');
+  const txt = !CLOUD ? 'Sign in' : cloudState === 'saving' ? 'Saving…' : cloudState === 'error' ? 'Not saved' : 'Synced';
+  b.classList.toggle('on', Boolean(CLOUD));
+  $('acctTxt').textContent = txt;
+  b.title = CLOUD ? `Signed in as ${CLOUD.email}. Your positions, builder and saved checks are kept in your account.` : 'Sign in to keep your positions and saved checks on every device';
+  b.setAttribute('aria-label', CLOUD ? 'Your account: ' + txt : 'Sign in');
+}
+function renderAcct() {
+  if (!SB) return;
+  acctLabel();
+  const box = $('acctBody');
+  const msg = acctStep.msg ? `<p class="ad-msg${acctStep.warn ? ' warn' : ''}" role="status">${acctStep.msg}</p>` : '';
+  const prices = CLOSES ? `<p class="small">Prices: daily closes from ${esc(CLOSES.source)}, saved ${esc(atTxt(CLOSES.updated))}.</p>` : '';
+  if (CLOUD) {
+    $('acctT').textContent = 'Your account';
+    box.innerHTML = `<p>Signed in as <b>${esc(CLOUD.email)}</b>.</p>
+      <p class="small">Your positions, the builder's settings and your saved checks are kept in your account and follow you to every device you sign in on. Only you can see them. Screenshots stay on the device you added them on.</p>
+      <p class="ad-msg${cloudState === 'error' ? ' warn' : ''}">${cloudState === 'error' ? 'Your last change couldn\'t be saved. It tries again when you change something or come back to this page.' : cloudState === 'saving' ? 'Saving…' : 'Everything is saved.'}</p>
+      ${msg}${prices}
+      <button type="button" class="addbtn" id="acctOut">Sign out</button>
+      <p class="small">Signing out keeps a copy here on this device.</p>`;
+  } else if (acctStep.sent) {
+    $('acctT').textContent = 'Check your email';
+    box.innerHTML = `<p>We sent a sign-in link to <b>${esc(acctStep.email)}</b>.</p>
+      <p class="small">Open it on this device. If the email opens in another app or on another device, type the code from the email here instead.</p>
+      <label for="acctCode">Code from the email</label><input id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+      <button type="button" class="addbtn" id="acctVerify"${acctStep.busy ? ' disabled' : ''}>Sign in</button>
+      ${msg}
+      <p class="small"><button type="button" class="linkish" id="acctBack">Use a different email or send again</button></p>`;
+  } else {
+    $('acctT').textContent = 'Sign in';
+    box.innerHTML = `<p>Sign in to keep your positions, the builder's settings and your saved checks on every device.</p>
+      <p class="small">No password: we email you a link and a code. Without signing in, everything stays in this browser as before.</p>
+      <label for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="email" value="${esc(acctStep.email)}">
+      <button type="button" class="addbtn" id="acctSend"${acctStep.busy ? ' disabled' : ''}>Email me a sign-in link</button>
+      ${msg}${prices}`;
+  }
+}
+function authMsg(e) {
+  const m = String((e && e.message) || e || '');
+  if ((e && e.status === 429) || /rate limit|too many|security purposes/i.test(m)) return 'Too many sign-in emails for now. Wait a few minutes and try again.';
+  if ((e && e.code === 'email_address_not_authorized') || /not authorized/i.test(m)) return 'Supabase\'s built-in email only sends to the people in your Supabase team. To let anyone sign in, add an email sender in Supabase (see SUPABASE.md).';
+  if (/redirect/i.test(m)) return 'Sign-in isn\'t set up for this web address yet (Supabase: Authentication, URL Configuration).';
+  return 'That didn\'t work: ' + esc(m || 'no answer from the server') + '.';
+}
+async function acctSend() {
+  const email = String(($('acctEmail') || {}).value || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { Object.assign(acctStep, { email, msg: 'Type the email address you want to sign in with.', warn: true }); renderAcct(); return; }
+  acctStep = { email, sent: false, msg: 'Sending…', warn: false, busy: true };
+  renderAcct();
+  const { error } = await SB.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+  acctStep = error ? { email, sent: false, busy: false, warn: true, msg: authMsg(error) } : { email, sent: true, busy: false, warn: false, msg: '' };
+  renderAcct();
+  const next = $(error ? 'acctEmail' : 'acctCode');
+  if (next) next.focus();
+}
+async function acctVerify() {
+  const token = String(($('acctCode') || {}).value || '').replace(/\D/g, '');
+  if (token.length < 6) { Object.assign(acctStep, { msg: 'Type the code from the email: 6 or more digits.', warn: true }); renderAcct(); return; }
+  Object.assign(acctStep, { busy: true, msg: 'Checking…', warn: false });
+  renderAcct();
+  const { error } = await SB.auth.verifyOtp({ email: acctStep.email, token, type: 'email' });
+  if (error) Object.assign(acctStep, { busy: false, warn: true, msg: /expired|invalid/i.test(error.message || '') ? 'That code didn\'t work, or it has expired. Send a new email and use the newest code.' : authMsg(error) });
+  else acctStep = { email: '', sent: false, msg: '', warn: false, busy: false };
+  renderAcct();
+}
+function openAcct(open) {
+  const d = $('acctDlg');
+  if (!open) { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); return; }
+  renderAcct();
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  const f = $('acctEmail') || $('acctCode');
+  if (f) f.focus();
+}
+
+/* signed in: the account's copy and this device's, whichever changed last wins */
+function applyCloud(data, at) {
+  const pos = data && data.pos, inv = data && data.inv;
+  if (pos && typeof pos === 'object' && Array.isArray(pos.items)) S.pos = Object.assign({}, POS_DEF, pos);
+  if (inv && typeof inv === 'object') {
+    S.inv = Object.assign({}, INV_DEF, inv);
+    ['pinned', 'removed'].forEach((k) => { S.inv[k] = Array.isArray(S.inv[k]) ? S.inv[k].filter((x) => typeof x === 'string').slice(-50) : []; });
+    S.inv.count = Math.min(20, Math.max(1, Math.round(+S.inv.count) || INV_DEF.count));
+    if (!(S.inv.funds > 0)) S.inv.funds = INV_DEF.funds;
+  }
+  S.cloudAt = at;
+  SYNC.last = syncDoc();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  holdPositionShares();
+  if (S.view === 'positions') renderPositions();
+  else if (S.view === 'invest') renderInvest();
+}
+const realItems = (pos) => Boolean(pos && !pos.example && Array.isArray(pos.items) && pos.items.length);
+async function cloudPush() {
+  if (!SB || !CLOUD) return;
+  clearTimeout(SYNC.timer);
+  const uid = CLOUD.uid;
+  cloudState = 'saving';
+  acctLabel();
+  const { error } = await SB.from('user_state').upsert({ user_id: uid, data: { pos: S.pos, inv: S.inv }, changed_at: new Date(S.cloudAt || Date.now()).toISOString() });
+  if (!CLOUD || CLOUD.uid !== uid) return;
+  cloudState = error ? 'error' : 'saved';
+  renderAcct();
+}
+SYNC.push = () => {
+  if (!CLOUD) return;
+  clearTimeout(SYNC.timer);
+  cloudState = 'saving';
+  acctLabel();
+  SYNC.timer = setTimeout(cloudPush, 1500);
+};
+async function cloudPull(first) {
+  if (!SB || !CLOUD) return;
+  const uid = CLOUD.uid;
+  cloudPulledAt = Date.now();
+  const [st, ck] = await Promise.all([
+    SB.from('user_state').select('data, changed_at').eq('user_id', uid).maybeSingle(),
+    SB.from('checks').select('id, at, body').eq('user_id', uid).order('at', { ascending: false }).limit(100),
+  ]);
+  if (!CLOUD || CLOUD.uid !== uid) return;
+  if (st.error || ck.error) { cloudState = 'error'; renderAcct(); return; }
+  const remote = st.data && st.data.data ? st.data.data : null;
+  const remoteAt = remote ? Date.parse(st.data.changed_at) || 0 : 0;
+  // first sign-in here with different positions on both sides: the account's copy is used, and this device's is kept to switch back to
+  if (first && remote && realItems(remote.pos) && realItems(S.pos) && JSON.stringify(remote.pos.items) !== JSON.stringify(S.pos.items)) {
+    try { localStorage.setItem('shareOdds.deviceCopy', JSON.stringify({ pos: S.pos, inv: S.inv })); } catch (e) {}
+    applyCloud(remote, remoteAt);
+    updMsg('Loaded the positions saved in your account. This device had different ones: <button type="button" class="linkish" id="useDevice">Use this device\'s instead</button>');
+    cloudState = 'saved';
+  } else if (remote && remoteAt > (S.cloudAt || 0)) { applyCloud(remote, remoteAt); cloudState = 'saved'; }
+  else if (!remote || (S.cloudAt || 0) > remoteAt) await cloudPush();
+  else cloudState = 'saved';
+  // checks saved in this browser before signing in go into the account once
+  let rows = ck.data || [];
+  if (first) {
+    const have = new Set(rows.map((r) => r.id));
+    const up = localChecks().filter((c) => c && /^check-\d{10,16}$/.test(c.id) && !have.has(c.id)).slice(0, 60);
+    if (up.length) {
+      const res = await SB.from('checks').upsert(up.map((c) => { const body = Object.assign({}, c); delete body.id; return { user_id: uid, id: c.id, at: c.at || new Date().toISOString(), body }; }));
+      if (!res.error) rows = rows.concat(up.map((c) => ({ id: c.id, at: c.at, body: c }))).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 100);
+    }
+  }
+  if (!CLOUD || CLOUD.uid !== uid) return;
+  checks = rows.map((r) => Object.assign({}, r.body, { id: r.id }));
+  renderHistory();
+  renderAcct();
+}
+async function cloudSession(event, session) {
+  const user = session && session.user;
+  const uid = user ? user.id : null;
+  if ((CLOUD ? CLOUD.uid : null) === uid) { if (CLOUD && user.email) CLOUD.email = user.email; renderAcct(); return; }
+  CLOUD = uid ? { uid, email: user.email || '' } : null;
+  cloudState = '';
+  if ($('psSaved')) $('psSaved').textContent = savedHint();
+  renderAcct();
+  if (CLOUD) {
+    if (event === 'SIGNED_IN') { openAcct(false); updMsg(`Signed in as ${esc(CLOUD.email)}. Your positions and saved checks are kept in your account.`, 'ok'); }
+    await cloudPull(true);
+  } else {
+    clearTimeout(SYNC.timer);
+    checks = localChecks();
+    renderHistory();
+  }
+}
+
+/* the daily closes the price job saved, from a little before the downloaded files end */
+async function loadCloses() {
+  const lasts = Object.values(BASE).map((b) => b.dates[b.dates.length - 1]).filter(Boolean);
+  if (!lasts.length) return;
+  const oldest = lasts.reduce((a, d) => (d < a ? d : a));
+  const since = new Date(Date.parse(oldest + 'T00:00:00Z') - 10 * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await SB.rpc('closes_since', { since });
+  if (error || !data || !data.updated || !data.bars || typeof data.bars !== 'object') return;
+  CLOSES = { updated: String(data.updated), source: `${data.source || 'Alpaca'} via Supabase`, bars: data.bars };
+  const quotes = {};
+  for (const [sym, bars] of Object.entries(CLOSES.bars)) {
+    if (!Array.isArray(bars) || !bars.length) continue;
+    const [d, p] = bars[bars.length - 1];
+    if (!(p > 0)) continue;
+    quotes[sym] = { cur: 'USD', p, pc: bars.length > 1 ? bars[bars.length - 2][1] : null, t: Math.floor(Date.parse(d + 'T21:00:00Z') / 1000), d, bars };
+  }
+  onLive({ updated: CLOSES.updated, source: CLOSES.source, quotes });
+  if (UNI && extendUni(UNI, CLOSES)) {
+    dataVer++;
+    if (S.view === 'scan') renderScan(); else if (S.view === 'invest') renderInvest(); else if (S.view === 'positions') schedulePos();
+  }
+  renderAcct();
+  renderSources();
+}
+
+function cloudStart(cfg) {
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
+  SB = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit', storageKey: 'shareOdds.auth' } });
+  $('acct').hidden = false;
+  acctLabel();
+  if ($('psSaved')) $('psSaved').textContent = savedHint();
+  if ($('psHistSub')) renderHistory();
+  // supabase-js asks not to call it from inside this callback
+  SB.auth.onAuthStateChange((event, session) => { setTimeout(() => cloudSession(event, session), 0); });
+  loadCloses().catch(() => {});
+}
+if (CLOUD_SITE) {
+  loadScript('config.js').then(() => {
+    const cfg = window.SHARE_ODDS_CLOUD;
+    if (!cfg || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(String(cfg.url || '')) || !cfg.key) return null;
+    return loadScript(SB_JS).then(() => cloudStart(cfg));
+  }).catch(() => {});
+}
+$('acct').addEventListener('click', () => openAcct(true));
+$('acctClose').addEventListener('click', () => openAcct(false));
+$('acctBody').addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.id === 'acctSend') acctSend();
+  else if (t.id === 'acctVerify') acctVerify();
+  else if (t.id === 'acctBack') { acctStep = { email: acctStep.email, sent: false, msg: '', warn: false, busy: false }; renderAcct(); const f = $('acctEmail'); if (f) f.focus(); }
+  else if (t.id === 'acctOut') { SB.auth.signOut().catch(() => {}); openAcct(false); }
+});
+$('acctBody').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'acctEmail') { e.preventDefault(); acctSend(); }
+  else if (e.target.id === 'acctCode') { e.preventDefault(); acctVerify(); }
+});
+$('updMsg').addEventListener('click', (e) => {
+  if (!e.target.closest('#useDevice')) return;
+  let copy = null;
+  try { copy = JSON.parse(localStorage.getItem('shareOdds.deviceCopy') || 'null'); } catch (err) {}
+  if (copy) { applyCloud(copy, Date.now()); cloudPush(); localStorage.removeItem('shareOdds.deviceCopy'); }
+  updMsg('Using this device\'s positions; they are saved to your account now.', 'ok');
+});
+// back on the page: pick up changes made on another device
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CLOUD && Date.now() - cloudPulledAt > 60000) cloudPull(false); });
+
 renderSources();
 if (LOCAL_STOCKS.length) refreshExtra();
 
