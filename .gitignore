@@ -1,0 +1,8 @@
+_site/
+node_modules/
+__pycache__/
+data/live.json
+data/extra/
+data/universe.json
+bot/.env
+bot/state/

@@ -1,0 +1,20 @@
+{
+  "name": "share-odds",
+  "version": "1.0.0",
+  "description": "Ranks shares by their chance of making money, with adjustable leverage.",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/engine.test.js test/connectors.test.js test/bot.test.js test/update.test.js",
+    "app": "node server.js",
+    "update": "node scripts/alpaca_update.js",
+    "rank": "node cli.js",
+    "fetch": "python3 scripts/fetch_prices.py",
+    "fetch:scan": "python3 scripts/fetch_universe.py",
+    "study": "node research/leverage_study.js",
+    "calibrate": "node research/calibration.js",
+    "test:rebalance": "node research/rebalance.js",
+    "bot": "node bot/run.js",
+    "bot:loop": "node bot/run.js loop",
+    "bot:kill": "node bot/run.js kill"
+  }
+}

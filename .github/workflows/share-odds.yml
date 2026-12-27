@@ -1,0 +1,110 @@
+name: Share Odds - refresh prices and publish
+
+on:
+  schedule:
+    # Full refresh of 10 years of prices, weekdays at 22:17 UTC (after the US close).
+    - cron: '17 22 * * 1-5'
+    # Live prices every 15 minutes while markets are open somewhere (Mon-Fri UTC,
+    # plus Sunday evening UTC, when Monday trading starts in New Zealand and Australia).
+    - cron: '*/15 * * * 1-5'
+    - cron: '*/15 21-23 * * 0'
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      FULL: ${{ github.event_name != 'schedule' || github.event.schedule == '17 22 * * 1-5' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        if: env.FULL == 'true'
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test the engine
+        if: env.FULL == 'true'
+        run: npm test
+
+      - name: Download 10 years of prices
+        if: env.FULL == 'true'
+        # If Yahoo is unreachable the committed data/prices.js is published instead.
+        continue-on-error: true
+        run: python scripts/fetch_prices.py
+
+      - name: Save the refreshed prices
+        if: env.FULL == 'true' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          git config user.name "share-odds-bot"
+          git config user.email "share-odds-bot@users.noreply.github.com"
+          git add data/prices.js
+          git diff --cached --quiet || (git commit -m "Daily price refresh $(date -u +%Y-%m-%d)" && git push)
+
+      - name: Download the S&P 500 for the US scan
+        if: env.FULL == 'true'
+        continue-on-error: true
+        run: python scripts/fetch_universe.py
+
+      # The 3 MB scan file isn't committed; the 15-minute runs reuse the day's copy.
+      - name: Keep the S&P 500 file for later runs
+        if: env.FULL == 'true' && hashFiles('data/universe.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: data/universe.json
+          key: universe-${{ github.run_id }}
+
+      - name: Reuse the latest S&P 500 file
+        if: env.FULL != 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: data/universe.json
+          key: universe-latest
+          restore-keys: universe-
+
+      - name: Download live prices
+        continue-on-error: true
+        run: python scripts/live_quotes.py
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/data _site/vendor
+          cp index.html engine.js connectors.js _site/
+          # accounts and daily prices on Supabase (see SUPABASE.md); only the public key is in config.js
+          if [ -f config.js ]; then cp config.js _site/; fi
+          cp vendor/supabase-js-*.js vendor/supabase-js.LICENSE _site/vendor/
+          cp data/prices.js _site/data/
+          if [ -f data/live.json ]; then cp data/live.json _site/data/; fi
+          if [ -f data/universe.json ]; then cp data/universe.json _site/data/; fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
