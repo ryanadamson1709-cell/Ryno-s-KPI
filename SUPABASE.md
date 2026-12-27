@@ -2,7 +2,7 @@
 
 Supabase gives the website two things:
 
-- **Accounts.** Sign in with your email (a link or a code, no password). Your positions, the
+- **Accounts.** Sign in with your email (we send a link, no password). Your positions, the
   portfolio builder's settings and your saved checks are then kept in your account and follow you
   to every device you sign in on. Only you can see them. Screenshots stay on the device you added
   them on. Without signing in, everything stays in your browser as before.
@@ -72,26 +72,29 @@ says "No Alpaca keys yet" or "Alpaca turned down the keys", check step 1.
 
 The sign-in link in the email only goes back to addresses on this list.
 
-### 3. Put the code in the sign-in email
+### 3. Sign in once
 
-On a phone, the link in the email often opens inside the mail app's own browser, so you'd be signed
-in there and not in Safari or Chrome. A code avoids that: the site lets you type it instead.
+Open the site, press **Sign in** and use **the same email as your Supabase account**. Until you add
+an email service (next step), Supabase only sends to the people in your Supabase team, and only a
+few emails an hour.
 
-**Authentication → Emails**, edit both **Magic link or OTP** and **Confirm sign up**, and add a
-line with the code, for example:
+Open the link in the browser you use the site in. On a phone the mail app may open it in its own
+browser instead, and you'd be signed in there. To avoid that, hold the link in the email, copy it,
+and paste it into Safari's or Chrome's address bar. Each link works once.
+
+### 4. Later, before anyone else signs in: your own email service
+
+Add one under **Authentication → Emails → SMTP Settings**. Resend, Postmark and Brevo have
+Supabase guides. They ask you to prove you own a domain, so do this after you have one.
+
+This also unlocks editing the sign-in email: on the free plan, projects created since June 2026
+can't change it while they use Supabase's built-in email. You can then add a code, which people
+type on the site instead of opening the link. Edit both **Magic link or OTP** and
+**Confirm sign up**, keep the link, and add:
 
 ```html
 <p>Or type this code on the site: <b>{{ .Token }}</b></p>
 ```
-
-Keep the existing link line so either works.
-
-### 4. Before anyone else signs in: your own email sender
-
-Supabase's built-in email is for trying things out: it only sends to the people in your Supabase
-team (you), a few emails an hour. To let other people sign in, add an email service under
-**Authentication → Emails → SMTP Settings**. Resend, Postmark and Brevo all have free tiers and
-Supabase guides. Nothing else changes on the site.
 
 ## Putting the website on your own domain
 
@@ -110,11 +113,10 @@ unchanged, and Supabase stays as it is; only the addresses in step 2 change.
 
 ### Steps
 
-1. **Get the site live on GitHub Pages.** Share Odds is on the branch
-   `claude/optimistic-planck-85r3lo`; the workflow publishes from `main`. Merge the branch into
-   `main` (a pull request on GitHub, or ask Claude to open one). Then in the repo:
-   **Settings → Pages → Build and deployment → Source: GitHub Actions**. After the next run the
-   site is at `https://ryanadamson1709-cell.github.io/Ryno-s-KPI/`.
+1. **Get the site live on GitHub Pages.** First, in the repo: **Settings → Pages → Build and
+   deployment → Source: GitHub Actions** (without it the publish step fails). Then merge the
+   Share Odds pull request into `main`; the workflow publishes from there. When its run finishes,
+   the site is at `https://ryanadamson1709-cell.github.io/Ryno-s-KPI/`.
 2. **Buy a domain** from any registrar: Cloudflare Registrar (sells at cost), Namecheap, or for an
    `.au` name an Australian registrar such as VentraIP. `.com` is about US$10 a year; `.com.au`
    needs an ABN.

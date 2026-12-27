@@ -59,7 +59,7 @@ Run `python3 scripts/live_quotes.py` to fetch them by hand.
 
 On the website, a **Sign in** button in the top bar keeps your positions, the portfolio
 builder's settings and your saved checks in your own account, so they follow you to every
-device you sign in on. You sign in with your email: a link or a code, no password. Only you
+device you sign in on. You sign in with your email: we send a link, no password. Only you
 can see your data (row-level security in `supabase/migrations/`). Screenshots stay on the device
 you added them on. Without signing in, everything stays in your browser as before.
 
@@ -68,9 +68,9 @@ saves each weekday after the US close, for all 513 shares and funds. The odds, t
 the builder then run to the latest close even if the price files fall behind. **Data sources**
 shows when it last ran.
 
-Setup, the steps only you can do (your Alpaca keys, the sign-in addresses, the code in the
-email), and how to move the site to your own domain: **[SUPABASE.md](SUPABASE.md)**. Inside
-Claude none of this loads; the Claude version keeps its own storage.
+Setup, the steps only you can do (your Alpaca keys and the sign-in addresses), and how to move
+the site to your own domain: **[SUPABASE.md](SUPABASE.md)**. Inside Claude none of this loads;
+the Claude version keeps its own storage.
 
 ## Adding any stock
 

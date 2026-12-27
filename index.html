@@ -3771,15 +3771,15 @@ function renderAcct() {
   } else if (acctStep.sent) {
     $('acctT').textContent = 'Check your email';
     box.innerHTML = `<p>We sent a sign-in link to <b>${esc(acctStep.email)}</b>.</p>
-      <p class="small">Open it on this device. If the email opens in another app or on another device, type the code from the email here instead.</p>
-      <label for="acctCode">Code from the email</label><input id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+      <p class="small">Open it in this browser. If your mail app would open it somewhere else, hold the link, copy it, and paste it into this browser's address bar. If the email also has a code, you can type that here instead.</p>
+      <label for="acctCode">Code from the email, if it has one</label><input id="acctCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
       <button type="button" class="addbtn" id="acctVerify"${acctStep.busy ? ' disabled' : ''}>Sign in</button>
       ${msg}
       <p class="small"><button type="button" class="linkish" id="acctBack">Use a different email or send again</button></p>`;
   } else {
     $('acctT').textContent = 'Sign in';
     box.innerHTML = `<p>Sign in to keep your positions, the builder's settings and your saved checks on every device.</p>
-      <p class="small">No password: we email you a link and a code. Without signing in, everything stays in this browser as before.</p>
+      <p class="small">No password: we email you a sign-in link. Without signing in, everything stays in this browser as before.</p>
       <label for="acctEmail">Email</label><input id="acctEmail" type="email" autocomplete="email" value="${esc(acctStep.email)}">
       <button type="button" class="addbtn" id="acctSend"${acctStep.busy ? ' disabled' : ''}>Email me a sign-in link</button>
       ${msg}${prices}`;
